@@ -86,7 +86,7 @@ Exécution de référence du moteur actuel (temps indicatifs sur la machine de d
 
 La solution du pont bas porte sur les objectifs encodés : échanger les arcs des deux wagons et ramener la locomotive sur la voie principale. Elle n’exige ni dételage final ni emplacement précis. Avec les arcs choisis de longueur 5, une solution peut éviter le pont ; cela ne valide pas à lui seul un dessin aux arcs plus courts. Un test dédié vérifie séparément l’interdiction du pont pendant tout le déplacement.
 
-Le croisement et l’Inglenook sont encodés et cherchables, mais une recherche bornée peut ne pas les résoudre. Aucune solution de l’ancien moteur à cellules n’est employée pour compenser cette limite.
+Le croisement dispose maintenant d’une partie complète de régression passant par les destinations locales et les attelages du nouveau moteur. Sa métrique a été corrigée après consultation de la précision de Transum : locomotive 1, wagon 2, garage 3, grandes voies 12 et 16. `npm run crossing:check` rejoue cette stratégie. Ce test n’est pas une solution trouvée par le solveur global ; les recherches globales du croisement et de l’Inglenook restent bornées.
 
 ## Portée actuelle
 
@@ -94,7 +94,7 @@ Le croisement et l’Inglenook sont encodés et cherchables, mais une recherche 
 - Les convois sont des chaînes ouvertes. Pas de plaque tournante, de gravité ni de physique de roulement.
 - Une action est une translation monotone ; une manœuvre avec inversion du sens comporte plusieurs actions. Les voies peuvent former des boucles et un même segment peut être occupé par plusieurs portions d’un convoi.
 - L’énumération locale est bornée par défaut à deux fois le nombre de segments ajoutés au parcours ; elle évite de répéter une même arête dirigée ajoutée. `maxLegs` permet d’ajuster la borne. Plus de huit frontières de contact impliquant le groupe mobile provoquent une erreur explicite.
-- Les longueurs fixes sont entières dans une unité déclarée, les bornes métriques sont entières ou demi-entières, et les calculs sont limités à 128 variables de marge.
-- Une solution concerne la famille de placements de l’état initial symbolique. On peut resserrer cette famille par des gardes. Une future interface devra reconstruire une réalisation continue compatible avec toute la séquence avant d’animer ; elle ne devra pas choisir indépendamment une pose dans chaque état.
+- Les longueurs fixes sont entières dans une unité déclarée. Les bornes métriques acceptent des rationnels binaires de précision maximale 2^-16 pour conditionner un départ sur la pose réelle. Les calculs sont limités à 128 variables de marge.
+- Une solution concerne la famille de placements de l’état initial symbolique. L’interface du croisement conditionne le départ sur sa pose effective puis reconstruit toute la réalisation avant d’animer ; voir [MOUSE_ENGINE.md](MOUSE_ENGINE.md).
 
-L’application publiée reste sur son ancien moteur. La recherche logique et les objets de ce dossier sont prêts à être utilisés indépendamment ; la sélection à la souris, les destinations fantômes et l’animation constituent le travail suivant.
+Le croisement publié utilise ce noyau avec `presentation/` et `src/crossing-app.js`. Le pont bas conserve son ancien moteur dans `classic.html` ; son adaptation à la nouvelle interface ne fait pas partie de cette étape.

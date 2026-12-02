@@ -15,7 +15,9 @@
       "capacities": { "siding": "Une locomotive et un wagon", "main_line": "Pas de limite chiffrée" },
       "goal": "Les trains se croisent et poursuivent leur parcours ; restituer les rames de départ.",
       "unknowns": ["Longueur physique des véhicules", "Distances des trains à l’aiguillage", "Limites des grandes voies", "Convention exacte de comptage"],
-      "implementation": "croisement : jouable ; véhicules égaux de 4 cellules, garage de 8 cellules hors aiguillage"
+      "clarification_url": "https://www.transum.org/Software/SW/Starter_of_the_day/starter_January9.ASP",
+      "clarification": "Transum précise que deux wagons dans le garage ne doivent pas être supposés possibles ; les rames doivent retrouver leur configuration d’origine, poussée et traction possibles des deux côtés.",
+      "implementation": "croisement : moteur logique et souris ; locomotive 1, wagon 2, garage 3, grandes voies 12 et 16, métrique choisie et indépendante des pixels ; partie complète testée via les destinations locales et attelages"
     },
     {
       "id": "low-bridge", "title": "Low Bridge", "image": "Shunting2.png",

@@ -1,0 +1,210 @@
+import { CrossingSession, crossing } from '../presentation/session.js';
+import { scene, animationScene, crossingDrawing, stockStyle, onPolyline } from '../presentation/scene.js';
+import { evaluateGoal } from '../model/state.js';
+
+const $ = id => document.getElementById(id);
+const escape = text => String(text).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const path = points => points.map((p, i) => `${i ? 'L' : 'M'}${p.x.toFixed(3)},${p.y.toFixed(3)}`).join(' ');
+const storageKey = 'les-aiguilleurs:crossing-mouse:v2';
+const names = { west: 'Voie de gauche', east: 'Voie de droite', siding: 'Petit garage' };
+let session, selected = null, choices = [], preview = null, busy = false, animationId = 0, coupledButtons = [], planningId = 0;
+try { session = new CrossingSession(JSON.parse(localStorage.getItem(storageKey) || 'null')); } catch { session = new CrossingSession(); }
+
+function save() {
+  try { localStorage.setItem(storageKey, JSON.stringify(session.serialize())); $('save-status').textContent = 'Partie enregistrée'; }
+  catch { $('save-status').textContent = 'Sauvegarde indisponible'; }
+}
+function status(message, warning = false) { $('status').textContent = message; $('status-mark').textContent = warning ? '!' : 'i'; }
+function buildBoard() {
+  const rails = [], sleepers = [];
+  for (const points of Object.values(crossingDrawing.tracks)) {
+    rails.push(`<path d="${path(points)}" stroke="#10272d" stroke-width="15"/><path d="${path(points)}" stroke="#87998d" stroke-width="11"/><path d="${path(points)}" stroke="#203a40" stroke-width="6"/>`);
+    const length = points.slice(1).reduce((s, p, i) => s + Math.hypot(p.x - points[i].x, p.y - points[i].y), 0);
+    for (let d = 8; d < length; d += 13) {
+      const p = onPolyline(points, d / length), q = onPolyline(points, (d + 1) / length);
+      sleepers.push(`<path d="M0 -10V10" stroke="#536e67" stroke-width="4" transform="translate(${p.x},${p.y}) rotate(${Math.atan2(q.y - p.y, q.x - p.x) * 180 / Math.PI})"/>`);
+    }
+  }
+  $('board').innerHTML = `<defs><pattern id="survey-dots" width="28" height="28" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r=".65" fill="#87a497" opacity=".1"/></pattern></defs><rect width="1100" height="480" fill="url(#survey-dots)"/><g>${sleepers.join('')}</g><g fill="none" stroke-linejoin="round" stroke-linecap="round">${rails.join('')}</g><g id="route-layer"></g><path d="M60 316V344M1040 316V344" stroke="#b2bea2" stroke-width="5"/><path d="M403 250 429 244" stroke="#b2bea2" stroke-width="5"/><text class="board-annotation" x="405" y="170">PETIT GARAGE</text><text class="board-note" x="405" y="192">Une locomotive + un wagon</text><text class="board-note" x="405" y="211">Deux wagons ne tiennent pas</text><text class="board-annotation" x="205" y="400">DÉPART A · ARRIVÉE B</text><text class="board-annotation" x="805" y="400">DÉPART B · ARRIVÉE A</text><circle cx="480" cy="330" r="4" fill="#c7dfb0"/><text class="board-note" x="480" y="370">Aiguillage automatique</text><g id="ghost-layer"></g><g id="stock-layer"></g><g id="coupler-layer"></g>`;
+}
+function stockMarkup(v, ghost = false) {
+  const style = stockStyle[v.id], dx = v.front.x - v.rear.x, dy = v.front.y - v.rear.y;
+  let angle = Math.atan2(dy, dx) * 180 / Math.PI;
+  if (angle > 90 || angle < -90) angle += 180;
+  if (ghost) return `<path class="ghost-hit" d="${path(v.points)}"/><path class="ghost-outline" d="${path(v.points)}"/><path class="ghost-fill" d="${path(v.points)}" stroke="${v.color}"/><text class="ghost-stock-label" transform="translate(${v.center.x},${v.center.y}) rotate(${angle})">${style.mark}</text>`;
+  const group = selected ? session.groupOf(selected) : null;
+  const heading = Math.atan2(dy, dx) * 180 / Math.PI;
+  return `<g class="rail-stock ${v.group === group ? 'selected' : ''} ${v.id === selected ? 'focused' : ''} ${busy ? 'animating' : ''}" data-vehicle="${v.id}" tabindex="${busy ? -1 : 0}" role="button" aria-pressed="${v.group === group}" aria-label="Sélectionner ${escape(style.label)} et son convoi"><title>${escape(style.label)} · sélectionner le convoi</title><path class="stock-hit" d="${path(v.points)}" stroke="transparent" stroke-width="44" fill="none" pointer-events="stroke"/><path class="stock-body-outline" d="${path(v.points)}"/><path class="stock-body" d="${path(v.points)}" stroke="${v.engine ? '#dce5d2' : v.color}"/>${v.engine ? `<g transform="translate(${v.center.x},${v.center.y}) rotate(${heading})"><path d="M2 -7 12 0 2 7" stroke="${v.color}" stroke-width="4" fill="none"/></g>` : `<text class="stock-label" transform="translate(${v.center.x},${v.center.y}) rotate(${angle})">${style.mark}</text>`}${v.engine ? `<text class="board-note" x="${v.center.x}" y="${v.center.y - 28}">${style.mark}</text>` : ''}</g>`;
+}
+function choiceLabel(choice) {
+  if (choice.kind === 'contact' && choice.contact) {
+    const other = choice.contact.a.group === choice.group ? choice.contact.b : choice.contact.a;
+    const ids = choice.logical.groups.get(other.group).members.map(m => stockStyle[m.vehicle].mark).join(' · ');
+    return `Au contact de ${ids}`;
+  }
+  if (choice.segment) return names[choice.segment];
+  const cuts = choice.logical.groups.get(choice.group).cuts.filter(c => c.kind === 'coupling');
+  return cuts.length ? `Séparer après ${stockStyle[cuts[0].after].mark}, à l’aiguillage` : 'À cheval sur l’aiguillage';
+}
+function drawGhosts() {
+  const markers = [];
+  $('ghost-layer').innerHTML = busy ? '' : choices.map((choice, i) => {
+    const vehicles = scene(choice.logical, choice.placement).filter(v => v.group === choice.group);
+    const center = vehicles.reduce((p, v) => ({ x: p.x + v.center.x / vehicles.length, y: p.y + v.center.y / vehicles.length }), { x: 0, y: 0 });
+    let markerY = center.y - 62;
+    while (markers.some(p => Math.abs(p.x - center.x) < 38 && Math.abs(p.y - markerY) < 30)) markerY -= 34;
+    markers.push({ x: center.x, y: markerY });
+    return `<g class="ghost-choice ${preview === i ? 'active' : ''}" data-destination="${i}" tabindex="0" role="button" aria-label="${escape(choiceLabel(choice))}"><title>${escape(choiceLabel(choice))} · ${choice.legs.length} étape(s)</title><g class="ghost-formation">${vehicles.map(v => stockMarkup(v, true)).join('')}</g><path class="ghost-leader" d="M${center.x} ${markerY + 13}V${center.y - 19}"/><circle class="ghost-pin" cx="${center.x}" cy="${markerY}" r="13"/><text class="ghost-label" x="${center.x}" y="${markerY + 4}">${i + 1}</text></g>`;
+  }).join('');
+}
+function couplingDots(vehicles) {
+  const byId = Object.fromEntries(vehicles.map(v => [v.id, v])); coupledButtons = [];
+  const dots = [];
+  const add = (a, b, action, attached) => {
+    const pa = byId[a.vehicle][a.end], pb = byId[b.vehicle][b.end], x = (pa.x + pb.x) / 2, y = (pa.y + pb.y) / 2;
+    const i = coupledButtons.push(action) - 1;
+    const title = `${attached ? 'Dételer' : 'Atteler'} ${stockStyle[a.vehicle].mark} et ${stockStyle[b.vehicle].mark}`;
+    dots.push(`<g class="coupler-toggle ${attached ? 'attached' : 'detached'}" data-coupling="${i}" tabindex="0" role="button" aria-label="${title}" aria-pressed="${attached}"><title>${title}</title><circle class="hit" cx="${x}" cy="${y}" r="15"/><circle class="ring" cx="${x}" cy="${y}" r="6"/><path class="coupler-symbol" d="M${x - 3} ${y}h6${attached ? '' : `M${x} ${y - 3}v6`}"/></g>`);
+  };
+  for (const g of session.logical.groups.values()) for (let at = 1; at < g.members.length; at++) {
+    const a = g.members[at - 1], b = g.members[at];
+    add({ vehicle: a.vehicle, end: a.forward ? 'front' : 'rear' }, { vehicle: b.vehicle, end: b.forward ? 'rear' : 'front' }, { type: 'split', group: g.id, at }, true);
+  }
+  for (const result of session.couplings) {
+    const { a, b } = result.action;
+    const descriptor = e => {
+      const g = session.logical.groups.get(e.group), m = e.side === 'start' ? g.members[0] : g.members.at(-1);
+      return { vehicle: m.vehicle, end: e.side === 'start' ? (m.forward ? 'rear' : 'front') : (m.forward ? 'front' : 'rear') };
+    };
+    add(descriptor(a), descriptor(b), result.action, false);
+  }
+  return dots.join('');
+}
+function render(vehicles) {
+  vehicles ||= scene(session.logical, session.placement);
+  $('stock-layer').innerHTML = vehicles.map(v => stockMarkup(v)).join('');
+  $('coupler-layer').innerHTML = busy ? '' : couplingDots(vehicles);
+  $('move-count').textContent = session.count;
+  $('undo').disabled = !busy && !session.history.length;
+  $('victory').hidden = !session.solved || busy;
+  $('goals').innerHTML = crossing.goal.goals.map((goal, i) => `<div class="goal ${evaluateGoal(session.logical, goal) ? 'done' : ''}"><span class="goal-icon" aria-hidden="true">✓</span><span>${evaluateGoal(session.logical, goal) ? 'Atteint : ' : ''}Train ${i ? 'B à gauche' : 'A à droite'}, locomotive en tête</span></div>`).join('');
+  const group = selected && session.logical.groups.get(session.groupOf(selected));
+  $('board-scale').textContent = busy ? 'Manœuvre en cours' : group ? `${group.members.length} véhicule${group.members.length > 1 ? 's' : ''} sélectionné${group.members.length > 1 ? 's' : ''}` : 'Sélectionnez un véhicule';
+  $('selection-title').textContent = group ? `${stockStyle[selected].label} · ${group.members.length > 1 ? `convoi de ${group.members.length} véhicules` : 'véhicule seul'}` : 'Choisissez votre convoi.';
+  $('selected-stock').innerHTML = group ? group.members.map(m => `<button data-select="${m.vehicle}" style="--stock:${stockStyle[m.vehicle].color}" class="${m.vehicle === selected ? 'focused' : ''}" aria-pressed="${m.vehicle === selected}">${stockStyle[m.vehicle].label}</button>`).join('') : '';
+  $('selection-help').textContent = busy ? 'Manœuvre en cours. Annuler permet de revenir au départ.' : !group ? 'Cliquez sur un véhicule. Le convoi attelé est sélectionné avec lui.' : !session.logical.poweredGroups.includes(group.id) ? 'Ce wagon n’a pas de moteur. Approchez une locomotive avec ses fantômes, puis cliquez sur le point de liaison pour l’atteler.' : 'Cliquez sur un fantôme ou une destination ci-dessous. Les points entre véhicules permettent d’atteler ou de dételer.';
+  $('destinations').innerHTML = busy ? '' : choices.map((c, i) => `<button class="destination-button ${preview === i ? 'previewing' : ''}" data-destination="${i}">${i + 1}. ${escape(choiceLabel(c))}<small>${c.legs.length > 1 ? `${c.legs.length} étapes · marche arrière automatique` : 'Déplacement direct'}${c.kind === 'contact' ? ' · attelage ensuite au point de liaison' : ''}</small></button>`).join('');
+  document.querySelector('.game').classList.toggle('is-moving', busy);
+  drawGhosts();
+}
+function select(id) {
+  if (busy) return;
+  selected = id; choices = []; preview = null; render();
+  const revision = ++planningId;
+  if (!session.logical.poweredGroups.includes(session.groupOf(id))) { status('Wagon sélectionné. Atteler une locomotive permettra de le déplacer.'); return; }
+  status('Recherche des destinations du convoi…');
+  // Give the selection a paint before the small synchronous local search.
+  requestAnimationFrame(() => setTimeout(() => {
+    if (revision !== planningId || busy) return;
+    try {
+      const result = session.plan(id), current = scene(session.logical, session.placement);
+      choices = result.choices.filter(c => {
+        const target = scene(c.logical, c.placement);
+        return target.some(v => v.group === c.group && Math.hypot(v.center.x - current.find(p => p.id === v.id).center.x, v.center.y - current.find(p => p.id === v.id).center.y) > 3);
+      });
+      preview = choices.findIndex(c => c.kind === 'contact' || c.segment === 'siding');
+      if (preview < 0) preview = choices.length ? 0 : null;
+      render();
+      status(choices.length ? `${choices.length} destinations possibles. Cliquez sur un fantôme ; les aiguillages et les marches arrière sont automatiques.${result.limited ? ' Recherche locale limitée.' : ''}` : 'Aucune destination disponible. Détachez des véhicules ou libérez la voie avec l’autre locomotive.');
+    } catch (error) { choices = []; render(); status(error.message, true); }
+  }, 0));
+}
+function showRoute(leg) {
+  $('route-layer').innerHTML = leg ? leg.action.walk.map(s => `<path class="route-highlight" d="${path(crossingDrawing.tracks[s.segment])}"/>`).join('') : '';
+}
+async function animate(choice) {
+  if (busy) return;
+  const serial = ++animationId; planningId++; busy = true; render();
+  status(choice.legs.length > 1 ? 'Le convoi dégage l’aiguillage puis repart vers sa destination.' : 'Le convoi rejoint sa destination.');
+  try {
+    for (const leg of choice.legs) {
+      if (serial !== animationId) return;
+      showRoute(leg);
+      const distance = leg.to.placement[leg.action.group] + leg.relation.targetOffset - (leg.relation.sign * leg.from.placement[leg.action.group] + leg.relation.sourceOffset);
+      const duration = matchMedia('(prefers-reduced-motion: reduce)').matches ? 1 : Math.max(250, Math.min(4000, distance * 190));
+      await new Promise(resolve => {
+        const start = performance.now();
+        const tick = time => {
+          if (serial !== animationId) { resolve(); return; }
+          const t = Math.min(1, (time - start) / duration), ease = t * t * (3 - 2 * t);
+          $('stock-layer').innerHTML = animationScene(leg, ease).map(v => stockMarkup(v)).join('');
+          if (t < 1) requestAnimationFrame(tick); else resolve();
+        };
+        requestAnimationFrame(tick);
+      });
+    }
+    if (serial !== animationId) return;
+    session.commit(choice); busy = false; choices = []; showRoute(null); save(); render();
+    if (session.solved) { status('Les deux trains ont retrouvé leur composition. Le croisement est réussi !'); selected = null; render(); }
+    else select(selected);
+  } catch (error) {
+    if (serial !== animationId) return;
+    busy = false; choices = []; showRoute(null); render(); status(`Manœuvre interrompue : ${error.message}`, true);
+  }
+}
+function toggle(index) {
+  if (busy || !coupledButtons[index]) return;
+  try {
+    const action = coupledButtons[index]; session.toggle(action); save(); choices = []; render();
+    if (selected) select(selected);
+    else status(action.type === 'split' ? 'Liaison détachée. Cliquez sur un véhicule pour sélectionner son nouveau convoi.' : 'Véhicules attelés. Cliquez sur le convoi pour le déplacer.');
+  } catch (error) { status(error.message, true); }
+}
+function undo() {
+  planningId++;
+  if (busy) { animationId++; busy = false; }
+  else session.undo();
+  choices = []; showRoute(null); save(); render();
+  if (selected && session.groupOf(selected)) select(selected);
+  status('Dernier déplacement ou attelage annulé.');
+}
+function reset() { animationId++; planningId++; busy = false; session.reset(); selected = null; choices = []; showRoute(null); save(); render(); status('Trains remis en place. Cliquez sur un véhicule pour jouer.'); }
+function activate(event) {
+  if (busy) return;
+  const coupling = event.target.closest('[data-coupling]');
+  if (coupling) { toggle(Number(coupling.dataset.coupling)); return; }
+  const destination = event.target.closest('[data-destination]');
+  if (destination) { const choice = choices[Number(destination.dataset.destination)]; if (choice) animate(choice); return; }
+  const vehicle = event.target.closest('[data-vehicle],[data-select]');
+  if (vehicle) select(vehicle.dataset.vehicle || vehicle.dataset.select);
+}
+function previewDestination(event) {
+  if (busy) return;
+  const el = event.target.closest('[data-destination]');
+  const next = el ? Number(el.dataset.destination) : null;
+  if (preview === next) return;
+  preview = next;
+  document.querySelectorAll('.ghost-choice').forEach(ghost => ghost.classList.toggle('active', Number(ghost.dataset.destination) === preview));
+  document.querySelectorAll('.destination-button').forEach(button => button.classList.toggle('previewing', Number(button.dataset.destination) === preview));
+}
+function dialog(kind) {
+  $('dialog-content').innerHTML = kind === 'rules' ? `<h2>Le croisement · Passing Trains</h2><p>Chaque locomotive retrouve ses deux wagons, dans le même ordre, puis repart de l’autre côté. On peut pousser ou tirer des véhicules attelés, par l’avant ou l’arrière.</p><p>Le garage accueille une locomotive et un wagon. Il ne peut pas accueillir deux wagons. Un aiguillage occupé doit être dégagé avant de prendre l’autre branche.</p><p class="source-note">Énoncé : <a href="${crossing.source}" target="_blank" rel="noopener">Transum, Classic Shunting Puzzles</a> · <a href="https://www.transum.org/software/shunting/Shunting1.png" target="_blank" rel="noopener">Dessin original</a>.<br><a href="${crossing.clarification}" target="_blank" rel="noopener">Précision de l’auteur</a> : ne pas supposer que deux wagons tiennent dans le garage ; restituer les rames à l’identique.</p><p class="source-note">Longueurs choisies pour l’adaptation : locomotive 1, wagon 2, garage 3 ; voies de gauche et de droite 12 et 16. Le schéma d’origine ne cote pas ces longueurs. Les véhicules ne roulent qu’avec une locomotive attelée.</p>` : '<h2>Tout se joue sur les rails.</h2><ol><li><strong>Sélectionnez.</strong> Cliquez sur une locomotive ou un wagon : toute sa composante attelée est entourée.</li><li><strong>Composez.</strong> Les petits points pleins entre véhicules sont leurs liaisons. Cliquez pour dételer. Au contact, un point creux permet de ratteler.</li><li><strong>Choisissez une destination.</strong> Les silhouettes en pointillés montrent où le convoi peut aller. Survolez une destination pour la repérer, puis cliquez sur le fantôme ou sur son bouton.</li><li><strong>Laissez manœuvrer.</strong> Le convoi suit les rails, règle les aiguillages et recule si nécessaire. Les autres véhicules restent en place.</li></ol><p>Un wagon détaché ne peut pas se déplacer seul. Sélectionnez une locomotive, amenez-la au contact puis cliquez sur le point d’attelage. Annuler revient sur toute la dernière manœuvre ou le dernier attelage.</p>';
+  $('info-dialog').showModal();
+}
+$('board').addEventListener('click', activate);
+$('selected-stock').addEventListener('click', activate);
+$('destinations').addEventListener('click', activate);
+$('destinations').addEventListener('pointerover', previewDestination);
+$('destinations').addEventListener('focusin', previewDestination);
+$('board').addEventListener('pointerover', event => { const el = event.target.closest('[data-destination]'); if (el) previewDestination(event); });
+$('board').addEventListener('keydown', event => { if (['Enter', ' '].includes(event.key) && event.target.closest('[role="button"]')) { event.preventDefault(); activate(event); } });
+$('undo').addEventListener('click', undo); $('reset').addEventListener('click', reset); $('play-again').addEventListener('click', reset);
+$('help-button').addEventListener('click', () => dialog('help')); $('rules-button').addEventListener('click', () => dialog('rules'));
+$('close-dialog').addEventListener('click', () => $('info-dialog').close()); $('dialog-done').addEventListener('click', () => $('info-dialog').close());
+document.addEventListener('keydown', event => {
+  if ($('info-dialog').open) return;
+  if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'z') { event.preventDefault(); undo(); }
+  if (event.key === 'Escape' && !busy) { planningId++; selected = null; choices = []; render(); status('Sélection effacée.'); }
+});
+window.addEventListener('pagehide', save);
+buildBoard(); render(); save();

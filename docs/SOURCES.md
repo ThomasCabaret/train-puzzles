@@ -8,7 +8,7 @@ Le relevé exploitable est dans [transum-inventory.json](transum-inventory.json)
 
 | Famille | Élément déterminant | État |
 | --- | --- | --- |
-| Passing Trains | Deux locomotives, deux wagons chacune ; garage limité à une locomotive et un wagon | Adaptation jouable |
+| Passing Trains | Deux locomotives, deux wagons chacune ; garage pour une locomotive et un wagon | Interface à la souris sur le moteur logique ; partie complète testée |
 | Low Bridge | Boucle, deux wagons ; passage sous le pont réservé à la locomotive | Adaptation jouable |
 | Primary School Puzzle, dessin gauche | Échange de deux wagons ; garage supérieur trop court pour la locomotive | Relevé ; instance complète non validée, non proposée au public |
 | Primary School Puzzle, dessin droit | Même triangle, bout gauche trop court pour la locomotive | Prototype hors catalogue ; solvabilité de l’instance à valider |
@@ -18,6 +18,8 @@ Le relevé exploitable est dans [transum-inventory.json](transum-inventory.json)
 Les dix liens numérotés et le bonus de Transum sont des puzzles de tramways interactifs séparés. Ils ne constituent pas dix énoncés statiques de cette collection.
 
 ## Distinguer une règle d’une interprétation
+
+La [réponse de Transum sur la page du 9 janvier](https://www.transum.org/Software/SW/Starter_of_the_day/starter_January9.ASP), vérifiée pour la nouvelle interface, précise que deux wagons dans le garage ne doivent pas être supposés possibles et que les rames doivent retrouver leur configuration d’origine. La version publiée du croisement utilise locomotive 1, wagon 2, garage 3 et grandes voies 12/16. Ces cotes sont choisies, indépendamment des pixels. Elles remplacent l’ancienne adaptation à véhicules égaux qui permettait deux wagons. Voir [MOUSE_ENGINE.md](MOUSE_ENGINE.md) pour le modèle, le rendu et la partie de régression.
 
 Les schémas ne sont pas cotés. Les pixels ne donnent donc pas une longueur physique fiable. L’auteur lui-même exprime un souvenir incertain pour les capacités du problème d’école. Pour les deux adaptations jouables et le prototype du triangle, on fixe explicitement :
 
@@ -30,7 +32,7 @@ Les schémas ne sont pas cotés. Les pixels ne donnent donc pas une longueur phy
 
 Le croisement conserve les compositions et l’ordre des wagons d’origine. Pour le pont, le retour demandé à l’emplacement initial de la locomotive est plus précis que le simple retour à la voie principale indiqué par Transum. On n’ajoute pas la limite de deux passages sous le pont trouvée dans d’autres variantes. Aucune preuve d’impossibilité du triangle n’est revendiquée : la recherche bornée ne suffit pas à en produire une, et ce prototype n’est simplement pas retenu pour cette première version.
 
-La capacité du garage comprend ses cellules après l’aiguillage, y compris le dernier emplacement au butoir. Le point d’aiguillage doit rester libre pour changer de branche. Un véhicule peut s’engager partiellement sur un tronçon trop court, mais le convoi ne peut dépasser le butoir ; une locomotive trop longue ne peut donc pas dégager l’aiguillage en s’y cachant.
+Dans le croisement logique, la jonction est de longueur nulle et le garage offre exactement trois unités après cette jonction. Dans le moteur historique conservé pour le pont bas, la capacité compte les cellules après l’aiguillage. Dans les deux cas, le point d’aiguillage doit être dégagé pour changer de branche. Un véhicule peut s’engager partiellement sur un tronçon trop court mais ne peut dépasser le butoir.
 
 ## Références directes
 

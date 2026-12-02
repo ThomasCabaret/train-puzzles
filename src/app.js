@@ -238,7 +238,8 @@ function showDialog(kind) {
 
 $('puzzle-list').addEventListener('click', event => {
   const card = event.target.closest('[data-puzzle]');
-  if (card && card.dataset.puzzle !== puzzle.id) location.hash = card.dataset.puzzle;
+  if (card?.dataset.puzzle === 'croisement') location.href = './index.html';
+  else if (card && card.dataset.puzzle !== puzzle.id) location.hash = card.dataset.puzzle;
 });
 $('engine-picker').addEventListener('click', event => { const b = event.target.closest('[data-engine]'); if (b) selectEngine(b.dataset.engine); });
 $('consist').addEventListener('click', event => { const b = event.target.closest('[data-cut]'); if (b) perform({ type: 'uncouple', engine: selectedEngine, at: Number(b.dataset.cut) }, 'Attelage détaché. Les véhicules sans locomotive restent sur place.'); });
@@ -291,6 +292,6 @@ document.addEventListener('keyup', event => { if (event.key === 'ArrowRight' || 
 window.addEventListener('blur', stopMovement);
 document.addEventListener('visibilitychange', () => { if (document.hidden) stopMovement(); });
 window.addEventListener('pagehide', () => { stopMovement(); if (state) save(); });
-window.addEventListener('hashchange', () => { loadPuzzle(currentPuzzleId(), true); renderSidebar(); });
-loadPuzzle(currentPuzzleId());
+window.addEventListener('hashchange', () => { if (currentPuzzleId() === 'croisement') location.href = './index.html'; else { loadPuzzle(currentPuzzleId(), true); renderSidebar(); } });
+loadPuzzle('pont');
 renderSidebar();

@@ -2,15 +2,17 @@
 
 Un atelier de casse-têtes ferroviaires jouable dans un navigateur. Application statique en français, sans compte, sans serveur applicatif, sans dépendance de production et sans ressource externe à charger.
 
-Deux premières adaptations des [classiques de Transum](https://www.transum.org/software/shunting/Puzzles.asp) servent à valider le moteur : **Le croisement** et **Le pont bas**. Leur solvabilité est vérifiée par des solutions légales rejouées en test. Les autres énoncés sont inventoriés dans [docs/SOURCES.md](docs/SOURCES.md) et [docs/transum-inventory.json](docs/transum-inventory.json). Les distances non cotées dans la source sont explicitées comme des choix d’adaptation. Un prototype du triangle reste hors catalogue tant que ses capacités et ses cibles exactes n’ont pas été validées ensemble.
+Le **croisement** utilise le moteur logique et une interface à la souris : attelages sur le plateau, destinations fantômes et manœuvres animées. Une partie complète est vérifiée via les mêmes opérations que l’interface. Le **pont bas** conserve ses commandes précédentes sur une page séparée. Les autres énoncés sont inventoriés dans [docs/SOURCES.md](docs/SOURCES.md) et [docs/transum-inventory.json](docs/transum-inventory.json).
+
+Le croisement vient de [Passing Trains, Transum](https://www.transum.org/software/shunting/Puzzles.asp). La [précision de l’auteur](https://www.transum.org/Software/SW/Starter_of_the_day/starter_January9.ASP) exige de restituer les rames et de ne pas supposer que deux wagons tiennent dans le garage. Notre métrique choisie est donc locomotive 1, wagon 2, garage 3 ; les voies principales non cotées mesurent 12 et 16. Le modèle et le dessin restent indépendants.
 
 ## Jouer
 
-1. Choisir un puzzle et une locomotive.
-2. Maintenir **Avancer** ou **Reculer**, puis relâcher pour arrêter. Un appui bref fait un pas. Les touches gauche et droite fonctionnent aussi ; Espace arrête.
-3. Cliquer sur les pastilles des aiguillages. Le tracé vert indique la voie ouverte. L’aiguillage doit être dégagé.
-4. Approcher un wagon jusqu’au contact, puis utiliser **Atteler**. Cliquer sur les ciseaux entre deux véhicules sous le plateau pour dételer.
-5. Utiliser les repères d’arrivée et les objectifs. **Annuler** ou Ctrl/Cmd Z revient sur la dernière manœuvre complète. La partie se sauvegarde sur cet appareil.
+1. Cliquer sur une locomotive ou un wagon : sa composante attelée est sélectionnée, le véhicule cliqué est mis en évidence.
+2. Survoler les repères numérotés ou leurs boutons pour voir le convoi fantôme à destination, puis cliquer sur le fantôme, son repère ou son bouton.
+3. Le convoi suit les rails, règle les aiguillages libres et change de sens si nécessaire. Les autres véhicules restent immobiles.
+4. Cliquer sur un point plein entre deux véhicules pour dételer ; un point creux au contact permet de ratteler. Un wagon sans moteur doit être attelé avant de bouger.
+5. **Annuler** ou Ctrl/Cmd Z revient sur toute la dernière manœuvre ou le dernier attelage. La partie se sauvegarde sur cet appareil.
 
 Sur téléphone, le plateau défile horizontalement pour conserver des véhicules lisibles.
 
@@ -32,7 +34,7 @@ npm run build
 
 Le dossier `dist/` contient le site complet. Pour le servir exactement comme l’artefact de déploiement : `node scripts/serve.mjs --dist`. Les références, tests et outils de recherche de solutions restent hors de `dist/`.
 
-Le premier moteur du jeu et ses choix de modélisation sont décrits dans [docs/ENGINE.md](docs/ENGINE.md). Les définitions initiales se trouvent dans `src/puzzles.js`.
+Le premier moteur à cellules, conservé pour le pont bas dans `classic.html`, est décrit dans [docs/ENGINE.md](docs/ENGINE.md). Ses définitions se trouvent dans `src/puzzles.js` ; le croisement publié utilise désormais `model/examples.js`.
 
 Un **moteur logique exécutable, sans géométrie**, est implémenté dans `model/`. Il construit les états symboliques, génère les déplacements légaux, attelle et dételle, puis recherche et rejoue des solutions depuis les seuls états initiaux. Il conserve les orientations, les longueurs et les contraintes de position relative, sans cellules ni coordonnées graphiques. Voir le [modèle d’état](docs/STATE_MODEL.md), le [moteur et son API](docs/LOGICAL_ENGINE.md) et le [contrat de données](model/types.d.ts).
 
@@ -40,15 +42,16 @@ Un **moteur logique exécutable, sans géométrie**, est implémenté dans `mode
 npm run model:check                         # valider les quatre états initiaux
 npm run logic:solve -- low-bridge           # chercher puis rejouer une solution
 npm run logic:solve -- school-triangle
+npm run crossing:check                      # partie complète via les destinations de l’interface
 ```
 
-Les tests recherchent réellement des solutions au pont bas et au triangle, puis les rejouent action par action. Les longueurs choisies pour les dessins non cotés restent explicites dans `model/examples.js`. Les recherches du croisement et de l’Inglenook sont également disponibles ; une limite de recherche n’est pas une preuve d’impossibilité. Ce moteur reste séparé de l’interface publiée ; l’adaptation graphique viendra ensuite.
+Les tests recherchent réellement des solutions au pont bas et au triangle. Pour le croisement, ils jouent une stratégie complète avec les destinations locales et les points d’attelage, en vérifiant les débuts et fins des animations et l’immobilité des autres véhicules. Cette stratégie de régression ne sert pas au planificateur et n’est pas publiée avec le site. Le solveur global reste distinct du planificateur local. Voir [l’architecture de l’interface](docs/MOUSE_ENGINE.md).
 
 ## GitHub Pages
 
 Dépôt : https://github.com/ThomasCabaret/train-puzzles
 
-Adresse prévue : https://thomascabaret.github.io/train-puzzles/
+Adresse : https://thomascabaret.github.io/train-puzzles/
 
 Le workflow `.github/workflows/pages.yml` vérifie le code, exécute les tests, construit le site et publie `dist/` à chaque push sur `main`.
 

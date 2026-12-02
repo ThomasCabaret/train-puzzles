@@ -73,7 +73,7 @@ export interface TrackOrder {
 export interface VehicleEnd { vehicle: Id; end: 'front' | 'rear' }
 export interface Constraint {
   terms: { variable: Id; coefficient: Direction }[];
-  /** Integer or half integer. Variables denote existential slack, not poses. */
+  /** Binary rational, precision <= 2^-16. Variables denote existential slack. */
   bound: number;
   strict?: boolean;
 }

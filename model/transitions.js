@@ -318,16 +318,23 @@ export function* moves(source, id, direction = 1, options = {}) {
   }
 }
 
+export function* couplingTransitions(source) {
+  const allEnds = ends(source);
+  for (let a = 0; a < allEnds.length; a++) for (let b = a + 1; b < allEnds.length; b++) {
+    const x = allEnds[a], y = allEnds[b];
+    if (x.group !== y.group && (x.segment === y.segment || x.node.junction === y.node.junction)) {
+      const result = couple(source, x.group, x.side, y.group, y.side);
+      if (result) yield result;
+    }
+  }
+}
+
 export function* successors(source, options = {}) {
   if (source.model.definition.rules.pushing !== 'coupled') throw Error('La poussée de groupes détachés doit être explicitée : moteur de recherche configuré pour les convois attelés.');
   const emitted = new Set();
   const offer = function* (result) { if (result && !emitted.has(result.state.key)) { emitted.add(result.state.key); yield result; } };
   for (const g of source.groups.values()) for (let at = 1; at < g.members.length; at++) yield* offer(split(source, g.id, at));
-  const allEnds = ends(source);
-  for (let a = 0; a < allEnds.length; a++) for (let b = a + 1; b < allEnds.length; b++) {
-    const x = allEnds[a], y = allEnds[b];
-    if (x.group !== y.group && (x.segment === y.segment || x.node.junction === y.node.junction)) yield* offer(couple(source, x.group, x.side, y.group, y.side));
-  }
+  for (const result of couplingTransitions(source)) yield* offer(result);
   for (const id of source.poweredGroups) for (const direction of [1, -1]) for (const result of moves(source, id, direction, options)) yield* offer(result);
 }
 

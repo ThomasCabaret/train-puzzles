@@ -1,8 +1,9 @@
 /**
  * Continuous slack zones, independent of track drawings and spatial grids.
  * Constraints have the octagonal form ±x ±y <(=) c, or ±x <(=) c.
- * Input constants are integers or half integers in a declared length unit.
- * Bounds use exact binary halves; a numerical witness is diagnostic only.
+ * Constants are binary rationals (precision at most 2^-16) in a declared unit.
+ * This supports conditioning on a concrete presentation pose without rail cells.
+ * A numerical witness is diagnostic only.
  */
 const infinity = () => ({ value: Infinity, strict: false });
 const bound = (value, strict = false) => ({ value: Object.is(value, -0) ? 0 : value, strict: Boolean(strict) });
@@ -24,7 +25,7 @@ export function solveZone(variables, constraints = []) {
     matrix[j ^ 1][i ^ 1] = min(matrix[j ^ 1][i ^ 1], b);
   };
   for (const constraint of constraints) {
-    if (typeof constraint.bound !== 'number' || !Number.isSafeInteger(constraint.bound * 2) || Math.abs(constraint.bound) > 1e9 || (constraint.strict != null && typeof constraint.strict !== 'boolean')) throw Error('Borne métrique invalide.');
+    if (typeof constraint.bound !== 'number' || !Number.isSafeInteger(constraint.bound * 65536) || Math.abs(constraint.bound) > 1e9 || (constraint.strict != null && typeof constraint.strict !== 'boolean')) throw Error('Borne métrique invalide.');
     const sums = new Map();
     for (const term of constraint.terms || []) {
       if (!index.has(term.variable) || ![1, -1].includes(term.coefficient)) throw Error('Terme de marge invalide.');
@@ -63,8 +64,8 @@ export function solveZone(variables, constraints = []) {
       const output = [];
       for (let i = 0; i < size; i++) for (let j = 0; j < size; j++) {
         if (i === j || i * size + j > (j ^ 1) * size + (i ^ 1) || !Number.isFinite(matrix[i][j].value)) continue;
-        // Strong closure may derive quarter bounds from half-integer unary
-        // bounds. They are redundant: retain the two unary bounds instead.
+        // Strong closure may refine the precision of unary bounds.
+        // Those binary bounds are redundant: retain the unary bounds instead.
         // This also keeps affine images/projected input in the declared unit.
         if (j !== (i ^ 1) && !tighter(matrix[i][j], half(add(matrix[i][i ^ 1], matrix[j ^ 1][j])))) continue;
         output.push({ terms: [{ variable: variables[i >> 1], coefficient: i % 2 ? -1 : 1 }, { variable: variables[j >> 1], coefficient: j % 2 ? 1 : -1 }], bound: matrix[i][j].value, strict: matrix[i][j].strict });
@@ -113,9 +114,14 @@ export function solveZone(variables, constraints = []) {
     witness() {
       if (empty) return null;
       if (size === 0) return {};
-      // Strict input bounds have half-integer constants. This epsilon is below
-      // the smallest possible positive simple-cycle slack divided by its size.
-      const epsilon = 1 / (8 * (size + 1));
+      // Respect the actual binary precision of the closed bounds when choosing
+      // a strict diagnostic witness. Search never uses this witness.
+      const precision = matrix.flat().filter(b => Number.isFinite(b.value)).reduce((smallest, b) => {
+        let unit = 1;
+        while (!Number.isSafeInteger(b.value / unit) && unit > 2 ** -30) unit /= 2;
+        return Math.min(smallest, unit);
+      }, 1);
+      const epsilon = precision / (8 * (size + 1));
       const numeric = matrix.map(row => row.map(b => b.value - (b.strict ? epsilon : 0)));
       for (let k = 0; k < size; k++) for (let i = 0; i < size; i++) for (let j = 0; j < size; j++) numeric[i][j] = Math.min(numeric[i][j], numeric[i][k] + numeric[k][j]);
       const potentials = numeric.map(row => Math.min(0, ...row));
@@ -148,7 +154,7 @@ export function solveZone(variables, constraints = []) {
  * variable, then add the equalities relating its duplicate output variables.
  */
 export function mapZone(zone, mapping) {
-  if (new Set(mapping.map(m => m.name)).size !== mapping.length || mapping.some(m => !zone.variables.includes(m.from) || ![1, -1].includes(m.sign ?? 1) || !Number.isSafeInteger((m.offset ?? 0) * 2))) throw Error('Image affine de marge invalide.');
+  if (new Set(mapping.map(m => m.name)).size !== mapping.length || mapping.some(m => !zone.variables.includes(m.from) || ![1, -1].includes(m.sign ?? 1) || !Number.isSafeInteger((m.offset ?? 0) * 65536))) throw Error('Image affine de marge invalide.');
   const representatives = new Map();
   for (const m of mapping) if (!representatives.has(m.from)) representatives.set(m.from, m);
   const kept = [...representatives.keys()];

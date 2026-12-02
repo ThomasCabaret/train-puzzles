@@ -1,6 +1,6 @@
 # Modèle d’état ferroviaire — spécification v1
 
-Le réseau et les configurations du matériel sont implémentés dans [`model/`](../model/), avec des [types de données](../model/types.d.ts), quatre [exemples](../model/examples.js), des transitions et une recherche de solutions. Le jeu publié utilise encore le premier moteur de cellules ; ce nouveau moteur logique n’est pas branché à son interface.
+Le réseau et les configurations du matériel sont implémentés dans [`model/`](../model/), avec des [types de données](../model/types.d.ts), quatre [exemples](../model/examples.js), des transitions et une recherche de solutions. Le croisement publié utilise ce moteur via la [couche de présentation](MOUSE_ENGINE.md). Le pont bas garde le premier moteur à cellules.
 
 **Décision centrale : un état symbolique décrit un ensemble de placements admissibles, et non une position particulière de chaque véhicule.** Les longueurs déterminent si cet ensemble est vide. Un placement numérique peut être extrait pour contrôler les contraintes, mais n’entre jamais dans l’identité de l’état.
 
@@ -124,7 +124,7 @@ Si la frontière traverse l’attelage situé après k : `q_g + Pk+1 = D`.
 
 L’ordre des groupes ajoute des contraintes entre leurs marges. Dans le même sens, ce sont des différences ; avec des conventions d’orientation opposées, des sommes peuvent être nécessaires. Stocker seulement la capacité restante totale ferait perdre ces corrélations.
 
-Le noyau manipule donc des contraintes de la forme `±q_a ±q_b ≤ c` et leurs variantes strictes. Leur normalisation s’appuie sur le domaine des octogones et la fermeture de matrices de bornes ; voir [Antoine Miné, The Octagon Abstract Domain](https://arxiv.org/abs/cs/0703084). Les bornes d’entrée sont entières ou demi-entières, et les calculs de fermeture utilisent des demi-valeurs binaires. Le témoin numérique est contrôlé à nouveau contre toutes les contraintes ; il sert uniquement au diagnostic.
+Le noyau manipule donc des contraintes de la forme `±q_a ±q_b ≤ c` et leurs variantes strictes. Leur normalisation s’appuie sur le domaine des octogones et la fermeture de matrices de bornes ; voir [Antoine Miné, The Octagon Abstract Domain](https://arxiv.org/abs/cs/0703084). Les bornes d’entrée sont des rationnels binaires de précision maximale 2^-16, ce qui permet aussi de conditionner un départ sur la pose réelle de l’interface. Le témoin numérique est contrôlé à nouveau contre toutes les contraintes ; il sert uniquement au diagnostic.
 
 Une région vide signifie que les longueurs, l’ordre, les contacts ou les frontières décrites sont incompatibles. On rejette alors l’état.
 
@@ -195,9 +195,9 @@ Les quatre premières opérations sont implémentées dans [`model/transitions.j
 
 Un déplacement est une translation monotone d’un convoi motorisé, éventuellement à travers plusieurs segments. La zone continue est transformée en gardant les autres convois immobiles. Les nouvelles descriptions sont créées aux événements où un corps ou un attelage franchit une jonction. Le parcours balayé est contrôlé, y compris les segments absents de l’arrivée, les ressources et les changements de mode possibles après dégagement. Les attelages imposent le contact ; les dételages dupliquent une variable avec une égalité, sans choisir deux nouvelles positions indépendantes.
 
-Une zone d’arrivée décrit les placements atteignables depuis la zone de départ. Cela ne signifie pas que chaque placement de départ autorise chaque action. Les contraintes corrélées sont conservées au fil du chemin de recherche, sans remplacer le départ par un témoin plus commode. Un futur contrôleur graphique devra tester le placement effectif ou reconstruire un placement initial compatible avec toute la séquence.
+Une zone d’arrivée décrit les placements atteignables depuis la zone de départ. Cela ne signifie pas que chaque placement de départ autorise chaque action. Les contraintes corrélées sont conservées au fil du chemin de recherche, sans remplacer le départ par un témoin plus commode. Le contrôleur graphique du croisement conditionne le départ sur le placement effectif et reconstruit une réalisation continue de toute la séquence locale.
 
-La recherche conserve les parents et actions, élimine les états déjà couverts par une zone accessible plus grande de même forme, et reconstruit un chemin jusqu’à l’objectif. Elle est heuristique et bornée, sans garantie de minimalité. L’API, les vérifications et les limites sont décrites dans [LOGICAL_ENGINE.md](LOGICAL_ENGINE.md). Les manœuvres « triviales » de l’interface et leur animation restent à définir.
+La recherche conserve les parents et actions, élimine les états déjà couverts par une zone accessible plus grande de même forme, et reconstruit un chemin jusqu’à l’objectif. Elle est heuristique et bornée, sans garantie de minimalité. L’API, les vérifications et les limites sont décrites dans [LOGICAL_ENGINE.md](LOGICAL_ENGINE.md). Le planificateur local de l’interface explore seulement les mouvements du convoi sélectionné, sans changer les attelages ni les autres véhicules.
 
 ## 13. Vérification sur les sources et les cas limites
 
@@ -243,4 +243,4 @@ console.log(state.witness());            // diagnostic seulement, hors clé
 
 Le prototype borne les longueurs d’entrée, le nombre de convois et la taille des parcours pour conserver des calculs numériques sûrs. Les longueurs fixes sont rationnelles à unité commune, les marges sont continues, les jonctions sont idéalisées et les convois sont des chaînes ouvertes. Pas de physique de roulement, de courbure minimale, de câbles, de gravité ni de plaque tournante dans cette version.
 
-Le moteur semi-graphique devra ensuite interpréter les déroulements vérifiés, sans inventer des déplacements pour améliorer le dessin.
+Le moteur semi-graphique du croisement interprète les déroulements vérifiés sans inventer des déplacements pour améliorer le dessin ; les autres familles ne sont pas encore reliées à cette interface.

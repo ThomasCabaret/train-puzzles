@@ -8,9 +8,10 @@
     "dev": "node scripts/serve.mjs",
     "build": "node scripts/build.mjs",
     "test": "node --test tests/*.test.mjs",
-    "check": "node --check src/engine.js && node --check src/puzzles.js && node --check src/app.js && node --check model/network.js && node --check model/state.js && node --check model/zone.js && node --check model/canonical.js && node --check model/examples.js && node --check model/transitions.js && node --check model/search.js && node --check model/problem.js && node --check scripts/solve-logical.mjs",
+    "check": "node --check src/engine.js && node --check src/puzzles.js && node --check src/app.js && node --check src/crossing-app.js && node --check model/network.js && node --check model/state.js && node --check model/zone.js && node --check model/canonical.js && node --check model/examples.js && node --check model/transitions.js && node --check model/search.js && node --check model/problem.js && node --check presentation/placement.js && node --check presentation/planner.js && node --check presentation/scene.js && node --check presentation/session.js && node --check scripts/solve-logical.mjs",
     "model:check": "node scripts/check-state-model.mjs",
-    "logic:solve": "node scripts/solve-logical.mjs"
+    "logic:solve": "node scripts/solve-logical.mjs",
+    "crossing:check": "node scripts/check-crossing.mjs"
   },
   "engines": { "node": ">=22" }
 }

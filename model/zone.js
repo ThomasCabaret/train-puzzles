@@ -14,7 +14,7 @@ const inconsistent = a => a.value < 0 || (a.value === 0 && a.strict);
 
 export function solveZone(variables, constraints = []) {
   if (new Set(variables).size !== variables.length) throw Error('Variables de marge dupliquées.');
-  if (variables.length > 64) throw Error('Prototype limité à 64 convois.');
+  if (variables.length > 128) throw Error('Calcul limité à 128 variables de marge.');
   const index = new Map(variables.map((name, i) => [name, i]));
   const size = variables.length * 2;
   let matrix = Array.from({ length: size }, (_, i) => Array.from({ length: size }, (_, j) => i === j ? bound(0) : infinity()));
@@ -58,6 +58,43 @@ export function solveZone(variables, constraints = []) {
   }
   const result = {
     variables: [...variables], feasible: !empty, matrix,
+    constraints() {
+      if (empty) return [{ terms: [], bound: -1 }];
+      const output = [];
+      for (let i = 0; i < size; i++) for (let j = 0; j < size; j++) {
+        if (i === j || i * size + j > (j ^ 1) * size + (i ^ 1) || !Number.isFinite(matrix[i][j].value)) continue;
+        // Strong closure may derive quarter bounds from half-integer unary
+        // bounds. They are redundant: retain the two unary bounds instead.
+        // This also keeps affine images/projected input in the declared unit.
+        if (j !== (i ^ 1) && !tighter(matrix[i][j], half(add(matrix[i][i ^ 1], matrix[j ^ 1][j])))) continue;
+        output.push({ terms: [{ variable: variables[i >> 1], coefficient: i % 2 ? -1 : 1 }, { variable: variables[j >> 1], coefficient: j % 2 ? 1 : -1 }], bound: matrix[i][j].value, strict: matrix[i][j].strict });
+      }
+      return output;
+    },
+    entails(constraint) {
+      if (empty) return true;
+      const sums = new Map();
+      for (const t of constraint.terms || []) sums.set(t.variable, (sums.get(t.variable) || 0) + t.coefficient);
+      const terms = [...sums].filter(([, c]) => c);
+      let actual, target;
+      if (!terms.length) { actual = bound(0); target = bound(constraint.bound, constraint.strict); }
+      else if (terms.length === 1) {
+        const [name, coefficient] = terms[0], i = index.get(name) * 2 + (coefficient < 0 ? 1 : 0);
+        actual = matrix[i][i ^ 1]; target = bound(2 * constraint.bound / Math.abs(coefficient), constraint.strict);
+      } else {
+        const [[a, sa], [b, sb]] = terms;
+        actual = matrix[index.get(a) * 2 + (sa < 0 ? 1 : 0)][index.get(b) * 2 + (sb > 0 ? 1 : 0)]; target = bound(constraint.bound, constraint.strict);
+      }
+      return !tighter(target, actual);
+    },
+    project(names) {
+      if (names.some(name => !index.has(name))) throw Error('Variable de projection inconnue.');
+      return solveZone(names, result.constraints().filter(c => c.terms.every(t => names.includes(t.variable))));
+    },
+    advance(name, direction) {
+      if (!index.has(name) || ![1, -1].includes(direction)) throw Error('Translation symbolique invalide.');
+      return solveZone(variables, result.constraints().filter(c => c.terms.reduce((s, t) => s + (t.variable === name ? t.coefficient : 0), 0) * direction <= 0));
+    },
     bounds(name) {
       if (!index.has(name)) throw Error('Marge inconnue.');
       const i = index.get(name) * 2;
@@ -104,4 +141,33 @@ export function solveZone(variables, constraints = []) {
     }
   };
   return result;
+}
+
+/** Exact affine image: new variables may split one old component in two.
+ * Project unused source variables, substitute a representative for each retained
+ * variable, then add the equalities relating its duplicate output variables.
+ */
+export function mapZone(zone, mapping) {
+  if (new Set(mapping.map(m => m.name)).size !== mapping.length || mapping.some(m => !zone.variables.includes(m.from) || ![1, -1].includes(m.sign ?? 1) || !Number.isSafeInteger((m.offset ?? 0) * 2))) throw Error('Image affine de marge invalide.');
+  const representatives = new Map();
+  for (const m of mapping) if (!representatives.has(m.from)) representatives.set(m.from, m);
+  const kept = [...representatives.keys()];
+  const projected = kept.length === zone.variables.length ? zone : zone.project(kept);
+  const constraints = projected.constraints().map(c => {
+    let rhs = c.bound;
+    const terms = c.terms.map(t => {
+      const m = representatives.get(t.variable), sign = m.sign || 1;
+      rhs += t.coefficient * sign * (m.offset || 0);
+      return { variable: m.name, coefficient: t.coefficient * sign };
+    });
+    return { terms, bound: rhs, strict: c.strict };
+  });
+  for (const m of mapping) {
+    const representative = representatives.get(m.from);
+    if (m === representative) continue;
+    const sign = (m.sign || 1) * (representative.sign || 1), offset = (m.offset || 0) - sign * (representative.offset || 0);
+    const terms = [{ variable: m.name, coefficient: 1 }, { variable: representative.name, coefficient: -sign }];
+    constraints.push({ terms, bound: offset }, { terms: terms.map(t => ({ ...t, coefficient: -t.coefficient })), bound: -offset });
+  }
+  return solveZone(mapping.map(m => m.name), constraints);
 }

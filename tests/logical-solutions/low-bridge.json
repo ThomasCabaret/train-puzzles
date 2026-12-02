@@ -1,0 +1,279 @@
+{
+  "puzzle": "low-bridge",
+  "version": 1,
+  "actions": [
+    {
+      "type": "couple",
+      "a": {
+        "group": "locomotive",
+        "side": "start"
+      },
+      "b": {
+        "group": "red",
+        "side": "end"
+      }
+    },
+    {
+      "type": "move",
+      "group": "g:L",
+      "direction": -1,
+      "walk": [
+        {
+          "segment": "right",
+          "direction": 1
+        },
+        {
+          "segment": "main",
+          "direction": 1
+        }
+      ],
+      "tail": 1,
+      "cuts": [],
+      "tracks": {
+        "main": {
+          "order": [
+            {
+              "group": "g:L",
+              "step": 0
+            }
+          ],
+          "separation": []
+        },
+        "left": {
+          "order": [
+            {
+              "group": "blue",
+              "step": 0
+            }
+          ],
+          "separation": []
+        },
+        "bridge": {
+          "order": [],
+          "separation": []
+        },
+        "right": {
+          "order": [],
+          "separation": []
+        }
+      }
+    },
+    {
+      "type": "move",
+      "group": "g:L",
+      "direction": -1,
+      "walk": [
+        {
+          "segment": "main",
+          "direction": -1
+        },
+        {
+          "segment": "left",
+          "direction": 1
+        }
+      ],
+      "tail": 0,
+      "cuts": [
+        {
+          "kind": "coupling",
+          "after": "L"
+        }
+      ],
+      "tracks": {
+        "main": {
+          "order": [
+            {
+              "group": "g:L",
+              "step": 0
+            }
+          ],
+          "separation": []
+        },
+        "left": {
+          "order": [
+            {
+              "group": "g:L",
+              "step": 1
+            },
+            {
+              "group": "blue",
+              "step": 0
+            }
+          ],
+          "separation": [
+            "touch"
+          ]
+        },
+        "bridge": {
+          "order": [],
+          "separation": []
+        },
+        "right": {
+          "order": [],
+          "separation": []
+        }
+      }
+    },
+    {
+      "type": "couple",
+      "a": {
+        "group": "blue",
+        "side": "start"
+      },
+      "b": {
+        "group": "g:L",
+        "side": "end"
+      }
+    },
+    {
+      "type": "move",
+      "group": "g:L",
+      "direction": 1,
+      "walk": [
+        {
+          "segment": "left",
+          "direction": -1
+        },
+        {
+          "segment": "main",
+          "direction": 1
+        }
+      ],
+      "tail": 1,
+      "cuts": [],
+      "tracks": {
+        "main": {
+          "order": [
+            {
+              "group": "g:L",
+              "step": 0
+            }
+          ],
+          "separation": []
+        },
+        "left": {
+          "order": [],
+          "separation": []
+        },
+        "bridge": {
+          "order": [],
+          "separation": []
+        },
+        "right": {
+          "order": [],
+          "separation": []
+        }
+      }
+    },
+    {
+      "type": "move",
+      "group": "g:L",
+      "direction": -1,
+      "walk": [
+        {
+          "segment": "main",
+          "direction": -1
+        },
+        {
+          "segment": "right",
+          "direction": -1
+        }
+      ],
+      "tail": 0,
+      "cuts": [
+        {
+          "kind": "coupling",
+          "after": "Y"
+        }
+      ],
+      "tracks": {
+        "main": {
+          "order": [
+            {
+              "group": "g:L",
+              "step": 0
+            }
+          ],
+          "separation": []
+        },
+        "left": {
+          "order": [],
+          "separation": []
+        },
+        "bridge": {
+          "order": [],
+          "separation": []
+        },
+        "right": {
+          "order": [
+            {
+              "group": "g:L",
+              "step": 1
+            }
+          ],
+          "separation": []
+        }
+      }
+    },
+    {
+      "type": "split",
+      "group": "g:L",
+      "at": 2
+    },
+    {
+      "type": "move",
+      "group": "g:L",
+      "direction": 1,
+      "walk": [
+        {
+          "segment": "main",
+          "direction": -1
+        },
+        {
+          "segment": "left",
+          "direction": 1
+        }
+      ],
+      "tail": 0,
+      "cuts": [
+        {
+          "kind": "coupling",
+          "after": "L"
+        }
+      ],
+      "tracks": {
+        "main": {
+          "order": [
+            {
+              "group": "g:L",
+              "step": 0
+            }
+          ],
+          "separation": []
+        },
+        "left": {
+          "order": [
+            {
+              "group": "g:L",
+              "step": 1
+            }
+          ],
+          "separation": []
+        },
+        "bridge": {
+          "order": [],
+          "separation": []
+        },
+        "right": {
+          "order": [
+            {
+              "group": "g:X",
+              "step": 0
+            }
+          ],
+          "separation": []
+        }
+      }
+    }
+  ]
+}

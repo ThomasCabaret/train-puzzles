@@ -1,4 +1,4 @@
-/** Data contract for the geometry-free state-model prototype. */
+/** Data contract for the geometry-free logical engine. */
 export type Id = string;
 export type Direction = 1 | -1;
 export interface Port { junction: Id; port: Id }
@@ -98,3 +98,77 @@ export type Goal =
   | { type: 'formation'; segment: Id; direction: Direction; engine?: Id; order: Id[] }
   /** Can span several segments, e.g. an Inglenook departure train. */
   | { type: 'chain'; engine?: Id; order: Id[] };
+
+export type LogicalAction =
+  | { type: 'split'; group: Id; at: number }
+  | { type: 'couple'; a: { group: Id; side: 'start' | 'end' }; b: { group: Id; side: 'start' | 'end' } }
+  | {
+      type: 'move'; group: Id; direction: Direction;
+      walk: PathStep[];
+      /** First occupied path occurrence in walk, never an index on a rail. */
+      tail: number;
+      cuts: Cut[];
+      tracks: Record<Id, TrackOrder>;
+    };
+export interface SlackZone {
+  variables: Id[];
+  feasible: boolean;
+  constraints(): Constraint[];
+  entails(constraint: Constraint): boolean;
+  project(names: Id[]): SlackZone;
+  advance(name: Id, direction: Direction): SlackZone;
+  bounds(name: Id): { lower: number; upper: number; lowerStrict: boolean; upperStrict: boolean };
+  accepts(values: Record<Id, number>): boolean;
+  /** Diagnostic only; the search does not select a witness. */
+  witness(): Record<Id, number> | null;
+}
+export interface CompiledState {
+  model: CompiledNetwork;
+  state: SymbolicState;
+  key: string;
+  groups: Map<Id, Group>;
+  vehicles: Map<Id, { group: Id; member: number; segments: Id[]; directions: Record<Id, Direction> }>;
+  couplings: [VehicleEnd, VehicleEnd][];
+  poweredGroups: Id[];
+  tracks: Record<Id, Required<TrackOrder>>;
+  locks: Record<Id, Id>;
+  zone: SlackZone;
+}
+export interface CompiledNetwork {
+  definition: Definition;
+  signature: string;
+  junctionById: Record<Id, Junction>;
+  segmentById: Record<Id, Segment>;
+  stockById: Record<Id, Vehicle>;
+}
+export interface LogicalTransition {
+  state: CompiledState;
+  action: LogicalAction;
+  /** Local affine/contact metadata, not graphical keyframes. */
+  relation?: object;
+}
+export interface SearchOptions {
+  maxStates?: number;
+  maxMs?: number;
+  weight?: number;
+  maxLegs?: number;
+  onProgress?: (progress: { expanded: number; generated: number; distance: number; depth: number }) => void;
+}
+export interface SearchStatistics { expanded: number; generated: number; elapsedMs: number }
+export type SearchResult = SearchStatistics & (
+  | { status: 'solved'; actions: LogicalAction[]; final: CompiledState }
+  | { status: 'limit'; reason: 'maxStates' | 'maxMs' }
+  | { status: 'exhausted' }
+);
+export interface ReplayResult { states: CompiledState[]; state: CompiledState; solved?: boolean }
+export interface LogicalProblem {
+  model: CompiledNetwork;
+  initial: SymbolicState;
+  goal: Goal;
+  initialState(): CompiledState;
+  next(state: CompiledState, options?: SearchOptions): LogicalTransition[];
+  apply(state: CompiledState, action: LogicalAction): CompiledState;
+  solved(state: CompiledState): boolean;
+  solve(options?: SearchOptions): SearchResult;
+  replay(actions: LogicalAction[]): ReplayResult;
+}

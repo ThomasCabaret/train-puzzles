@@ -34,7 +34,15 @@ Le dossier `dist/` contient le site complet. Pour le servir exactement comme l�
 
 Le premier moteur du jeu et ses choix de modélisation sont décrits dans [docs/ENGINE.md](docs/ENGINE.md). Les définitions initiales se trouvent dans `src/puzzles.js`.
 
-Un **nouveau modèle d’état symbolique, sans géométrie**, est formalisé dans [docs/STATE_MODEL.md](docs/STATE_MODEL.md) et implémenté dans `model/`, avec son [contrat de données](model/types.d.ts). Il représente les orientations, attelages, parcours à cheval sur les aiguillages et contraintes continues de longueur. Quatre familles de Transum et les cas limites discutés sont vérifiés avec `npm run model:check`. Ce noyau valide des configurations ; le moteur de transitions et son adaptation graphique restent à construire. Il ne remplace pas encore le moteur du jeu publié.
+Un **moteur logique exécutable, sans géométrie**, est implémenté dans `model/`. Il construit les états symboliques, génère les déplacements légaux, attelle et dételle, puis recherche et rejoue des solutions depuis les seuls états initiaux. Il conserve les orientations, les longueurs et les contraintes de position relative, sans cellules ni coordonnées graphiques. Voir le [modèle d’état](docs/STATE_MODEL.md), le [moteur et son API](docs/LOGICAL_ENGINE.md) et le [contrat de données](model/types.d.ts).
+
+```sh
+npm run model:check                         # valider les quatre états initiaux
+npm run logic:solve -- low-bridge           # chercher puis rejouer une solution
+npm run logic:solve -- school-triangle
+```
+
+Les tests recherchent réellement des solutions au pont bas et au triangle, puis les rejouent action par action. Les longueurs choisies pour les dessins non cotés restent explicites dans `model/examples.js`. Les recherches du croisement et de l’Inglenook sont également disponibles ; une limite de recherche n’est pas une preuve d’impossibilité. Ce moteur reste séparé de l’interface publiée ; l’adaptation graphique viendra ensuite.
 
 ## GitHub Pages
 

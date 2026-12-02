@@ -39,7 +39,7 @@ const bridge = {
 
 const triangle = {
   id: 'school-triangle', source, title: 'Primary School Puzzle · deuxième dessin',
-  assumptions: ['Locomotive de longueur 2, wagons de longueur 1.', 'Tiroirs gauche/droit et garage du haut de longueurs 1, 3 et 4 ; base 6 et bras 3 : cotes choisies.', 'La restriction du tiroir gauche vient du second dessin ; les autres nombres ne sont pas fournis par Transum.', 'Exemple de représentation admissible, sans affirmation de solvabilité de ces cotes.'],
+  assumptions: ['Locomotive de longueur 2, wagons de longueur 1.', 'Tiroirs gauche/droit et garage du haut de longueurs 1, 3 et 4 ; base 6 et bras 3 : cotes choisies.', 'La restriction du tiroir gauche vient du second dessin ; les autres nombres ne sont pas fournis par Transum.', 'Ces cotes sont résolues par le moteur logique et la solution est rejouée en test.'],
   definition: {
     version: 1, id: 'school-triangle', unit: 'longueur d’un wagon',
     junctions: [buffer('W'), buffer('E'), buffer('N'), turnout('A', 'west', ['base', 'left']), turnout('B', 'east', ['base', 'right']), turnout('C', 'north', ['left', 'right'])],

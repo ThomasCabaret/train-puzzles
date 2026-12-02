@@ -1,10 +1,10 @@
 # Modèle d’état ferroviaire — spécification v1
 
-Cette étape formalise le réseau et les configurations du matériel. Elle fournit un prototype exécutable sans interface dans [`model/`](../model/), des [types de données](../model/types.d.ts), quatre [exemples](../model/examples.js) et des tests de cas limites. Le jeu publié utilise encore le premier moteur de cellules ; ce nouveau modèle n’est pas branché à son interface.
+Le réseau et les configurations du matériel sont implémentés dans [`model/`](../model/), avec des [types de données](../model/types.d.ts), quatre [exemples](../model/examples.js), des transitions et une recherche de solutions. Le jeu publié utilise encore le premier moteur de cellules ; ce nouveau moteur logique n’est pas branché à son interface.
 
 **Décision centrale : un état symbolique décrit un ensemble de placements admissibles, et non une position particulière de chaque véhicule.** Les longueurs déterminent si cet ensemble est vide. Un placement numérique peut être extrait pour contrôler les contraintes, mais n’entre jamais dans l’identité de l’état.
 
-**Ce prototype valide des états ; il ne constitue pas encore le moteur de transitions ni un quotient minimal certifié de l’espace des manœuvres.** Cette distinction évite de confondre « les pièces tiennent » avec « une locomotive peut les amener là ».
+**Le moteur distingue la validité d’un état de son accessibilité.** Les transitions conservent les contraintes du départ et vérifient le trajet. Le solveur explore ces transitions, puis les solutions sont rejouées depuis l’état initial. Le modèle ne prétend pas constituer un quotient minimal certifié de l’espace des manœuvres.
 
 ## 1. Réseau fixe : un graphe métrique à ports
 
@@ -67,9 +67,9 @@ Dans cet exemple, l’avant de L est du côté de l’avant de A : l’attelage 
 
 L’identité de la chaîne ne dépend pas du nom de sa liste ni de son ordre d’enregistrement dans le fichier. Les wagons présents devant **et** derrière une locomotive, plusieurs locomotives dans la même chaîne et les véhicules en panne sont représentables.
 
-Un groupe sans élément motorisé n’a pas acquis le droit de se déplacer simplement parce que sa configuration est admissible. Les groupes motorisés sont une information dérivée. L’autorisation effective d’une manœuvre appartient au futur moteur de transitions.
+Un groupe sans élément motorisé n’a pas acquis le droit de se déplacer simplement parce que sa configuration est admissible. Les groupes motorisés sont une information dérivée. L’autorisation effective d’une manœuvre appartient au moteur de transitions.
 
-Le modèle distingue deux conventions : `pushing: 'coupled'` exige un attelage, tandis que `pushing: 'contact'` permettra au futur moteur de traiter les poussées de contact. La traction reste attelée. Une extrémité sans attelage peut ainsi être utilisée pour pousser sans servir à tirer. Le choix de convention appartient à l’identité du problème.
+Le modèle distingue deux conventions : `pushing: 'coupled'` exige un attelage, tandis que `pushing: 'contact'` représente aussi les poussées de contact. Le générateur actuel implémente la première et refuse explicitement la seconde. La traction reste attelée. Dans la convention de contact, une extrémité sans attelage pourrait pousser sans servir à tirer. Le choix de convention appartient à l’identité du problème.
 
 Les chaînes d’attelages fermées en anneau ne sont pas prises en charge dans cette version. On ne les assimile pas silencieusement à des chaînes ouvertes.
 
@@ -183,9 +183,9 @@ Deux clés égales désignent la même description symbolique normalisée. **La 
 
 Surtout, un état S désigne un ensemble `Γ(S)` de placements. Le fait que cet ensemble soit non vide ne prouve pas que tous ses placements autorisent les mêmes prochaines manœuvres. Par exemple, une hypothèse de dégagement peut être nécessaire malgré un ordre identique des wagons. Cette hypothèse doit rester dans une garde ; on ne supprime pas sa contrainte de longueur.
 
-## 12. Contrat du futur moteur de transitions
+## 12. Moteur de transitions
 
-Les opérations suivantes sont spécifiées, mais **pas encore implémentées** dans ce nouveau noyau :
+Les quatre premières opérations sont implémentées dans [`model/transitions.js`](../model/transitions.js) ; la cinquième reste une limite explicite :
 
 1. **Déplacement** : une trajectoire continue du ou des groupes concernés, respectant à tout instant longueurs, collisions, routes et restrictions. Une marche arrière change la vitesse, pas les extrémités intrinsèques.
 2. **Attelage** : contact d’extrémités compatibles et libres, puis réunion des deux composantes avec transformation correcte des orientations et des contraintes de marge.
@@ -193,11 +193,11 @@ Les opérations suivantes sont spécifiées, mais **pas encore implémentées** 
 4. **Réglage d’une jonction libre** : opération interne gratuite dans ces conventions ; une ressource occupée ne change pas de passage.
 5. **Poussée de contact**, si autorisée : toute translation d’un groupe non motorisé doit être justifiée par une chaîne de contacts transmettant la poussée d’une locomotive. La traction reste attachée.
 
-Une transition locale ne sera pas justifiée par le seul test « il existe un placement d’arrivée qui tient ». Elle devra conserver la relation entre les placements de départ et d’arrivée et fournir un déroulement admissible.
+Un déplacement est une translation monotone d’un convoi motorisé, éventuellement à travers plusieurs segments. La zone continue est transformée en gardant les autres convois immobiles. Les nouvelles descriptions sont créées aux événements où un corps ou un attelage franchit une jonction. Le parcours balayé est contrôlé, y compris les segments absents de l’arrivée, les ressources et les changements de mode possibles après dégagement. Les attelages imposent le contact ; les dételages dupliquent une variable avec une égalité, sans choisir deux nouvelles positions indépendantes.
 
-Pour annoncer une option commune à toute une classe logique, il faudra que chaque placement de départ représenté admette cette manœuvre, éventuellement après des repositionnements internes autorisés. Si cette propriété ne vaut que pour une sous-zone, il faudra scinder l’état ou conserver sa condition. On n’a pas le droit de choisir un témoin de départ plus commode à la place du placement réel.
+Une zone d’arrivée décrit les placements atteignables depuis la zone de départ. Cela ne signifie pas que chaque placement de départ autorise chaque action. Les contraintes corrélées sont conservées au fil du chemin de recherche, sans remplacer le départ par un témoin plus commode. Un futur contrôleur graphique devra tester le placement effectif ou reconstruire un placement initial compatible avec toute la séquence.
 
-C’est à ce stade que seront définies les manœuvres « triviales », leur coût, les raffinements nécessaires et le regroupement des étapes internes. La recherche d’un quotient minimal ou d’une solution optimale ne fait pas partie de cette étape de formalisation de l’état.
+La recherche conserve les parents et actions, élimine les états déjà couverts par une zone accessible plus grande de même forme, et reconstruit un chemin jusqu’à l’objectif. Elle est heuristique et bornée, sans garantie de minimalité. L’API, les vérifications et les limites sont décrites dans [LOGICAL_ENGINE.md](LOGICAL_ENGINE.md). Les manœuvres « triviales » de l’interface et leur animation restent à définir.
 
 ## 13. Vérification sur les sources et les cas limites
 
@@ -210,21 +210,23 @@ Les quatre exemples de [`model/examples.js`](../model/examples.js) sont indépen
 | Primary School Puzzle, dessin droit | 6 segments, 3 aiguillages | Locomotive longue et 2 wagons | État initial, tiroir trop court et engagement partiel verrouillant une jonction |
 | Inglenook | 5 segments, 2 aiguillages | 1 locomotive, 8 wagons | Garages 5–3–3, rames pleines, cible formée à travers une jonction |
 
-Les cotes absentes de Transum et les conventions choisies sont indiquées dans chaque exemple. **La validité de ces états n’est pas une nouvelle preuve de solvabilité de ces puzzles.** Les anciennes solutions du jeu restent testées séparément sur l’ancien moteur.
+Les cotes absentes de Transum et les conventions choisies sont indiquées dans chaque exemple. **Le pont bas et le triangle ont maintenant des solutions trouvées et rejouées sur ce moteur logique.** Les quatre états initiaux restent validés séparément. Les anciennes solutions du jeu restent testées sur l’ancien moteur et ne servent pas de solutions au nouveau.
 
 Les tests ajoutent le cas de la file à deux wagons, l’absence d’attelage à l’avant d’une locomotive, les attelages avant–avant, les détachés au contact, les passages à cheval sur un attelage, les descriptions inverses, les marges corrélées, les contacts à travers une jonction et les ressources d’un croisement.
 
 Le calcul des marges est également confronté à une énumération rationnelle indépendante sur 100 petits systèmes à deux variables. Il s’agit d’un contrôle complémentaire, pas d’une preuve générale de l’implémentation.
 
-## 14. Exécuter le prototype
+## 14. Exécuter le moteur
 
 ```sh
 npm run check
 npm test
 npm run model:check
+npm run logic:solve -- low-bridge
+npm run logic:solve -- school-triangle
 ```
 
-La dernière commande écrit `artifacts/state-model-report.json` et affiche les quatre résultats. Le rapport donne les domaines de marge et les hypothèses, sans choisir une position de jeu.
+`model:check` écrit `artifacts/state-model-report.json` pour les quatre états initiaux. `logic:solve` cherche une solution, la rejoue et écrit les actions dans `artifacts/logical-solutions/`. Les tests recherchent également des solutions fraîches et rejouent les scénarios de régression.
 
 ```js
 import { compileNetwork } from './model/network.js';
@@ -241,4 +243,4 @@ console.log(state.witness());            // diagnostic seulement, hors clé
 
 Le prototype borne les longueurs d’entrée, le nombre de convois et la taille des parcours pour conserver des calculs numériques sûrs. Les longueurs fixes sont rationnelles à unité commune, les marges sont continues, les jonctions sont idéalisées et les convois sont des chaînes ouvertes. Pas de physique de roulement, de courbure minimale, de câbles, de gravité ni de plaque tournante dans cette version.
 
-La prochaine étape portera d’abord sur les transitions et leurs conditions. Le moteur semi-graphique devra ensuite interpréter les déroulements vérifiés, sans inventer des déplacements pour améliorer le dessin.
+Le moteur semi-graphique devra ensuite interpréter les déroulements vérifiés, sans inventer des déplacements pour améliorer le dessin.

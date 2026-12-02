@@ -1,0 +1,85 @@
+{
+  "source": "https://www.transum.org/software/shunting/Puzzles.asp",
+  "retrieved": "2026-12-02",
+  "purpose": "Relevé des faits et des schémas nécessaires à une adaptation interactive. Les distances non cotées ne sont pas déduites de la taille des pixels.",
+  "reference_directory": "docs/reference (téléchargements de travail locaux, ignorés par Git et exclus du site)",
+  "families": [
+    {
+      "id": "passing-trains", "title": "Passing Trains", "image": "Shunting1.png",
+      "image_url": "https://www.transum.org/software/shunting/Shunting1.png",
+      "topology": { "main_line": "Deux extrémités, un aiguillage intermédiaire", "siding": "Cul-de-sac rejoignant la voie principale par la gauche ; tronc commun à droite", "turnouts": 1, "loops": 0 },
+      "vehicles": [
+        { "kind": "engine", "count": 2, "heading": "Face à face" },
+        { "kind": "wagon", "count": 4, "initial": "Deux wagons derrière chaque locomotive ; à gauche rouge et jaune, à droite orange et cyan" }
+      ],
+      "capacities": { "siding": "Une locomotive et un wagon", "main_line": "Pas de limite chiffrée" },
+      "goal": "Les trains se croisent et poursuivent leur parcours ; restituer les rames de départ.",
+      "unknowns": ["Longueur physique des véhicules", "Distances des trains à l’aiguillage", "Limites des grandes voies", "Convention exacte de comptage"],
+      "implementation": "croisement : jouable ; véhicules égaux de 4 cellules, garage de 8 cellules hors aiguillage"
+    },
+    {
+      "id": "low-bridge", "title": "Low Bridge", "image": "Shunting2.png",
+      "image_url": "https://www.transum.org/software/shunting/Shunting2.png",
+      "topology": { "main_line": "Branche arrivant de droite au bas d’une boucle", "turnouts": 1, "loops": 1, "bridge": "En haut de la boucle, opposé à l’aiguillage" },
+      "vehicles": [
+        { "kind": "engine", "count": 1, "initial": "Voie principale à droite, avant orienté vers la boucle" },
+        { "kind": "wagon", "count": 2, "initial": "Bleu à gauche de la boucle, rouge à droite" }
+      ],
+      "restrictions": ["La locomotive passe sous le pont ; les deux wagons sont trop hauts"],
+      "goal": "Échanger les deux wagons, puis rendre la locomotive à la voie principale.",
+      "unknowns": ["Circonférence et capacités de la boucle", "Limite de la voie principale", "Position finale exacte de la locomotive sur la voie principale"],
+      "implementation": "pont : jouable ; retour à l’emplacement exact de départ demandé pour rendre la victoire déterministe ; aucune limite au nombre de passages sous le pont"
+    },
+    {
+      "id": "primary-school", "title": "Primary School Puzzle", "image": "Shunting3.png",
+      "image_url": "https://www.transum.org/software/shunting/Shunting3.png",
+      "topology": { "main_line": "Horizontale", "turnouts": 3, "loops": "Triangle géométrique ; le sommet est un aiguillage dont le tronc est le garage du haut. Les deux branches ne communiquent pas directement.", "variants": 2 },
+      "vehicles": [
+        { "kind": "engine", "count": 1, "initial": "Sur la base du triangle, avant vers la droite" },
+        { "kind": "wagon", "count": 2, "initial": "Vert sur le bras gauche, magenta sur le bras droit" }
+      ],
+      "variants": [
+        { "name": "Premier schéma", "capacity": "Le garage du sommet peut contenir un wagon mais pas la locomotive", "certainty": "L’auteur indique cette règle de mémoire ; le dessin ne donne pas de rapport numérique de longueurs" },
+        { "name": "Second schéma", "capacity": "Le bout de voie à gauche est trop court pour la locomotive ; garage supérieur allongé et voies latérales bornées", "certainty": "Aucune cote numérique ; ne pas supposer que le second schéma applique aussi la contrainte du premier" }
+      ],
+      "goal": "Échanger les deux wagons et ramener la locomotive à son départ.",
+      "unknowns": ["Rapport exact entre les longueurs locomotive/wagon", "Capacités des bras du triangle et des voies latérales", "Bornes et positions finales exactes"],
+      "implementation": "Prototype triangle, exclu du catalogue : second schéma, locomotive de 8 cellules, wagons de 4, tiroir gauche de 4, tiroir droit de 12, garage supérieur de 16. Les capacités et les cibles exactes restent à valider ensemble. Premier schéma également conservé au relevé."
+    },
+    {
+      "id": "inglenook", "title": "Inglenook Sidings", "image": "Shunting4.png",
+      "image_url": "https://www.transum.org/software/shunting/Shunting4.png",
+      "topology": { "turnouts": 2, "loops": 0, "sidings": 3, "layout": "Un tiroir à gauche ; premier embranchement vers la voie du haut, second embranchement vers les deux autres voies" },
+      "vehicles": [
+        { "kind": "engine", "count": 1, "initial": "Sur le tiroir gauche, avant vers la gauche" },
+        { "kind": "wagon", "count": 8, "initial": "Cinq en haut (rouge, jaune, vert, cyan, magenta) ; trois au milieu (bleu, orange, vert foncé) ; voie du bas vide" }
+      ],
+      "capacities": { "upper_siding": 5, "middle_siding": 3, "lower_siding": 3, "headshunt": "Non précisé dans le texte de cette page" },
+      "goal": "Atteler derrière la locomotive une sélection de wagons dans un ordre donné.",
+      "unknowns": ["Sélection et ordre demandés pour chaque partie", "Capacité du tiroir (la convention classique locomotive + 3 wagons demande une source complémentaire)", "Règles exactes de fin"],
+      "implementation": "Inventorié ; non ajouté au jeu avant la définition d’instances précises"
+    },
+    {
+      "id": "timesaver", "title": "Timesaver", "image": "Shunting5.png",
+      "image_url": "https://www.transum.org/software/shunting/Shunting5.png",
+      "example_image_url": "https://www.transum.org/software/shunting/Shunting5Example.png",
+      "topology": { "turnouts": 5, "loops": 1, "description": "Voie centrale, voie supérieure avec deux bouts, contournement inférieur et bout de voie inférieur gauche" },
+      "capacity_markers_in_image": { "main_left": 2, "upper_left": 3, "upper_right": 3, "main_right": 2, "lower_left": 2, "warning": "Ces nombres sont des comptages des silhouettes de wagons du schéma, pas un modèle métrique complet des tronçons entre aiguillages" },
+      "example": {
+        "wagons": ["rouge", "jaune", "bleu", "orange", "magenta", "vert"],
+        "initial": { "upper_left": "rouge", "upper_right": ["jaune", "bleu"], "main_left": "locomotive", "main_middle": "orange", "main_right": "magenta", "lower_left": "vert" },
+        "target": { "upper_left": ["bleu", "orange"], "upper_right": "rouge", "main_left": "magenta", "main_middle": "vert", "main_right": "locomotive", "lower_left": "jaune" },
+        "ordering": "Ordres dans le sens gauche vers droite de l’image"
+      },
+      "goal": "Réaliser la permutation illustrée, avec un objectif de temps ; d’autres instances sont possibles.",
+      "unknowns": ["Longueurs métriques de tous les tronçons intermédiaires", "Conventions d’attelage et de comptage", "Position initiale de locomotive ajoutée par Transum après une question dans les commentaires"],
+      "implementation": "Inventorié ; ne pas extrapoler les longueurs précises à partir du dessin"
+    }
+  ],
+  "separate_content": {
+    "title": "Transum Trams",
+    "levels": "10 liens et un bonus",
+    "type": "Jeux interactifs distincts des cinq familles d’énoncés classiques statiques",
+    "scope": "Non extraits ; ne pas les confondre avec les problèmes illustrés demandés"
+  }
+}

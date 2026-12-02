@@ -1,0 +1,118 @@
+{
+  "puzzle": "pont",
+  "revision": 1,
+  "actions": [
+    {
+      "type": "move",
+      "engine": "L",
+      "direction": 1,
+      "steps": 17
+    },
+    {
+      "type": "couple",
+      "engine": "L",
+      "end": -1
+    },
+    {
+      "type": "move",
+      "engine": "L",
+      "direction": -1,
+      "steps": 13
+    },
+    {
+      "type": "switch",
+      "node": "A"
+    },
+    {
+      "type": "move",
+      "engine": "L",
+      "direction": 1,
+      "steps": 9
+    },
+    {
+      "type": "couple",
+      "engine": "L",
+      "end": 1
+    },
+    {
+      "type": "move",
+      "engine": "L",
+      "direction": -1,
+      "steps": 13
+    },
+    {
+      "type": "switch",
+      "node": "A"
+    },
+    {
+      "type": "move",
+      "engine": "L",
+      "direction": 1,
+      "steps": 9
+    },
+    {
+      "type": "uncouple",
+      "engine": "L",
+      "at": 2
+    },
+    {
+      "type": "move",
+      "engine": "L",
+      "direction": -1,
+      "steps": 5
+    },
+    {
+      "type": "switch",
+      "node": "A"
+    },
+    {
+      "type": "move",
+      "engine": "L",
+      "direction": 1,
+      "steps": 13
+    },
+    {
+      "type": "uncouple",
+      "engine": "L",
+      "at": 1
+    },
+    {
+      "type": "move",
+      "engine": "L",
+      "direction": -1,
+      "steps": 17
+    },
+    {
+      "type": "switch",
+      "node": "A"
+    },
+    {
+      "type": "move",
+      "engine": "L",
+      "direction": 1,
+      "steps": 13
+    },
+    {
+      "type": "couple",
+      "engine": "L",
+      "end": 1
+    },
+    {
+      "type": "move",
+      "engine": "L",
+      "direction": 1,
+      "steps": 4
+    },
+    {
+      "type": "uncouple",
+      "engine": "L",
+      "at": 1
+    },
+    {
+      "type": "move",
+      "engine": "L",
+      "direction": -1,
+      "steps": 17
+    }
+  ]
+}

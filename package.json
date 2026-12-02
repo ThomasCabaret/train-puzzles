@@ -1,0 +1,14 @@
+{
+  "name": "train-puzzles",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Les Aiguilleurs — casse-têtes ferroviaires, sans serveur ni dépendance.",
+  "scripts": {
+    "dev": "node scripts/serve.mjs",
+    "build": "node scripts/build.mjs",
+    "test": "node --test tests/*.test.mjs",
+    "check": "node --check src/engine.js && node --check src/puzzles.js && node --check src/app.js"
+  },
+  "engines": { "node": ">=22" }
+}

@@ -1,0 +1,308 @@
+{
+  "puzzle": "croisement",
+  "revision": 1,
+  "actions": [
+    {
+      "type": "move",
+      "engine": "B",
+      "direction": 1,
+      "steps": 29
+    },
+    {
+      "type": "move",
+      "engine": "A",
+      "direction": 1,
+      "steps": 2
+    },
+    {
+      "type": "couple",
+      "engine": "A",
+      "end": 1
+    },
+    {
+      "type": "move",
+      "engine": "A",
+      "direction": 1,
+      "steps": 13
+    },
+    {
+      "type": "uncouple",
+      "engine": "A",
+      "at": 2
+    },
+    {
+      "type": "move",
+      "engine": "A",
+      "direction": 1,
+      "steps": 1
+    },
+    {
+      "type": "switch",
+      "node": "A"
+    },
+    {
+      "type": "move",
+      "engine": "A",
+      "direction": -1,
+      "steps": 5
+    },
+    {
+      "type": "uncouple",
+      "engine": "A",
+      "at": 1
+    },
+    {
+      "type": "move",
+      "engine": "B",
+      "direction": -1,
+      "steps": 1
+    },
+    {
+      "type": "switch",
+      "node": "A"
+    },
+    {
+      "type": "move",
+      "engine": "B",
+      "direction": 1,
+      "steps": 1
+    },
+    {
+      "type": "couple",
+      "engine": "B",
+      "end": -1
+    },
+    {
+      "type": "move",
+      "engine": "B",
+      "direction": 1,
+      "steps": 12
+    },
+    {
+      "type": "switch",
+      "node": "A"
+    },
+    {
+      "type": "move",
+      "engine": "A",
+      "direction": 1,
+      "steps": 40
+    },
+    {
+      "type": "switch",
+      "node": "A"
+    },
+    {
+      "type": "move",
+      "engine": "B",
+      "direction": -1,
+      "steps": 12
+    },
+    {
+      "type": "uncouple",
+      "engine": "B",
+      "at": 3
+    },
+    {
+      "type": "move",
+      "engine": "B",
+      "direction": -1,
+      "steps": 1
+    },
+    {
+      "type": "switch",
+      "node": "A"
+    },
+    {
+      "type": "move",
+      "engine": "B",
+      "direction": 1,
+      "steps": 8
+    },
+    {
+      "type": "move",
+      "engine": "A",
+      "direction": -1,
+      "steps": 31
+    },
+    {
+      "type": "couple",
+      "engine": "A",
+      "end": -1
+    },
+    {
+      "type": "uncouple",
+      "engine": "A",
+      "at": 2
+    },
+    {
+      "type": "move",
+      "engine": "B",
+      "direction": 1,
+      "steps": 1
+    },
+    {
+      "type": "switch",
+      "node": "A"
+    },
+    {
+      "type": "move",
+      "engine": "A",
+      "direction": -1,
+      "steps": 1
+    },
+    {
+      "type": "couple",
+      "engine": "A",
+      "end": 1
+    },
+    {
+      "type": "move",
+      "engine": "A",
+      "direction": 1,
+      "steps": 9
+    },
+    {
+      "type": "switch",
+      "node": "A"
+    },
+    {
+      "type": "move",
+      "engine": "B",
+      "direction": -1,
+      "steps": 1
+    },
+    {
+      "type": "couple",
+      "engine": "A",
+      "end": 1
+    },
+    {
+      "type": "move",
+      "engine": "A",
+      "direction": 1,
+      "steps": 8
+    },
+    {
+      "type": "switch",
+      "node": "A"
+    },
+    {
+      "type": "move",
+      "engine": "A",
+      "direction": -1,
+      "steps": 16
+    },
+    {
+      "type": "uncouple",
+      "engine": "A",
+      "at": 2
+    },
+    {
+      "type": "move",
+      "engine": "B",
+      "direction": 1,
+      "steps": 1
+    },
+    {
+      "type": "switch",
+      "node": "A"
+    },
+    {
+      "type": "move",
+      "engine": "A",
+      "direction": -1,
+      "steps": 5
+    },
+    {
+      "type": "uncouple",
+      "engine": "A",
+      "at": 1
+    },
+    {
+      "type": "move",
+      "engine": "A",
+      "direction": 1,
+      "steps": 1
+    },
+    {
+      "type": "switch",
+      "node": "A"
+    },
+    {
+      "type": "move",
+      "engine": "B",
+      "direction": -1,
+      "steps": 1
+    },
+    {
+      "type": "couple",
+      "engine": "A",
+      "end": 1
+    },
+    {
+      "type": "uncouple",
+      "engine": "A",
+      "at": 3
+    },
+    {
+      "type": "move",
+      "engine": "A",
+      "direction": 1,
+      "steps": 8
+    },
+    {
+      "type": "switch",
+      "node": "A"
+    },
+    {
+      "type": "move",
+      "engine": "A",
+      "direction": -1,
+      "steps": 1
+    },
+    {
+      "type": "couple",
+      "engine": "A",
+      "end": 1
+    },
+    {
+      "type": "move",
+      "engine": "A",
+      "direction": 1,
+      "steps": 5
+    },
+    {
+      "type": "switch",
+      "node": "A"
+    },
+    {
+      "type": "move",
+      "engine": "A",
+      "direction": -1,
+      "steps": 5
+    },
+    {
+      "type": "move",
+      "engine": "B",
+      "direction": -1,
+      "steps": 3
+    },
+    {
+      "type": "couple",
+      "engine": "A",
+      "end": 1
+    },
+    {
+      "type": "uncouple",
+      "engine": "A",
+      "at": 3
+    },
+    {
+      "type": "move",
+      "engine": "A",
+      "direction": 1,
+      "steps": 1
+    }
+  ]
+}

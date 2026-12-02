@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#183238">
+  <meta name="description" content="Des casse-têtes ferroviaires à jouer dans votre navigateur. Manœuvrez les locomotives, changez les aiguillages et trouvez le passage.">
+  <title>Les Aiguilleurs — puzzles ferroviaires</title>
+  <link rel="icon" href="./assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./assets/style.css">
+  <script type="module" src="./src/app.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="#croisement" aria-label="Les Aiguilleurs, accueil"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="M8 28V4m7 24V4m2 13c6-1 7-6 7-13M17 24C28 22 30 13 30 4"/><path class="sleepers" d="M5 8h13M5 15h13M5 22h13"/></svg></span><span>LES AIGUILLEURS<span class="brand-sub">L’art de trouver le passage.</span></span></a>
+    <div class="top-links"><span class="version">L’ATELIER FERROVIAIRE</span><button class="text-button" id="help-button">Comment jouer <span class="help-circle">?</span></button><a class="repo-link" href="https://github.com/ThomasCabaret/train-puzzles" target="_blank" rel="noopener" aria-label="Voir le code sur GitHub"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 .8a11.2 11.2 0 0 0-3.54 21.83c.56.1.76-.24.76-.54v-2.1c-3.12.68-3.78-1.33-3.78-1.33-.51-1.3-1.25-1.65-1.25-1.65-1.02-.7.08-.69.08-.69 1.13.08 1.73 1.16 1.73 1.16 1 1.72 2.62 1.22 3.26.93.1-.73.39-1.22.71-1.5-2.49-.28-5.11-1.25-5.11-5.54 0-1.23.44-2.23 1.16-3.02-.12-.28-.5-1.43.11-2.99 0 0 .94-.3 3.08 1.15a10.7 10.7 0 0 1 5.61 0c2.14-1.45 3.08-1.15 3.08-1.15.61 1.56.23 2.71.11 2.99.72.79 1.15 1.79 1.15 3.02 0 4.3-2.62 5.25-5.12 5.53.4.35.76 1.03.76 2.08v3.11c0 .3.2.65.77.54A11.2 11.2 0 0 0 12 .8Z"/></svg></a></div>
+  </header>
+  <div class="app-layout">
+    <aside class="sidebar" aria-label="Choix du puzzle">
+      <div class="sidebar-heading"><span class="eyebrow">LE CARNET DE MANŒUVRES</span><span id="progress-count">0 / 2</span></div>
+      <h2>À vous de jouer.</h2>
+      <p class="sidebar-intro">Un peu de rails.<br>Beaucoup de possibilités.</p>
+      <nav id="puzzle-list" aria-label="Les puzzles"></nav>
+      <div class="sidebar-note"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M10 33V7m8 26V7m2 14c9-1 11-7 11-14m-11 21c13-2 17-11 17-21M6 11h16M6 19h16M6 27h16"/></svg><p><strong>Chaque voie compte.</strong>Un wagon ne bouge jamais seul. Tout est une question de manœuvre.</p></div>
+      <div class="sidebar-footer">Inspiré des classiques de <a href="https://www.transum.org/software/shunting/Puzzles.asp" target="_blank" rel="noopener">Transum</a>.<br>Redessiné pour être joué.</div>
+    </aside>
+    <main id="main">
+      <div class="puzzle-heading"><div><div class="eyebrow" id="puzzle-kicker">PUZZLE 01 · CROISEMENT</div><h1 id="puzzle-title">Le croisement</h1><p id="puzzle-description"></p></div><div class="difficulty"><span class="eyebrow">DIFFICULTÉ</span><div id="difficulty-dots" aria-label="Difficulté"></div><span id="difficulty-label"></span></div></div>
+      <section class="game" aria-label="Plateau de jeu">
+        <div class="board-toolbar"><div class="board-title"><span class="live-dot"></span>PLAN DE VOIES<span class="board-divider"></span><span id="board-scale">Longueurs à respecter</span></div><div class="board-actions"><button id="undo" title="Annuler la dernière action (Ctrl Z)" aria-label="Annuler la dernière action"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7 5 3 9l4 4M3 9h8a5 5 0 0 1 5 5"/></svg><span>Annuler</span></button><button id="reset" title="Recommencer ce puzzle"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M15.5 6A7 7 0 1 0 17 12M16 2v5h-5"/></svg><span>Recommencer</span></button></div></div>
+        <div class="board-wrap"><svg id="board" viewBox="0 0 1100 510" role="group" aria-label="Réseau ferroviaire interactif"></svg><div class="board-legend"><span><i class="legend-engine"></i>Locomotive</span><span><i class="legend-switch"></i>Aiguillage · cliquez pour changer</span></div><button id="targets-toggle" class="targets-button" aria-pressed="false" title="Afficher les emplacements de départ et d’arrivée">Repères d’arrivée</button></div>
+        <div class="board-status" role="status" aria-live="polite"><span class="status-mark" id="status-mark">i</span><span id="status">Sélectionnez une locomotive pour commencer.</span><span class="save-status" id="save-status">Progression enregistrée sur cet appareil</span></div>
+      </section>
+      <section class="controls" aria-label="Commandes de manœuvre">
+        <div class="driver"><span class="eyebrow">AUX COMMANDES</span><div id="engine-picker" class="engine-picker"></div></div>
+        <div class="drive-controls"><button id="reverse" class="drive-button" aria-label="Reculer, maintenir pour continuer"><span class="drive-symbol" aria-hidden="true">−</span>Reculer</button><button id="stop" class="stop-button" aria-label="Arrêter la locomotive" title="Arrêter (Espace)"><span aria-hidden="true"></span></button><button id="forward" class="drive-button primary" aria-label="Avancer, maintenir pour continuer">Avancer<span class="drive-symbol" aria-hidden="true">+</span></button><span class="drive-hint">Maintenez pour rouler · relâchez pour arrêter</span></div>
+        <div class="move-counter"><strong id="move-count">0</strong><span>manœuvre<span id="move-plural">s</span></span></div>
+      </section>
+      <section class="coupling-panel" aria-label="Attelages"><div class="coupling-heading"><span class="eyebrow">LE CONVOI SÉLECTIONNÉ</span><span class="small-text">Cliquez entre deux véhicules pour dételer.</span></div><div class="coupling-content"><div id="consist" class="consist"></div><div id="couple-actions"></div></div></section>
+      <section class="objectives" aria-label="Objectifs"><div class="objective-heading"><h2>Votre objectif</h2><button class="text-button" id="rules-button">Règles du puzzle</button></div><div id="goals"></div></section>
+      <div class="victory" id="victory" hidden><div><span class="eyebrow">LA VOIE EST LIBRE</span><h2>Bien manœuvré !</h2><p id="victory-text"></p></div><button id="next-puzzle" class="drive-button primary">Le puzzle suivant</button></div>
+      <footer class="main-footer"><span>Sans chronomètre. Prenez le temps de réfléchir.</span><span><kbd>←</kbd><kbd>→</kbd> Manœuvrer <kbd>Espace</kbd> Arrêter <kbd>Ctrl Z</kbd> Annuler</span></footer>
+    </main>
+  </div>
+  <dialog id="info-dialog"><div class="dialog-header"><span class="eyebrow">LES AIGUILLEURS</span><button id="close-dialog" aria-label="Fermer">×</button></div><div id="dialog-content"></div><button class="drive-button primary dialog-done" id="dialog-done">C’est parti</button></dialog>
+  <noscript>Ce jeu a besoin de JavaScript pour déplacer les trains. Activez JavaScript dans votre navigateur.</noscript>
+</body>
+</html>

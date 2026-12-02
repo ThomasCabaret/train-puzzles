@@ -126,6 +126,8 @@ async function animate(choice) {
   if (busy) return;
   const serial = ++animationId; planningId++; busy = true; render();
   status(choice.legs.length > 1 ? 'Le convoi dégage l’aiguillage puis repart vers sa destination.' : 'Le convoi rejoint sa destination.');
+  const game = document.querySelector('.game'), bounds = game.getBoundingClientRect();
+  if (bounds.top < 0 || bounds.bottom > innerHeight) game.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
   try {
     for (const leg of choice.legs) {
       if (serial !== animationId) return;
@@ -137,7 +139,16 @@ async function animate(choice) {
         const tick = time => {
           if (serial !== animationId) { resolve(); return; }
           const t = Math.min(1, (time - start) / duration), ease = t * t * (3 - 2 * t);
-          $('stock-layer').innerHTML = animationScene(leg, ease).map(v => stockMarkup(v)).join('');
+          const frame = animationScene(leg, ease);
+          $('stock-layer').innerHTML = frame.map(v => stockMarkup(v)).join('');
+          // On narrow screens the board scrolls. Keep the chosen vehicle in
+          // view throughout the rail path, including the reversing leg.
+          const focus = frame.find(v => v.id === selected), wrap = document.querySelector('.board-wrap');
+          if (focus && wrap.scrollWidth > wrap.clientWidth) {
+            const x = focus.center.x * $('board').getBoundingClientRect().width / crossingDrawing.width;
+            if (x < wrap.scrollLeft + 45) wrap.scrollLeft = x - 45;
+            else if (x > wrap.scrollLeft + wrap.clientWidth - 45) wrap.scrollLeft = x - wrap.clientWidth + 45;
+          }
           if (t < 1) requestAnimationFrame(tick); else resolve();
         };
         requestAnimationFrame(tick);

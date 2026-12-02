@@ -32,7 +32,9 @@ npm run build
 
 Le dossier `dist/` contient le site complet. Pour le servir exactement comme l’artefact de déploiement : `node scripts/serve.mjs --dist`. Les références, tests et outils de recherche de solutions restent hors de `dist/`.
 
-Le moteur et les choix de modélisation sont décrits dans [docs/ENGINE.md](docs/ENGINE.md). Les définitions initiales se trouvent dans `src/puzzles.js` ; le format n’est pas encore figé comme un schéma public d’édition.
+Le premier moteur du jeu et ses choix de modélisation sont décrits dans [docs/ENGINE.md](docs/ENGINE.md). Les définitions initiales se trouvent dans `src/puzzles.js`.
+
+Un **nouveau modèle d’état symbolique, sans géométrie**, est formalisé dans [docs/STATE_MODEL.md](docs/STATE_MODEL.md) et implémenté dans `model/`, avec son [contrat de données](model/types.d.ts). Il représente les orientations, attelages, parcours à cheval sur les aiguillages et contraintes continues de longueur. Quatre familles de Transum et les cas limites discutés sont vérifiés avec `npm run model:check`. Ce noyau valide des configurations ; le moteur de transitions et son adaptation graphique restent à construire. Il ne remplace pas encore le moteur du jeu publié.
 
 ## GitHub Pages
 

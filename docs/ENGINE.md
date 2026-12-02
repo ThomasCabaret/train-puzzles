@@ -1,5 +1,7 @@
 # Le moteur de manœuvre
 
+Ce document décrit le **premier moteur à cellules utilisé par le jeu publié**. La formalisation du nouveau moteur d’état sans géométrie se trouve dans [STATE_MODEL.md](STATE_MODEL.md), avec un prototype indépendant dans `model/` ; les deux ne doivent pas être confondus.
+
 Le moteur est une fonction JavaScript pure, indépendante du DOM, du stockage et du dessin. Une action produit un nouvel état ou un refus explicite, sans modifier l’état d’origine.
 
 ## Réseau et aiguillages

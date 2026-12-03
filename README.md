@@ -2,7 +2,7 @@
 
 Un atelier de casse-têtes ferroviaires jouable dans un navigateur. Application statique en français, sans compte, sans serveur applicatif, sans dépendance de production et sans ressource externe à charger.
 
-Le catalogue jouable propose les croisements à un, deux et trois wagons, le pont bas et les deux versions du Y. Les six puzzles partagent une grille logique, les mêmes commandes à la souris et une démonstration minimale en nombre de manœuvres. Les autres énoncés sont inventoriés dans [docs/SOURCES.md](docs/SOURCES.md) et [docs/transum-inventory.json](docs/transum-inventory.json).
+Le catalogue jouable propose les croisements à un, deux et trois wagons, le pont bas, les deux versions du Y et quatre niveaux issus de la campagne locale. Les dix puzzles partagent une grille logique, les mêmes commandes à la souris et une démonstration minimale en nombre de manœuvres. Les autres énoncés sont inventoriés dans [docs/SOURCES.md](docs/SOURCES.md) et [docs/transum-inventory.json](docs/transum-inventory.json).
 
 Le croisement à deux wagons vient de [Passing Trains, Transum](https://www.transum.org/software/shunting/Puzzles.asp). La [précision de l’auteur](https://www.transum.org/Software/SW/Starter_of_the_day/starter_January9.ASP) exige de restituer les rames et de ne pas supposer que deux wagons tiennent dans le garage. Dans notre adaptation, la locomotive mesure une unité, le wagon deux et le garage utile trois. Toute occupation de l’approche d’une unité bloque le passage principal. La variante à trois wagons utilise un garage de sept unités et une voie droite trop courte pour les deux rames.
 
@@ -40,7 +40,7 @@ Le dossier `dist/` contient le site complet. Pour le servir exactement comme l�
 
 Le premier moteur à cellules, conservé comme archive dans `classic.html`, est décrit dans [docs/ENGINE.md](docs/ENGINE.md). Le catalogue actuel utilise les définitions de [model/grid-catalog.js](model/grid-catalog.js) et le moteur de [model/grid.js](model/grid.js).
 
-La grille mémorise les intervalles unitaires occupés, le sens des véhicules et leur regroupement par attelage. Une extrémité arrêtée pile sur la graduation d’un aiguillage empêche de traverser le nœud par les autres branches. Deux extrémités peuvent se rejoindre au contact pour s’atteler si la route est compatible. Cette règle vaut pour les six plateaux. La projection vers le dessin préserve les positions exactes aux arrêts et interpole le mouvement entre elles. Le [moteur symbolique continu](docs/LOGICAL_ENGINE.md) reste disponible pour l’analyse des instances.
+La grille mémorise les intervalles unitaires occupés, le sens des véhicules et leur regroupement par attelage. Une extrémité arrêtée pile sur la graduation d’un aiguillage empêche de traverser le nœud par les autres branches. Deux extrémités peuvent se rejoindre au contact pour s’atteler si la route est compatible. La projection vers le dessin préserve les positions exactes aux arrêts et interpole le mouvement entre elles. Le [moteur symbolique continu](docs/LOGICAL_ENGINE.md) reste disponible pour l’analyse des instances.
 
 ```sh
 npm run model:check                         # valider les cinq états initiaux
@@ -59,8 +59,12 @@ Le solveur explore la grille par nombre de manœuvres. Les traces publiées sont
 | Pont bas | | | 18 |
 | Y · garage court | | | 20 |
 | Y · tiroir gauche court | | | 23 |
+| Petit évitement | | | 23 |
+| Pont à trois wagons | | | 27 |
+| Tiroirs décalés | | | 31 |
+| Grand évitement | | | 55 |
 
-Les démonstrations s’arrêtent avec les aiguillages dégagés. Le croisement à un wagon atteint l’objectif en 15 manœuvres, puis dégage les deux rames avec deux déplacements séparés.
+Les démonstrations dégagent les aiguillages lorsque les voies d’arrivée le permettent. Le croisement à un wagon atteint l’objectif en 15 manœuvres, puis dégage les deux rames avec deux déplacements séparés.
 
 Pour recalculer une trace, `node scripts/solve-grid.mjs bridge --clear` utilise le solveur JavaScript et exige une arrivée dégagée. La commande `node scripts/solve-grid.mjs crossing-one --parking` produit la solution minimale et le dégagement de fin. Pour les croisements plus volumineux, le solveur hors ligne compacte les occupations. Sa recherche par couleurs fournit une borne inférieure, puis la recherche exacte garde les identités des wagons et leur ordre final. Le navigateur rejoue la trace sans requérir cet outil.
 
@@ -72,6 +76,18 @@ node scripts/solve-grid.mjs crossing-two artifacts/croisement-2.txt --clear
 artifacts/solve-crossings 3 12 16 1 colors 3 clear > artifacts/croisement-3.txt
 node scripts/solve-grid.mjs crossing-three artifacts/croisement-3.txt --clear
 ```
+
+## Campagne de génération locale
+
+Avec Node.js et un compilateur C++20, cette commande explore une tranche de réseaux sans lancer le site.
+
+```sh
+node scripts/generate-levels.mjs --cases 2460 --units 12 --out artifacts/level-search
+```
+
+Les familles sont planaires par construction. La recherche utilise une locomotive de 1 ou 2 unités et deux ou trois wagons d’une unité, avec des attelages symétriques. Elle calcule les distances vers des objectifs de voie, puis classe les départs dégagés selon le nombre minimal de manœuvres, la taille du réseau et les voies que toutes les solutions minimales empruntent.
+
+Chaque cas terminé est écrit dans `cases/` et repris à la relance. Augmentez `--units` et `--cases` pour poursuivre au-delà de cette tranche. `--states` borne le nombre de configurations par cas, `--goals` le nombre d’objectifs testés par réseau et `--verify` le nombre de candidats rejoués avec le moteur du jeu. Le rapport `campaign.json` contient les résultats et les traces de rejeu vérifiées.
 
 ## GitHub Pages
 

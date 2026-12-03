@@ -1,14 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { GridSession, projectGrid } from '../presentation/grid-session.js';
-import { gridCatalog, exchangeGoal } from '../model/grid-catalog.js';
+import { demonstrationEndsAllowed, gridCatalog, exchangeGoal } from '../model/grid-catalog.js';
 import { crossingFinish, crossingPuzzle } from '../model/crossings.js';
 import { shortestGridRoute } from '../model/grid-search.js';
 import { graduationGrid } from '../model/grid.js';
 import { buffer, turnout, compileNetwork } from '../model/network.js';
 import { buildGridSolution } from '../presentation/grid-solution.js';
 import { gridSolutions } from '../model/grid-solutions.js';
-import { animationScene, scene, drawCrossing, stockDrawing, bridgeDrawing, schoolYDrawing, schoolTriangleDrawing } from '../presentation/scene.js';
+import { animationScene, scene, drawingFor, stockDrawing, bridgeDrawing } from '../presentation/scene.js';
 import { atDistance, railEdges } from '../presentation/rail-geometry.js';
 import { validateDrawing, bodyCollisions } from '../presentation/safety.js';
 
@@ -43,8 +43,7 @@ function assertTurnoutRails(definition, drawing) {
 for (const [mode, puzzle] of Object.entries(gridCatalog)) {
   test(`${mode} · rejeu de la solution sur la grille et continuité du dessin`, () => {
     const s = new GridSession(puzzle);
-    const drawing = puzzle.wagons ? drawCrossing(...['west', 'east', 'lead', 'siding'].map(id => s.model.segmentById[id].length)) :
-      { bridge: bridgeDrawing, 'school-y': schoolYDrawing, 'school-triangle': schoolTriangleDrawing }[mode];
+    const drawing = drawingFor(puzzle);
     assert(validateDrawing(s.model, drawing));
     assertTurnoutRails(s.model.definition, drawing);
     const steps = buildGridSolution(mode);
@@ -74,7 +73,7 @@ for (const [mode, puzzle] of Object.entries(gridCatalog)) {
       s.commit(choice);
     }
     assert(s.solved);
-    assert(s.current.groups.every(group => !group.endpoints));
+    assert(demonstrationEndsAllowed(s.grid, puzzle, s.current));
     assert.equal(s.count, gridSolutions[mode].maneuvers + steps.filter(step => step.parking && step.type === 'move').length);
     assert(new GridSession(puzzle, s.serialize()).solved);
     for (const step of steps.filter(step => step.parking)) s.undo();
@@ -94,6 +93,20 @@ test('Pont · les trois tronçons de la boucle partagent le même cercle', () =>
   assert.equal(bridgeDrawing.junctionAngles.J, 0);
 });
 
+test('Grand évitement · deux véhicules peuvent dégager les deux branches sans contact de caisse', () => {
+  const s = new GridSession(gridCatalog['grand-evitement']), { grid } = s;
+  const { L, W1, W2, W3 } = grid.stockIndex;
+  const convoi = grid.onTrack('lower', 1, 1, [L, W2]);
+  s.current = grid.state([convoi, grid.onTrack('upper', 1, 2, [W1]), grid.onTrack('upper', 1, 1, [W3])]);
+  s.updateProjection();
+  const turn = [...grid.moves(s.current, convoi)].find(candidate => candidate.moved.cells.at(-1) === grid.lines.lower.at(-1));
+  assert(turn);
+  const [leg] = s.choice([turn], 'L').legs;
+  for (let frame = 0; frame <= 48; frame++) {
+    assert.deepEqual(bodyCollisions(animationScene(leg, frame / 48, drawingFor(s.puzzle)), stockDrawing.outlineWidth + .01), []);
+  }
+});
+
 test('Croisement d’introduction · longueurs principales minimales et solution optimale', () => {
   for (const [west, east] of [[3, 3], [3, 4], [4, 3], [3, 5], [4, 4], [5, 3], [3, 6], [5, 4], [6, 3], [4, 5]]) {
     const s = new GridSession(crossingPuzzle(1, west, east)), targets = crossingFinish(s.grid, s.puzzle);
@@ -103,7 +116,7 @@ test('Croisement d’introduction · longueurs principales minimales et solution
   }
 });
 
-for (const mode of ['bridge', 'school-y', 'school-triangle']) {
+for (const mode of Object.keys(gridCatalog).filter(mode => !gridCatalog[mode].wagons)) {
   test(`${mode} · optimalité sans utiliser la trace enregistrée`, () => {
     const s = new GridSession(gridCatalog[mode]), { grid } = s;
     const result = shortestGridRoute(grid, s.initial, state => exchangeGoal(grid, s.puzzle, state));

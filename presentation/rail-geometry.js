@@ -80,6 +80,18 @@ export function fitLength(target, makeCurve, lower, upper) {
   return curve;
 }
 
+export function circularTrack(total, start, length) {
+  const samplesPerUnit = 160;
+  const period = total * samplesPerUnit;
+  const angleStep = 2 * Math.PI / period;
+  // The sampled chords add up to exactly one rail unit per graduation.
+  const radius = .5 / (samplesPerUnit * Math.sin(angleStep / 2));
+  return Array.from({ length: length * samplesPerUnit + 1 }, (_, i) => {
+    const angle = ((start * samplesPerUnit + i) % period) * angleStep;
+    return point(-radius * Math.sin(angle), radius * (Math.cos(angle) - 1));
+  });
+}
+
 export function boardGeometry(tracks, origin, viewBox, extra = {}) {
   return {
     unit: railUnit, viewBox, ...extra,

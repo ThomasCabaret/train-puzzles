@@ -1,12 +1,16 @@
-import { gridCatalog } from '../model/grid-catalog.js';
+import { demonstrationEndsAllowed, gridCatalog } from '../model/grid-catalog.js';
 import { gridSolutions } from '../model/grid-solutions.js';
 import { GridSession } from './grid-session.js';
+import { stockStyle } from './scene.js';
 
 export function buildGridSolution(mode) {
-  const session = new GridSession(gridCatalog[mode]);
+  const puzzle = gridCatalog[mode], session = new GridSession(puzzle);
   const proof = gridSolutions[mode];
   if (!proof) throw Error('Solution indisponible pour ce puzzle.');
-  const vehicleName = id => id === 'L' ? 'la locomotive' : id.startsWith('L') ? `la locomotive ${id.slice(1)}` : `le wagon ${id}`;
+  const vehicleName = id => {
+    if (puzzle.labels && id.startsWith('W')) return `le ${stockStyle[id].label.toLowerCase()}`;
+    return id === 'L' ? 'la locomotive' : id.startsWith('L') ? `la locomotive ${id.slice(1)}` : `le wagon ${id}`;
+  };
   const positions = {
     west: 'la voie de gauche', east: 'la voie de droite', lead: 'l’approche du garage', siding: 'le garage',
     base: 'la voie de départ', north: 'le garage supérieur', left: 'l’arc gauche', right: 'l’arc droit',
@@ -26,7 +30,8 @@ export function buildGridSolution(mode) {
       if (!turn) throw Error('Manœuvre de démonstration introuvable.');
       const vehicle = grid.stock[actor.members.map(Math.abs).find(id => grid.stock[id].powered)].id;
       const choice = session.choice([turn], vehicle);
-      const destination = choice.segment ? `${positions[choice.segment]}, repère ${choice.repere}` : 'la position indiquée près de l’aiguillage';
+      const position = puzzle.labels ? `« ${puzzle.labels[choice.segment]} »` : positions[choice.segment];
+      const destination = choice.segment ? `${position}, repère ${choice.repere}` : 'la position indiquée près de l’aiguillage';
       steps.push({ type: 'move', vehicle, label: `${parking ? 'Dégagement final. ' : ''}Amener ${vehicleName(vehicle)} vers ${destination}.`, choice, parking });
       session.commit(choice);
     } else {
@@ -41,6 +46,6 @@ export function buildGridSolution(mode) {
   }
   const parkingMoves = steps.filter(step => step.parking && step.type === 'move').length;
   if (!session.solved || session.count !== proof.maneuvers + parkingMoves) throw Error('Le rejeu de la solution minimale a échoué.');
-  if (session.current.groups.some(g => g.endpoints)) throw Error('Un aiguillage reste occupé à la fin de la démonstration.');
+  if (!demonstrationEndsAllowed(session.grid, puzzle, session.current)) throw Error('Un aiguillage reste occupé à la fin de la démonstration.');
   return steps;
 }

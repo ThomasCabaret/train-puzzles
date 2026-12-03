@@ -1,6 +1,7 @@
 import { reverseGroup } from '../model/transitions.js';
 
-import { atDistance, boardGeometry, cubic, fitLength, lengthsAlong, measureRail, railMark, point as p } from './rail-geometry.js';
+import { atDistance, boardGeometry, circularTrack, cubic, fitLength, lengthsAlong, measureRail, railMark, point as p } from './rail-geometry.js';
+import { campaignDrawings } from './campaign-drawings.js';
 
 export const stockDrawing = { bodyWidth: 11, outlineWidth: 15, bodyInset: 25, hookRadius: 5, hookStemInset: 19 };
 
@@ -37,27 +38,15 @@ export function drawCrossing(west, east, approach, garage) {
   }, p(36 + west * 56, 315), [0, 5, 72 + (west + east) * 56, 384]);
 }
 
-const bridgeLoopLength = 5 + 1 + 5;
-const bridgeSamplesPerUnit = 128;
-const bridgeAngleStep = 2 * Math.PI / (bridgeLoopLength * bridgeSamplesPerUnit);
-// The sampled chords add up to exactly one rail unit per graduation.
-const bridgeRadius = .5 / (bridgeSamplesPerUnit * Math.sin(bridgeAngleStep / 2));
-function bridgeArc(start, length) {
-  return Array.from({ length: length * bridgeSamplesPerUnit + 1 }, (_, i) => {
-    const sample = (start * bridgeSamplesPerUnit + i) % (bridgeLoopLength * bridgeSamplesPerUnit);
-    const angle = sample * bridgeAngleStep;
-    return p(-bridgeRadius * Math.sin(angle), bridgeRadius * (Math.cos(angle) - 1));
-  });
-}
 const bridgeMain = fitLength(10, reach => [
   ...cubic(p(0, 0), p(.36, 0), p(.46, 1.05), p(1.2, 1.05)),
   p(reach, 1.05)
 ], 8, 10);
 export const bridgeDrawing = boardGeometry({
   main: bridgeMain,
-  left: bridgeArc(0, 5),
-  bridge: bridgeArc(5, 1),
-  right: bridgeArc(6, 5)
+  left: circularTrack(11, 0, 5),
+  bridge: circularTrack(11, 5, 1),
+  right: circularTrack(11, 6, 5)
 }, p(240, 300), [0, 43, 865, 373], { junctionAngles: { J: 0 } });
 
 const shoulder = 2.42;
@@ -80,6 +69,14 @@ function schoolDrawing(west, east, north) {
 }
 export const schoolYDrawing = schoolDrawing(6, 6, 1);
 export const schoolTriangleDrawing = schoolDrawing(1, 3, 4);
+export function drawingFor(puzzle) {
+  if (puzzle.wagons) {
+    const lengths = ['west', 'east', 'lead', 'siding'].map(id => puzzle.definition.segments.find(segment => segment.id === id).length);
+    return drawCrossing(...lengths);
+  }
+  return { 'low-bridge': bridgeDrawing, 'school-y': schoolYDrawing, 'school-triangle': schoolTriangleDrawing,
+    ...campaignDrawings }[puzzle.id];
+}
 const blue = '#7ba6cf', red = '#cf7d80';
 export const stockStyle = {
   LA: { label: 'Locomotive A', mark: 'A', color: blue },
@@ -91,6 +88,9 @@ export const stockStyle = {
   B2: { label: 'Wagon B2', mark: 'B2', color: red },
   B3: { label: 'Wagon B3', mark: 'B3', color: red },
   L: { label: 'Locomotive', mark: 'L', color: '#bdbdbd' },
+  W1: { label: 'Wagon bleu', mark: 'A', color: blue },
+  W2: { label: 'Wagon rouge', mark: 'B', color: red },
+  W3: { label: 'Wagon ocre', mark: 'C', color: '#d3b278' },
   X: { label: 'Wagon bleu', mark: 'A', color: blue },
   Y: { label: 'Wagon rouge', mark: 'B', color: red }
 };

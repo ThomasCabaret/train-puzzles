@@ -208,7 +208,7 @@ export function graduationGrid(model) {
       }
     }
   }
-  return { model, stock, cells, stockIndex, lines, junctionBits: bit, state, group, onTrack, fromPlacement, moves, couplings, bare, maneuvers };
+  return { model, stock, cells, stockIndex, lines, junctionBits: bit, exits, turnoutAt, state, group, onTrack, fromPlacement, moves, couplings, bare, maneuvers };
 }
 
 /** Collapse adjacent unit intervals on the same segment for the renderer. */

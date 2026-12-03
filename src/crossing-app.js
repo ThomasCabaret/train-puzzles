@@ -1,7 +1,7 @@
 import { gridCatalog } from '../model/grid-catalog.js';
 import { GridSession } from '../presentation/grid-session.js';
 import { buildGridSolution } from '../presentation/grid-solution.js';
-import { scene as makeScene, animationScene as makeAnimationScene, drawCrossing, bridgeDrawing, schoolYDrawing, schoolTriangleDrawing, stockDrawing, stockStyle as defaultStockStyle } from '../presentation/scene.js';
+import { scene as makeScene, animationScene as makeAnimationScene, drawingFor, stockDrawing, stockStyle as defaultStockStyle } from '../presentation/scene.js';
 import { atDistance, railEdges, railMark } from '../presentation/rail-geometry.js';
 import { evaluateGoal } from '../model/state.js';
 import { bodyCollisions, validateDrawing } from '../presentation/safety.js';
@@ -11,14 +11,15 @@ const escape = text => String(text).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<
 const path = points => points.map((p, i) => `${i ? 'L' : 'M'}${p.x.toFixed(3)},${p.y.toFixed(3)}`).join(' ');
 const mode = document.body.dataset.puzzle, isBridge = mode === 'bridge', isSchool = mode?.startsWith('school'), secondSchool = mode === 'school-triangle';
 const puzzle = gridCatalog[mode];
+const isCampaign = Boolean(puzzle.labels);
 const lengthOf = id => puzzle.definition.segments.find(s => s.id === id).length;
-const drawing = isSchool ? secondSchool ? schoolTriangleDrawing : schoolYDrawing : isBridge ? bridgeDrawing : drawCrossing(lengthOf('west'), lengthOf('east'), lengthOf('lead'), lengthOf('siding'));
+const drawing = drawingFor(puzzle);
 const stockStyle = drawing.stockStyle || defaultStockStyle;
 const scene = (logical, placement) => makeScene(logical, placement, drawing);
 const animationScene = (leg, fraction) => makeAnimationScene(leg, fraction, drawing);
 const storageKey = `les-aiguilleurs:${puzzle.id}:grid:${mode === 'crossing-three' ? 'v2' : 'v1'}`;
 const oldKey = isSchool ? `les-aiguilleurs:${puzzle.id}:mouse:v1` : isBridge ? 'les-aiguilleurs:bridge-mouse:v1' : null;
-const names = { west: 'Voie de gauche', east: 'Voie de droite', siding: 'Petit garage', lead: 'Zone de dégagement', main: 'Voie principale', left: 'Arc gauche', right: 'Arc droit', bridge: 'Sous le pont' };
+const names = puzzle.labels || { west: 'Voie de gauche', east: 'Voie de droite', siding: 'Petit garage', lead: 'Zone de dégagement', main: 'Voie principale', left: 'Arc gauche', right: 'Arc droit', bridge: 'Sous le pont' };
 if (isSchool) Object.assign(names, { west: 'Tiroir gauche', east: 'Tiroir droit', base: 'Voie principale', left: 'Bras gauche', right: 'Bras droit', north: 'Garage supérieur' });
 const touchScreen = matchMedia('(hover: none)');
 let session, selected = null, choices = [], preview = null, previewInput = null, touchInput = touchScreen.matches;
@@ -43,14 +44,14 @@ function buildBoard() {
   const [x, y, width, height] = drawing.viewBox;
   board.setAttribute('viewBox', drawing.viewBox.join(' '));
   const rails = [], marks = [], labels = [], details = [], markedJunctions = new Set();
-  const offsets = isSchool
+  const offsets = drawing.labelOffsets || (isSchool
     ? { base: [0, -32], west: [0, 29], east: [0, 29], left: [-88, -8], right: [92, -8], north: [90, 0] }
     : isBridge
       ? { main: [0, 34], left: [-78, 0], right: [78, 0], bridge: [0, -34] }
-      : { west: [0, 38], east: [0, 38], lead: [-110, 0], siding: lengthOf('siding') > 3 ? [0, -23] : [128, -15] };
+      : { west: [0, 38], east: [0, 38], lead: [-110, 0], siding: lengthOf('siding') > 3 ? [0, -23] : [128, -15] });
   const namesOnBoard = { ...names };
   if (isSchool) namesOnBoard.base = 'Voie de départ';
-  if (!isSchool && !isBridge) {
+  if (puzzle.wagons) {
     namesOnBoard.west = 'Départ A · Arrivée B';
     namesOnBoard.east = 'Départ B · Arrivée A';
   }
@@ -70,10 +71,11 @@ function buildBoard() {
     const [dx, dy] = offsets[segment.id];
     labels.push(`<text class="rail-label" x="${p.x + dx}" y="${p.y + dy}">${escape(namesOnBoard[segment.id])} <tspan class="rail-capacity">· ${segment.length} u</tspan></text>`);
   }
-  if (isBridge) {
+  if (drawing.tracks.bridge) {
     const p = railMark(drawing.tracks.bridge, drawing.unit / 2);
     details.push(`<path class="rail-buffer" d="M-25 -14H25M-25 14H25" transform="${markTransform(p)}"/>`);
-    labels.push(`<text class="board-note" x="${p.x}" y="${p.y - 17}">Locomotive seule</text>`);
+    const [dx, dy] = offsets.bridge;
+    labels.push(`<text class="board-note" x="${p.x + dx}" y="${p.y + dy + 17}">Locomotive seule</text>`);
   }
   if (isSchool) {
     const start = railMark(drawing.tracks.base, 3 * drawing.unit);
@@ -200,7 +202,13 @@ function render(vehicles) {
   const won = session.solved && !busy && (!demonstration || demonstration.done);
   $('victory').hidden = !won;
   document.querySelector('.board-stage').classList.toggle('is-solved', won);
-  const goalLabels = isSchool
+  const goalLabels = isCampaign
+    ? puzzle.goal.goals.map(({ vehicle, segment }) => {
+      const { label } = stockStyle[vehicle];
+      const short = label.replace('Wagon ', '');
+      return [short[0].toUpperCase() + short.slice(1), `${label} sur « ${names[segment]} »`];
+    })
+    : isSchool
     ? [['Locomotive', 'Locomotive revenue au repère de départ'], ['Bleu', 'Wagon bleu sur le bras droit'], ['Rouge', 'Wagon rouge sur le bras gauche']]
     : isBridge
       ? [['Locomotive', 'Locomotive sur la voie principale'], ['Bleu', 'Wagon bleu sur l’arc droit'], ['Rouge', 'Wagon rouge sur l’arc gauche']]
@@ -209,7 +217,7 @@ function render(vehicles) {
     const done = isSchool && i === 0 ? session.engineAtStart : evaluateGoal(session.logical, goal);
     const [label, detail] = goalLabels[i];
     const status = `${detail} · ${done ? 'atteint' : 'à faire'}`;
-    return `<div class="goal${done ? ' done' : ''}" role="listitem" title="${escape(status)}"><span class="goal-icon" aria-hidden="true">✓</span><span aria-hidden="true">${label}</span><span class="sr-only">${escape(status)}</span></div>`;
+    return `<div class="goal${done ? ' done' : ''}" role="listitem" title="${escape(status)}"><span class="goal-icon" aria-hidden="true">✓</span><span aria-hidden="true">${escape(label)}</span><span class="sr-only">${escape(status)}</span></div>`;
   }).join('');
   const group = selected && session.logical.groups.get(session.groupOf(selected));
   const reserved = !busy && Boolean(puzzle.wagons) && session.logical.locks.J === 'siding';
@@ -442,6 +450,11 @@ function previewDestination(event, input, leaving = false) {
 }
 function dialog(kind) {
   const turnoutRule = '<p>Une extrémité pile sur une graduation d’aiguillage bloque la traversée. Un autre convoi peut venir au contact par une branche compatible pour s’y atteler.</p>';
+  if (isCampaign && kind === 'rules') {
+    const bridgeRule = drawing.tracks.bridge ? '<p>Seule la locomotive est admise sous le pont.</p>' : '';
+    $('dialog-content').innerHTML = `<h2>${escape(puzzle.title)}</h2><p>Chaque véhicule doit tenir entièrement sur sa voie d’arrivée. Les lettres sur les wagons accompagnent leur couleur.</p><p>Un convoi attelé peut être poussé ou tiré. À chaque aiguillage, la voie commune donne accès aux deux branches.</p>${bridgeRule}${turnoutRule}<p class="source-note">Niveau issu de la recherche de circuits des Aiguilleurs. La démonstration rejoue une solution minimale sur la grille.</p>`;
+    $('info-dialog').showModal(); return;
+  }
   if (isSchool && kind === 'rules') {
     $('dialog-content').innerHTML = `<h2>Le Y · ${secondSchool ? 'tiroir gauche court' : 'garage court'}</h2><p>Échangez les wagons bleu et rouge entre les deux bras, puis ramenez la locomotive seule au repère de départ sur la voie principale.</p><p>${secondSchool ? 'Le tiroir gauche contient un wagon, mais pas la locomotive. Le garage supérieur accueille ici la locomotive et les deux wagons.' : 'Le garage du haut contient un seul wagon. La locomotive est trop longue pour y entrer entièrement. Les tiroirs latéraux sont suffisamment longs pour les manœuvres.'}</p><p>Au sommet, chaque bras rejoint le garage supérieur. Les deux bras ne communiquent pas directement : un convoi doit dégager les points avant de changer de branche. Un véhicule peut s’engager partiellement sur un aiguillage, sans pour autant le libérer.</p><p>Les attelages fonctionnent aux deux bouts. Un wagon ne bouge qu’avec une locomotive attelée ; les autres véhicules restent immobiles. Les destinations intermédiaires à cheval sur un aiguillage sont des étapes explicites.</p>${turnoutRule}<p class="source-note"><a href="${puzzle.source}" target="_blank" rel="noopener">Transum, Primary School Puzzle</a> · <a href="https://www.transum.org/software/shunting/Shunting3.png" target="_blank" rel="noopener">Les deux schémas originaux</a>. L’auteur rappelle les restrictions de mémoire, sans cotes complètes. Nous ne cumulons pas les restrictions des deux dessins.</p><p class="source-note">Cotes choisies : locomotive 2, wagons 1, base 6 et bras 3 ; ${secondSchool ? 'tiroirs gauche/droit 1/3 et garage supérieur 4' : 'tiroirs latéraux 6 et garage supérieur 1'}. La solution est trouvée par recherche logique, puis réalisée avec les destinations du joueur. Les arrêts du jeu sont alignés sur les graduations.</p>`;
     $('info-dialog').showModal(); return;

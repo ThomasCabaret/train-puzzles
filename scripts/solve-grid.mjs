@@ -1,5 +1,5 @@
 import { writeFile, readFile } from 'node:fs/promises';
-import { gridCatalog, exchangeGoal } from '../model/grid-catalog.js';
+import { demonstrationEndsAllowed, gridCatalog, exchangeGoal } from '../model/grid-catalog.js';
 import { crossingFinish } from '../model/crossings.js';
 import { shortestGridRoute, reconstructGridRoute } from '../model/grid-search.js';
 import { GridSession } from '../presentation/grid-session.js';
@@ -12,7 +12,7 @@ if (!puzzle) throw Error('Indiquez un puzzle du catalogue.');
 const session = new GridSession(puzzle), { grid } = session;
 const targets = puzzle.wagons ? crossingFinish(grid, puzzle) : [];
 const goal = state => targets.length ? targets.some(t => t.key === state.key) : exchangeGoal(grid, puzzle, state);
-const clearTurnouts = state => state.groups.every(g => !g.endpoints);
+const clearTurnouts = state => demonstrationEndsAllowed(grid, puzzle, state);
 const finish = clear ? state => goal(state) && clearTurnouts(state) : goal;
 let result;
 if (packedFile) {

@@ -11,6 +11,7 @@
 #include <iostream>
 #include <limits>
 #include <queue>
+#include <string_view>
 #include <unordered_map>
 #include <vector>
 
@@ -234,8 +235,8 @@ int solveWithColors(const Problem &puzzle, Key start, const Side &end) {
 }
 
 int main(int argc, char **argv) {
-    if (argc != 7) {
-        std::cerr << "Usage: solve-crossings wagons west east approach bfs|colors siding\n";
+    if (argc != 7 && (argc != 8 || std::string_view(argv[7]) != "clear")) {
+        std::cerr << "Usage: solve-crossings wagons west east approach bfs|colors siding [clear]\n";
         return 2;
     }
     const int wagons = std::atoi(argv[1]), west = std::atoi(argv[2]), east = std::atoi(argv[3]);
@@ -249,7 +250,8 @@ int main(int argc, char **argv) {
     Side begin, end;
     Key start = puzzle.train(0, 0) | puzzle.train(puzzle.wagons+1, puzzle.west+puzzle.east-puzzle.size);
     begin.start(start);
-    for (int w = 0; w <= puzzle.west - puzzle.size; ++w) for (int e = 0; e <= puzzle.east-puzzle.size; ++e)
+    const int clearance = argc == 8 ? 1 : 0;
+    for (int w = 0; w <= puzzle.west - puzzle.size - clearance; ++w) for (int e = clearance; e <= puzzle.east-puzzle.size; ++e)
         end.start(puzzle.train(puzzle.wagons+1, w) | puzzle.train(0, puzzle.west+e));
     if (argv[5][0] == 'c') return solveWithColors(puzzle, start, end);
     Key meet = std::numeric_limits<Key>::max();

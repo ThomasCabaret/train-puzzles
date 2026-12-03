@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#183238"><meta name="description" content="Faites se croiser deux trains. Sélectionnez un convoi, choisissez sa destination fantôme et composez vos rames à la souris.">
+  <meta name="theme-color" content="#101010"><meta name="description" content="Faites se croiser deux trains. Sélectionnez un convoi, choisissez sa destination fantôme et composez vos rames à la souris.">
   <title>Le croisement · 2 wagons · Les Aiguilleurs</title>
   <link rel="icon" href="./assets/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="./assets/style.css"><link rel="stylesheet" href="./assets/crossing.css">
@@ -30,12 +30,13 @@
           <div class="victory" id="victory" hidden><div><span class="eyebrow">LA VOIE EST LIBRE</span><h2>Les trains se sont croisés !</h2><p>Chaque rame repart de l’autre côté avec sa locomotive en tête.</p></div><button class="drive-button primary" id="play-again">Rejouer</button></div>
         </div>
         <section class="selection-panel" id="selection-panel" aria-label="Sélection et destinations" hidden>
-          <h2 id="selection-title"></h2>
-          <div id="selected-stock" class="selected-stock"></div><p id="selection-help"></p>
+          <p id="selection-help" aria-live="polite"></p>
           <div id="destinations" class="destinations" role="group" aria-label="Toutes les positions atteignables"></div>
+          <button type="button" class="drive-button primary" id="confirm-destination" hidden>Déplacer ici</button>
+          <div class="selection-details"><h2 id="selection-title"></h2><div id="selected-stock" class="selected-stock"></div></div>
         </section>
-        <div class="mouse-legend"><span id="length-legend" class="length-legend"></span><span><i class="legend-selected"></i>Convoi sélectionné</span><span><i class="legend-ghost"></i>Destination possible</span><span><i class="legend-coupler"></i>Liaison cliquable</span></div>
-        <div class="board-status" role="status" aria-live="polite"><span class="status-mark" id="status-mark">i</span><span id="status">Cliquez sur une locomotive ou un wagon.</span><span class="save-status" id="save-status"></span></div>
+        <div class="mouse-legend"><span id="length-legend" class="length-legend"></span><span><i class="legend-selected"></i>Convoi sélectionné</span><span><i class="legend-ghost"></i>Aperçu de la destination</span><span><i class="legend-coupler"></i>Liaison cliquable</span><span class="save-status" id="save-status"></span></div>
+        <div class="board-status" id="board-status" role="status" aria-live="polite"><span class="status-mark" id="status-mark">i</span><span id="status">Cliquez sur une locomotive ou un wagon.</span></div>
       </section>
       <div class="puzzle-notes">
       <details class="solution-menu" id="solution-menu">

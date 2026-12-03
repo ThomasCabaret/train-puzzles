@@ -4,12 +4,16 @@ import { crossingFinish } from '../model/crossings.js';
 import { shortestGridRoute, reconstructGridRoute } from '../model/grid-search.js';
 import { GridSession } from '../presentation/grid-session.js';
 
-const [mode, packedFile] = process.argv.slice(2);
+const args = process.argv.slice(2);
+const [mode, packedFile] = args.filter(arg => !arg.startsWith('--'));
+const clear = args.includes('--clear'), park = args.includes('--parking');
 const puzzle = gridCatalog[mode];
 if (!puzzle) throw Error('Indiquez un puzzle du catalogue.');
 const session = new GridSession(puzzle), { grid } = session;
 const targets = puzzle.wagons ? crossingFinish(grid, puzzle) : [];
 const goal = state => targets.length ? targets.some(t => t.key === state.key) : exchangeGoal(grid, puzzle, state);
+const clearTurnouts = state => state.groups.every(g => !g.endpoints);
+const finish = clear ? state => goal(state) && clearTurnouts(state) : goal;
 let result;
 if (packedFile) {
   const [header, start, ...rows] = (await readFile(packedFile, 'utf8')).trim().split(/\r?\n/);
@@ -29,18 +33,27 @@ if (packedFile) {
     return grid.state(groups).key;
   };
   if (keyOf(start) !== grid.bare(session.initial).key) throw Error('Le départ de la trace ne correspond pas au puzzle.');
-  result = { status: 'solved', maneuvers: Number(match[1]), steps: reconstructGridRoute(grid, session.initial, rows.map(keyOf), goal) };
+  result = { status: 'solved', maneuvers: Number(match[1]), steps: reconstructGridRoute(grid, session.initial, rows.map(keyOf), finish) };
 } else {
-  result = shortestGridRoute(grid, session.initial, goal, { targets });
+  result = shortestGridRoute(grid, session.initial, finish, { targets: clear ? targets.filter(clearTurnouts) : targets });
 }
 if (result.status !== 'solved') throw Error(result.status);
-const actions = result.steps.map(turn => turn.type ? session.actionFor(turn) : {
+const toAction = turn => turn.type ? session.actionFor(turn) : {
   type: 'move', vehicle: grid.stock[turn.actor.rank].id, cells: turn.moved.cells, direction: turn.direction
-});
+};
+const actions = result.steps.map(toAction);
+const final = result.steps.at(-1)?.state || session.initial;
+const parking = [];
+if (park && !clearTurnouts(final)) {
+  const parked = shortestGridRoute(grid, final, state => goal(state) && clearTurnouts(state), { targets: targets.filter(clearTurnouts) });
+  if (parked.status !== 'solved' || parked.steps.some(step => !goal(step.state))) throw Error('Le dégagement doit conserver l’objectif atteint.');
+  parking.push(...parked.steps.map(toAction));
+}
 const dataFile = new URL('../model/grid-solutions.js', import.meta.url);
 // The module is served directly on GitHub Pages and kept human readable.
 const current = (await import(dataFile)).gridSolutions;
-const data = { ...current, [mode]: { maneuvers: result.maneuvers, actions } };
+const data = { ...current, [mode]: { maneuvers: result.maneuvers, actions, parking } };
+const format = actions => actions.map(action => '    ' + JSON.stringify(action)).join(',\n');
 await writeFile(dataFile, 'export const gridSolutions = {\n' + Object.entries(data).map(([id, value]) =>
-  `  ${JSON.stringify(id)}: { maneuvers: ${value.maneuvers}, actions: [\n${value.actions.map(action => '    ' + JSON.stringify(action)).join(',\n')}\n  ] }`).join(',\n') + '\n};\n');
+  `  ${JSON.stringify(id)}: { maneuvers: ${value.maneuvers}, actions: [\n${format(value.actions)}\n  ]${value.parking?.length ? `, parking: [\n${format(value.parking)}\n  ]` : ''} }`).join(',\n') + '\n};\n');
 console.log(`${mode} · ${result.maneuvers} manœuvres, ${actions.length} interactions${result.expanded ? `, ${result.expanded} états` : ''}`);

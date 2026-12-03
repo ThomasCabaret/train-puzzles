@@ -7,7 +7,7 @@ const engineHome = { segment: 'base', start: 2, end: 4 };
 export const gridCatalog = {
   'crossing-one': crossingPuzzle(1, 4, 5),
   'crossing-two': crossingPuzzle(2, 8, 9),
-  'crossing-three': crossingPuzzle(3, 8, 10, 1, 7),
+  'crossing-three': crossingPuzzle(3, 12, 16),
   bridge: example('low-bridge', { locomotive: 3, blue: 2, red: 2 }),
   'school-y': example('school-y', { locomotive: 2, green: 1, magenta: 1 }, engineHome),
   'school-triangle': example('school-triangle', { locomotive: 2, green: 1, magenta: 1 }, engineHome)

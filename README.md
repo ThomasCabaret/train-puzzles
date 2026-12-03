@@ -55,20 +55,22 @@ Le solveur explore la grille par nombre de manœuvres. Les traces publiées sont
 | --- | ---: | ---: | ---: |
 | Croisement à 1 wagon | 4 / 5 | 3 | 15 |
 | Croisement à 2 wagons | 8 / 9 | 3 | 18 |
-| Croisement à 3 wagons | 8 / 10 | 7 | 23 |
+| Croisement à 3 wagons | 12 / 16 | 3 | 16 |
 | Pont bas | | | 18 |
 | Y · garage court | | | 20 |
 | Y · tiroir gauche court | | | 23 |
 
-Pour recalculer une trace, `node scripts/solve-grid.mjs bridge` utilise le solveur JavaScript. Pour les deux croisements plus volumineux, le solveur hors ligne compacte les occupations. Sa recherche par couleurs fournit une borne inférieure, puis la recherche exacte garde les identités des wagons et leur ordre final. Le navigateur rejoue la trace sans requérir cet outil.
+Les démonstrations s’arrêtent avec les aiguillages dégagés. Le croisement à un wagon atteint l’objectif en 15 manœuvres, puis dégage les deux rames avec deux déplacements séparés.
+
+Pour recalculer une trace, `node scripts/solve-grid.mjs bridge --clear` utilise le solveur JavaScript et exige une arrivée dégagée. La commande `node scripts/solve-grid.mjs crossing-one --parking` produit la solution minimale et le dégagement de fin. Pour les croisements plus volumineux, le solveur hors ligne compacte les occupations. Sa recherche par couleurs fournit une borne inférieure, puis la recherche exacte garde les identités des wagons et leur ordre final. Le navigateur rejoue la trace sans requérir cet outil.
 
 ```sh
 mkdir -p artifacts
 g++ -std=c++20 -O3 scripts/solve-crossings.cpp -o artifacts/solve-crossings
-artifacts/solve-crossings 2 8 9 1 bfs 3 > artifacts/croisement-2.txt
-node scripts/solve-grid.mjs crossing-two artifacts/croisement-2.txt
-artifacts/solve-crossings 3 8 10 1 colors 7 > artifacts/croisement-3.txt
-node scripts/solve-grid.mjs crossing-three artifacts/croisement-3.txt
+artifacts/solve-crossings 2 8 9 1 bfs 3 clear > artifacts/croisement-2.txt
+node scripts/solve-grid.mjs crossing-two artifacts/croisement-2.txt --clear
+artifacts/solve-crossings 3 12 16 1 colors 3 clear > artifacts/croisement-3.txt
+node scripts/solve-grid.mjs crossing-three artifacts/croisement-3.txt --clear
 ```
 
 ## GitHub Pages

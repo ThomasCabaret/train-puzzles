@@ -22,7 +22,12 @@ for (const [mode, puzzle] of Object.entries(gridCatalog)) {
     const drawing = puzzle.wagons ? drawCrossing(...['west', 'east', 'lead', 'siding'].map(id => s.model.segmentById[id].length)) :
       { bridge: bridgeDrawing, 'school-y': schoolYDrawing, 'school-triangle': schoolTriangleDrawing }[mode];
     assert(validateDrawing(s.model, drawing));
-    for (const step of buildGridSolution(mode)) {
+    const steps = buildGridSolution(mode);
+    for (const [index, step] of steps.entries()) {
+      if (step.parking) {
+        assert(s.solved);
+        if (!steps[index - 1].parking) assert.equal(s.count, gridSolutions[mode].maneuvers);
+      }
       if (step.type === 'coupling') {
         const before = scene(s.logical, s.placement, drawing);
         s.toggle(step.action);
@@ -44,8 +49,10 @@ for (const [mode, puzzle] of Object.entries(gridCatalog)) {
       s.commit(choice);
     }
     assert(s.solved);
-    assert.equal(s.count, gridSolutions[mode].maneuvers);
+    assert(s.current.groups.every(group => !group.endpoints));
+    assert.equal(s.count, gridSolutions[mode].maneuvers + steps.filter(step => step.parking && step.type === 'move').length);
     assert(new GridSession(puzzle, s.serialize()).solved);
+    for (const step of steps.filter(step => step.parking)) s.undo();
     s.undo();
     assert(!s.solved);
   });

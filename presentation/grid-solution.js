@@ -14,7 +14,10 @@ export function buildGridSolution(mode) {
   };
   if (mode.startsWith('school')) Object.assign(positions, { left: 'le bras gauche', right: 'le bras droit' });
   const steps = [];
-  for (const action of proof.actions) {
+  const actions = proof.actions.concat(proof.parking || []);
+  for (const [index, action] of actions.entries()) {
+    const parking = index >= proof.actions.length;
+    if (index === proof.actions.length && (!session.solved || session.count !== proof.maneuvers)) throw Error('Objectif non atteint avant le dégagement.');
     if (action.type === 'move') {
       const { grid, current } = session;
       const actor = current.groups.find(g => grid.stock[g.rank].id === action.vehicle);
@@ -24,17 +27,20 @@ export function buildGridSolution(mode) {
       const vehicle = grid.stock[actor.members.map(Math.abs).find(id => grid.stock[id].powered)].id;
       const choice = session.choice([turn], vehicle);
       const destination = choice.segment ? `${positions[choice.segment]}, repère ${choice.repere}` : 'la position indiquée près de l’aiguillage';
-      steps.push({ type: 'move', vehicle, label: `Amener ${vehicleName(vehicle)} vers ${destination}.`, choice });
+      steps.push({ type: 'move', vehicle, label: `${parking ? 'Dégagement final. ' : ''}Amener ${vehicleName(vehicle)} vers ${destination}.`, choice, parking });
       session.commit(choice);
     } else {
       const left = action.type === 'split' ? session.logical.groups.get(action.group).members[action.at - 1] :
         session.logical.groups.get(action.a.group).members.at(action.a.side === 'start' ? 0 : -1);
       const right = action.type === 'split' ? session.logical.groups.get(action.group).members[action.at] :
         session.logical.groups.get(action.b.group).members.at(action.b.side === 'start' ? 0 : -1);
-      steps.push({ type: 'coupling', vehicle: left.vehicle, label: `${action.type === 'split' ? 'Dételer' : 'Atteler'} ${vehicleName(left.vehicle)} et ${vehicleName(right.vehicle)}.`, action });
+      steps.push({ type: 'coupling', vehicle: left.vehicle, label: `${action.type === 'split' ? 'Dételer' : 'Atteler'} ${vehicleName(left.vehicle)} et ${vehicleName(right.vehicle)}.`, action, parking });
       session.toggle(action);
     }
+    if (parking && !session.solved) throw Error('Le dégagement a modifié l’objectif atteint.');
   }
-  if (!session.solved || session.count !== proof.maneuvers) throw Error('Le rejeu de la solution minimale a échoué.');
+  const parkingMoves = steps.filter(step => step.parking && step.type === 'move').length;
+  if (!session.solved || session.count !== proof.maneuvers + parkingMoves) throw Error('Le rejeu de la solution minimale a échoué.');
+  if (session.current.groups.some(g => g.endpoints)) throw Error('Un aiguillage reste occupé à la fin de la démonstration.');
   return steps;
 }

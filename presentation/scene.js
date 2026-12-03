@@ -62,11 +62,6 @@ export const bridgeDrawing = boardGeometry({
   right: bridgeRight.toReversed()
 }, p(255, 290), [0, 58, 875, 303]);
 
-const schoolStyle = {
-  L: { label: 'Locomotive', mark: 'L', color: '#b7c7a6' },
-  X: { label: 'Wagon vert', mark: 'A', color: '#73bd78' },
-  Y: { label: 'Wagon violet', mark: 'B', color: '#c794cf' }
-};
 const shoulder = 2.42;
 const schoolArm = fitLength(3, height => cubic(p(-shoulder, 0), p(-shoulder + .18, 0), p(0, .18 - height), p(0, -height)), .5, 2.5);
 const summit = schoolArm.at(-1);
@@ -83,22 +78,23 @@ function schoolDrawing(west, east, north) {
     west: [p(-shoulder - west, 0), p(-shoulder, 0)],
     east: [p(shoulder, 0), p(shoulder + east, 0)],
     north: [summit, p(0, summit.y - north)]
-  }, p(485, 355), north === 1 ? [0, 115, 970, 400] : [0, -28, 970, 540], { stockStyle: schoolStyle });
+  }, p(485, 355), north === 1 ? [0, 115, 970, 400] : [0, -28, 970, 540]);
 }
 export const schoolYDrawing = schoolDrawing(6, 6, 1);
 export const schoolTriangleDrawing = schoolDrawing(1, 3, 4);
+const blue = '#7ba6cf', red = '#cf7d80';
 export const stockStyle = {
-  LA: { label: 'Locomotive A', mark: 'A', color: '#67b9ae' },
-  A1: { label: 'Wagon A1', mark: 'A1', color: '#67b9ae' },
-  A2: { label: 'Wagon A2', mark: 'A2', color: '#67b9ae' },
-  A3: { label: 'Wagon A3', mark: 'A3', color: '#67b9ae' },
-  LB: { label: 'Locomotive B', mark: 'B', color: '#e9a365' },
-  B1: { label: 'Wagon B1', mark: 'B1', color: '#e9a365' },
-  B2: { label: 'Wagon B2', mark: 'B2', color: '#e9a365' },
-  B3: { label: 'Wagon B3', mark: 'B3', color: '#e9a365' },
-  L: { label: 'Locomotive', mark: 'L', color: '#b7c7a6' },
-  X: { label: 'Wagon bleu', mark: 'A', color: '#67b9ce' },
-  Y: { label: 'Wagon rouge', mark: 'B', color: '#de8a77' }
+  LA: { label: 'Locomotive A', mark: 'A', color: blue },
+  A1: { label: 'Wagon A1', mark: 'A1', color: blue },
+  A2: { label: 'Wagon A2', mark: 'A2', color: blue },
+  A3: { label: 'Wagon A3', mark: 'A3', color: blue },
+  LB: { label: 'Locomotive B', mark: 'B', color: red },
+  B1: { label: 'Wagon B1', mark: 'B1', color: red },
+  B2: { label: 'Wagon B2', mark: 'B2', color: red },
+  B3: { label: 'Wagon B3', mark: 'B3', color: red },
+  L: { label: 'Locomotive', mark: 'L', color: '#bdbdbd' },
+  X: { label: 'Wagon bleu', mark: 'A', color: blue },
+  Y: { label: 'Wagon rouge', mark: 'B', color: red }
 };
 export function onWalk(model, walk, distance, drawing = crossingDrawing) {
   let d = distance;

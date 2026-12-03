@@ -42,6 +42,16 @@ export function railMark(points, distance) {
   return { ...atDistance(points, distance), angle: Math.atan2(b.y - a.y, b.x - a.x) * 180 / Math.PI };
 }
 
+export function railEdges(points, halfGauge = 3.7) {
+  const { distances } = measureRail(points);
+  const normals = distances.map(distance => {
+    const angle = railMark(points, distance).angle * Math.PI / 180;
+    return point(-Math.sin(angle), Math.cos(angle));
+  });
+  return [-halfGauge, halfGauge].map(offset => points.map((p, i) =>
+    point(p.x + offset * normals[i].x, p.y + offset * normals[i].y)));
+}
+
 export function cubic(a, b, c, d, samples = 64) {
   const parameters = [0, .0001, .001, ...Array.from({ length: samples - 1 }, (_, i) => (i + 1) / samples), .999, .9999, 1];
   return parameters.map(t => {

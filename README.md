@@ -40,7 +40,7 @@ Le dossier `dist/` contient le site complet. Pour le servir exactement comme l�
 
 Le premier moteur à cellules, conservé comme archive dans `classic.html`, est décrit dans [docs/ENGINE.md](docs/ENGINE.md). Le catalogue actuel utilise les définitions de [model/grid-catalog.js](model/grid-catalog.js) et le moteur de [model/grid.js](model/grid.js).
 
-La grille mémorise les intervalles unitaires occupés, le sens des véhicules et leur regroupement par attelage. Les degrés de liberté d’un aiguillage se déduisent de son occupation. La projection vers le dessin préserve les positions exactes aux arrêts et interpole le mouvement entre elles. Le [moteur symbolique continu](docs/LOGICAL_ENGINE.md) reste disponible pour l’analyse des instances.
+La grille mémorise les intervalles unitaires occupés, le sens des véhicules et leur regroupement par attelage. Une extrémité arrêtée pile sur la graduation d’un aiguillage empêche de traverser le nœud par les autres branches. Deux extrémités peuvent se rejoindre au contact pour s’atteler si la route est compatible. Cette règle vaut pour les six plateaux. La projection vers le dessin préserve les positions exactes aux arrêts et interpole le mouvement entre elles. Le [moteur symbolique continu](docs/LOGICAL_ENGINE.md) reste disponible pour l’analyse des instances.
 
 ```sh
 npm run model:check                         # valider les cinq états initiaux
@@ -53,21 +53,21 @@ Le solveur explore la grille par nombre de manœuvres. Les traces publiées sont
 
 | Puzzle | Voie gauche / droite | Garage utile | Minimum |
 | --- | ---: | ---: | ---: |
-| Croisement à 1 wagon | 3 / 5 | 3 | 15 |
-| Croisement à 2 wagons | 7 / 9 | 3 | 18 |
-| Croisement à 3 wagons | 7 / 9 | 7 | 27 |
-| Pont bas | | | 14 |
-| Y · garage court | | | 17 |
-| Y · tiroir gauche court | | | 19 |
+| Croisement à 1 wagon | 4 / 5 | 3 | 15 |
+| Croisement à 2 wagons | 8 / 9 | 3 | 18 |
+| Croisement à 3 wagons | 8 / 10 | 7 | 23 |
+| Pont bas | | | 18 |
+| Y · garage court | | | 20 |
+| Y · tiroir gauche court | | | 23 |
 
 Pour recalculer une trace, `node scripts/solve-grid.mjs bridge` utilise le solveur JavaScript. Pour les deux croisements plus volumineux, le solveur hors ligne compacte les occupations. Sa recherche par couleurs fournit une borne inférieure, puis la recherche exacte garde les identités des wagons et leur ordre final. Le navigateur rejoue la trace sans requérir cet outil.
 
 ```sh
 mkdir -p artifacts
 g++ -std=c++20 -O3 scripts/solve-crossings.cpp -o artifacts/solve-crossings
-artifacts/solve-crossings 2 7 9 1 bfs 3 > artifacts/croisement-2.txt
+artifacts/solve-crossings 2 8 9 1 bfs 3 > artifacts/croisement-2.txt
 node scripts/solve-grid.mjs crossing-two artifacts/croisement-2.txt
-artifacts/solve-crossings 3 7 9 1 colors 7 > artifacts/croisement-3.txt
+artifacts/solve-crossings 3 8 10 1 colors 7 > artifacts/croisement-3.txt
 node scripts/solve-grid.mjs crossing-three artifacts/croisement-3.txt
 ```
 

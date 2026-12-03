@@ -4,6 +4,8 @@ import { GridSession, projectGrid } from '../presentation/grid-session.js';
 import { gridCatalog, exchangeGoal } from '../model/grid-catalog.js';
 import { crossingFinish, crossingPuzzle } from '../model/crossings.js';
 import { shortestGridRoute } from '../model/grid-search.js';
+import { graduationGrid } from '../model/grid.js';
+import { buffer, turnout, compileNetwork } from '../model/network.js';
 import { buildGridSolution } from '../presentation/grid-solution.js';
 import { gridSolutions } from '../model/grid-solutions.js';
 import { animationScene, scene, drawCrossing, stockDrawing, bridgeDrawing, schoolYDrawing, schoolTriangleDrawing } from '../presentation/scene.js';
@@ -50,10 +52,10 @@ for (const [mode, puzzle] of Object.entries(gridCatalog)) {
 }
 
 test('Croisement d’introduction · longueurs principales minimales et solution optimale', () => {
-  for (const [west, east] of [[3, 3], [3, 4], [4, 3], [4, 4], [5, 3], [3, 5]]) {
+  for (const [west, east] of [[3, 3], [3, 4], [4, 3], [3, 5], [4, 4], [5, 3], [3, 6], [5, 4], [6, 3], [4, 5]]) {
     const s = new GridSession(crossingPuzzle(1, west, east)), targets = crossingFinish(s.grid, s.puzzle);
     const found = shortestGridRoute(s.grid, s.initial, layout => targets.some(g => g.key === layout.key), { targets });
-    if (west === 3 && east === 5) assert.equal(found.maneuvers, gridSolutions['crossing-one'].maneuvers);
+    if (west === 4 && east === 5) assert.equal(found.maneuvers, gridSolutions['crossing-one'].maneuvers);
     else assert.equal(found.status, 'exhausted');
   }
 });
@@ -93,4 +95,49 @@ test('Le premier repère du garage est accessible et réserve le passage princip
   assert.equal(projectGrid(grid, blocked).logical.locks.J, 'siding');
   const right = blocked.groups.find(g => g.rank === LB);
   assert([...grid.moves(blocked, right)].every(t => t.walk.every(cell => grid.cells[Math.abs(cell)].segment !== 'west')));
+});
+
+function turnoutFixture() {
+  const end = (junction, port = 'end') => ({ junction, port });
+  return graduationGrid(compileNetwork({
+    version: 1, id: 'attelage-sur-aiguillage',
+    junctions: [buffer('W'), buffer('E'), buffer('N'), turnout('J', 'main', ['west', 'branch'])],
+    segments: [
+      { id: 'west', from: end('W'), to: end('J', 'west'), length: 3 },
+      { id: 'main', from: end('J', 'main'), to: end('E'), length: 4 },
+      { id: 'branch', from: end('J', 'branch'), to: end('N'), length: 3 }
+    ],
+    stock: [{ id: 'L', kind: 'engine', length: 1 }, { id: 'W', kind: 'wagon', length: 2 }]
+  }));
+}
+
+test('Un attelage libre pile sur le Y interdit la traversée et reste accessible pour atteler', () => {
+  const grid = turnoutFixture();
+  const { main, branch } = grid.lines;
+  const locomotive = grid.onTrack('main', 1, 2, [1]);
+  const touching = grid.state([locomotive, grid.onTrack('west', 1, 1, [2])]);
+  const moves = [...grid.moves(touching, locomotive)];
+  assert(moves.every(move => !move.walk.some(c => branch.includes(Math.abs(c)))));
+  const contact = moves.find(move => move.moved.cells[0] === main[0]);
+  assert(contact);
+  const couple = [...grid.couplings(contact.state)].find(turn => turn.type === 'couple');
+  assert(couple);
+  assert.equal(couple.state.groups.length, 1);
+  assert([...grid.couplings(couple.state)].some(turn => turn.state.key === contact.state.key));
+  const clear = grid.state([locomotive, grid.onTrack('west', 1, 0, [2])]);
+  assert([...grid.moves(clear, locomotive)].some(move => move.walk.some(c => branch.includes(Math.abs(c)))));
+});
+
+test('Le convoi arrêté à cheval empêche aussi une extrémité de prendre la troisième branche au nœud', () => {
+  const grid = turnoutFixture();
+  const { main, west, branch } = grid.lines;
+  const wagon = grid.group([2], [west.at(-1), main[0]]);
+  const locomotive = grid.onTrack('branch', 1, 2, [1]);
+  const current = grid.state([wagon, locomotive]);
+  const moves = [...grid.moves(current)];
+  assert(moves.some(turn => turn.moved.cells[0] === branch[1]));
+  assert(moves.every(turn => turn.moved.cells[0] !== branch[0]));
+  const blocked = grid.state([wagon, grid.onTrack('branch', 1, 0, [1])]);
+  const { logical, placement } = projectGrid(grid, blocked);
+  assert.throws(() => grid.fromPlacement(logical, placement), /Aiguillage occupé par une extrémité/);
 });

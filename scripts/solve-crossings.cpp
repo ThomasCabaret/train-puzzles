@@ -25,6 +25,7 @@ struct Problem {
     std::array<std::array<int, 2>, Max> prev{};
     std::array<int, N> length{};
     bool atSwitch(int tail, int head) const { return (tail == west - 1 || tail == countCells - 1) && head == west; }
+    bool endOnSwitch(int tail, int head) const { return tail == west || head == west - 1 || head == countCells - 1; }
     Problem(int n, int w, int e, int a, int garage, int wagonLength) : west(w), east(e), approach(a), branch(a + garage), wagons(n),
      size(wagonLength*n+1), count(2*(n+1)), countCells(w+e+branch) {
         next.fill(-1);
@@ -57,31 +58,36 @@ struct Problem {
         Key key;
         int tail[N], head[N], at[Max];
         Mask footprint[N], all = 0;
-        unsigned locks = 0;
+        unsigned locks = 0, crossings = 0, endpoints = 0;
         Layout(const Problem &problem, Key code) : p(problem), key(code) {
             std::fill_n(at, p.countCells, -1);
             for (int i = 0; i < p.count; ++i) {
                 tail[i] = int((key >> (6*i)) & 63);
                 head[i] = p.length[i] == 1 ? tail[i] : p.next[tail[i]];
                 footprint[i] = (Mask(1) << tail[i]) | (Mask(1) << head[i]);
-                if ((footprint[i] & p.reserve) || p.atSwitch(tail[i], head[i])) locks |= 1U << i;
+                if (footprint[i] & p.reserve) locks |= 1U << i;
+                if (p.atSwitch(tail[i], head[i])) crossings |= 1U << i;
+                if (p.endOnSwitch(tail[i], head[i])) endpoints |= 1U << i;
                 all |= footprint[i];
                 at[tail[i]] = at[head[i]] = i;
             }
         }
 
         template<class Offer>
-        void drive(const int *members, const int *path, int amount, int units, bool locked,
+        void drive(const int *members, const int *path, int amount, int units,
+                   bool reserved, bool crossed, bool endOccupied,
                    Mask occupied, Key fixed, int direction, Offer &offer) const {
             int last = direction > 0 ? path[units-1] : path[0];
             std::array<int, 2> next = direction > 0 ? std::array<int, 2>{p.next[last], -1} : p.prev[last];
             for (const int cell : next) {
                 if (cell < 0 || (occupied & (Mask(1) << cell))) continue;
-                if (locked && ((p.reserve & (Mask(1) << cell)) ||
-                    (direction > 0 ? p.atSwitch(last, cell) : p.atSwitch(cell, last)))) continue;
+                if ((reserved || crossed) && (p.reserve & (Mask(1) << cell))) continue;
+                if ((reserved || crossed || endOccupied) &&
+                    (direction > 0 ? p.atSwitch(last, cell) : p.atSwitch(cell, last))) continue;
                 int shifted[2*N];
                 if (direction > 0) { std::copy_n(path+1, units-1, shifted); shifted[units-1] = cell; }
                 else { shifted[0] = cell; std::copy_n(path, units-1, shifted+1); }
+                if (crossed && p.endOnSwitch(shifted[0], shifted[units-1])) continue;
                 Key target = fixed;
                 for (int i = 0, offset = 0; i < amount; ++i) {
                     int member = members[i];
@@ -89,7 +95,7 @@ struct Problem {
                     offset += p.length[member];
                 }
                 offer(target);
-                drive(members, shifted, amount, units, locked, occupied, fixed, direction, offer);
+                drive(members, shifted, amount, units, reserved, crossed, endOccupied, occupied, fixed, direction, offer);
             }
         }
 
@@ -100,7 +106,8 @@ struct Problem {
             int members[N], path[2*N], amount = 0, units = 0;
             Mask occupied = all;
             Key fixed = key;
-            bool locked = locks & ~included, spans = false;
+            const bool reserved = locks & ~included, crossed = crossings & ~included, endOccupied = endpoints & ~included;
+            bool spans = crossings & included, reserves = locks & included;
             for (int i = lowest; ; i = at[p.next[head[i]]]) {
                 if (units && p.atSwitch(path[units-1], tail[i])) spans = true;
                 members[amount++] = i; path[units++] = tail[i];
@@ -109,9 +116,11 @@ struct Problem {
                 fixed &= ~(Key(63) << (6*i));
                 if (i == highest) break;
             }
-            if (!locked || !spans) {
-                drive(members, path, amount, units, locked, occupied, fixed, 1, offer);
-                drive(members, path, amount, units, locked, occupied, fixed, -1, offer);
+            if (!((reserved || crossed || endOccupied) && spans) &&
+                !((reserved || crossed) && reserves) &&
+                !(crossed && p.endOnSwitch(path[0], path[units-1]))) {
+                drive(members, path, amount, units, reserved, crossed, endOccupied, occupied, fixed, 1, offer);
+                drive(members, path, amount, units, reserved, crossed, endOccupied, occupied, fixed, -1, offer);
             }
             for (const int prev : p.prev[tail[lowest]]) if (prev >= 0 && at[prev] >= 0 && head[at[prev]] == prev)
                 poweredBlock(at[prev], highest, included | (1U << at[prev]), visited, offer);
@@ -166,7 +175,12 @@ int solveWithColors(const Problem &puzzle, Key start, const Side &end) {
         Key known = colors(goal, puzzle.wagons);
         if (distance.emplace(known, 0).second) layer.push_back(known);
     }
-    for (int depth = 1; !layer.empty(); ++depth) {
+    const Key startPattern = colors(start, puzzle.wagons);
+    int depth = 0;
+    // Unknown patterns have distance greater than the last completed layer.
+    // Bounding the table keeps the heuristic usable on wider layouts.
+    while (!layer.empty() && !distance.contains(startPattern) && distance.size() < 8000000) {
+        ++depth;
         std::vector<Key> next;
         for (Key key : layer) Problem::Layout(puzzle, key).neighbors([&](Key candidate) {
             Key pattern = colors(candidate, puzzle.wagons);
@@ -175,9 +189,10 @@ int solveWithColors(const Problem &puzzle, Key start, const Side &end) {
         std::cerr << "Color depth " << depth << ": " << distance.size() << "\n";
         layer.swap(next);
     }
+    if (layer.empty() && !distance.contains(startPattern)) { std::cout << "exhausted\n"; return 0; }
     const auto estimate = [&](Key key) {
         auto entry = distance.find(colors(key, puzzle.wagons));
-        return entry == distance.end() ? -1 : int(entry->second);
+        return entry == distance.end() ? depth + 1 : int(entry->second);
     };
     struct Prefix { Key parent; int cost; };
     struct Candidate {
@@ -186,7 +201,6 @@ int solveWithColors(const Problem &puzzle, Key start, const Side &end) {
         bool operator<(const Candidate &other) const { return f == other.f ? g < other.g : f > other.f; }
     };
     const int first = estimate(start);
-    if (first < 0) { std::cout << "exhausted\n"; return 0; }
     std::unordered_map<Key, Prefix> parents{{start, {start, 0}}};
     std::priority_queue<Candidate> queue;
     queue.push({start, first, 0});
@@ -210,7 +224,6 @@ int solveWithColors(const Problem &puzzle, Key start, const Side &end) {
             auto seen = parents.find(candidate);
             if (seen != parents.end() && seen->second.cost <= g+1) return;
             const int h = estimate(candidate);
-            if (h < 0) return;
             parents[candidate] = {key, g+1};
             queue.push({candidate, g+1+h, g+1});
         });

@@ -27,7 +27,7 @@ export function graduationGrid(model) {
   }
   const routes = new Map(), exits = new Map(), stride = cells.length * 2;
   const routeKey = (a, b) => (a + cells.length) * stride + b + cells.length;
-  const enter = [];
+  const enter = [], turnoutAt = new Map();
   for (const s of model.definition.segments) {
     const ids = lines[s.id];
     enter.push([ids[0], s.from], [-ids.at(-1), s.to]);
@@ -40,6 +40,9 @@ export function graduationGrid(model) {
         for (const option of options) routes.set(routeKey(from, option.cell), option.reservation);
       }
     }
+  }
+  for (const [incoming, port] of enter) {
+    if (model.junctionById[port.junction].kind === 'turnout') turnoutAt.set(incoming, bit[port.junction]);
   }
   for (const [incoming, port] of enter) for (const [outgoing, other] of enter) {
     if (!matchingRoutes(model, port, other).length) continue;
@@ -75,7 +78,9 @@ export function graduationGrid(model) {
       }
     }
     if (offset !== units.length) return null;
-    const result = { members, cells: units, rank, key, powered, reservations: crossings | reservations };
+    const endpoints = (turnoutAt.get(units[0]) || 0) | (turnoutAt.get(-units.at(-1)) || 0);
+    if (endpoints & crossings) return null;
+    const result = { members, cells: units, rank, key, powered, crossings, endpoints, reservations: crossings | reservations };
     if (members.length === 1) singletonCache.set(key, result);
     return result;
   }
@@ -84,6 +89,10 @@ export function graduationGrid(model) {
     const ordered = groups.toSorted((a, b) => a.rank - b.rank);
     return { groups: ordered, key: ordered.map(g => g.key).join('') };
   };
+  // Two free ends on a turnout may meet. Only a through route conflicts
+  // with an end resting on the third branch.
+  const conflict = (a, b) => (a.reservations & b.reservations) ||
+    (a.crossings & b.endpoints) || (a.endpoints & b.crossings);
   function onTrack(segment, direction, start, members) {
     const ids = lines[segment], length = members.reduce((n, id) => n + stock[absolute(id)].length, 0);
     return group(members, (direction === 1 ? ids : reverse(ids)).slice(start, start + length));
@@ -95,15 +104,16 @@ export function graduationGrid(model) {
       const stationary = current.groups.filter(g => g !== actor);
       const occupied = new Set(stationary.flatMap(g => g.cells.map(absolute)));
       const reserved = stationary.reduce((mask, g) => mask | g.reservations, 0);
+      const endpoints = stationary.reduce((mask, g) => mask | g.endpoints, 0);
       for (const direction of [1, -1]) {
         const { members, cells: start } = orientation(actor, direction);
         const pending = [{ units: start, extra: [] }], visited = new Set([actor.key]);
         for (let i = 0; i < pending.length; i++) {
           const { units, extra } = pending[i];
           for (const next of exits.get(units.at(-1))) {
-            if (reserved & next.reservation || occupied.has(absolute(next.cell))) continue;
+            if ((reserved | endpoints) & next.reservation || occupied.has(absolute(next.cell))) continue;
             const target = [...units.slice(1), next.cell], moved = group(members, target);
-            if (!moved || reserved & moved.reservations || visited.has(moved.key)) continue;
+            if (!moved || stationary.some(g => conflict(g, moved)) || visited.has(moved.key)) continue;
             visited.add(moved.key);
             const prefix = [...extra, next.cell];
             pending.push({ units: target, extra: prefix });
@@ -122,8 +132,9 @@ export function graduationGrid(model) {
       for (let at = 1, offset = stock[absolute(actor.members[0])].length; at < actor.members.length; offset += stock[absolute(actor.members[at++])].length) {
         const a = group(actor.members.slice(0, at), actor.cells.slice(0, offset));
         const b = group(actor.members.slice(at), actor.cells.slice(offset));
-        if (a.reservations & b.reservations) continue;
-        yield { state: state([...current.groups.filter(g => g !== actor), a, b]), type: 'split', actor, at };
+        const stationary = current.groups.filter(g => g !== actor);
+        if (conflict(a, b) || stationary.some(g => conflict(g, a) || conflict(g, b))) continue;
+        yield { state: state([...stationary, a, b]), type: 'split', actor, at };
       }
     }
     for (let i = 0; i < current.groups.length; i++) for (let j = i + 1; j < current.groups.length; j++) {
@@ -136,19 +147,23 @@ export function graduationGrid(model) {
             !stock[absolute(right)][right > 0 ? 'rear' : 'front'].coupler) continue;
         const merged = group([...a.members, ...b.members], [...a.cells, ...b.cells]);
         const stationary = current.groups.filter(g => g !== x && g !== y);
-        if (!merged || stationary.some(g => g.reservations & merged.reservations)) continue;
+        if (!merged || stationary.some(g => conflict(g, merged))) continue;
         yield { state: state([...stationary, merged]), type: 'couple', x, y, d, e };
       }
     }
   }
 
   function fromPlacement(logical, placement) {
-    return state([...logical.groups.values()].map(g => {
+    const groups = [...logical.groups.values()].map(g => {
       const distance = placement[g.id];
       if (!Number.isSafeInteger(distance)) throw Error('Position entre deux graduations.');
       const units = g.path.flatMap(s => s.direction === 1 ? lines[s.segment] : reverse(lines[s.segment]));
       return group(g.members.map(m => (m.forward ? 1 : -1) * stockIndex[m.vehicle]), units.slice(distance, distance + g.total));
-    }));
+    });
+    if (groups.some((a, i) => !a || groups.slice(0, i).some(b => conflict(a, b)))) {
+      throw Error('Aiguillage occupé par une extrémité.');
+    }
+    return state(groups);
   }
 
   function singles(g) {
@@ -172,13 +187,14 @@ export function graduationGrid(model) {
     for (let i = 0; i < pending.length; i++) {
       const actor = pending[i], ids = new Set(actor.members.map(absolute));
       const stationary = current.groups.filter(g => !ids.has(g.rank));
-      if (stationary.some(g => g.reservations & actor.reservations)) continue;
-      const prepared = state([...stationary, actor]);
-      for (const turn of moves(prepared, actor)) {
-        const layout = state([...stationary, ...singles(turn.moved)]);
-        if (options.has(layout.key)) continue;
-        options.add(layout.key);
-        yield { ...turn, layout };
+      if (!stationary.some(g => conflict(g, actor))) {
+        const prepared = state([...stationary, actor]);
+        for (const turn of moves(prepared, actor)) {
+          const layout = state([...stationary, ...singles(turn.moved)]);
+          if (options.has(layout.key)) continue;
+          options.add(layout.key);
+          yield { ...turn, layout };
+        }
       }
       for (const direction of [1, -1]) {
         const a = orientation(actor, direction), left = a.members.at(-1);

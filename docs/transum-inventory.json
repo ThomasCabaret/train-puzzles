@@ -46,7 +46,7 @@
       ],
       "goal": "Échanger les deux wagons et ramener la locomotive à son départ.",
       "unknowns": ["Rapport exact entre les longueurs locomotive/wagon", "Capacités des bras du triangle et des voies latérales", "Bornes et positions finales exactes"],
-      "implementation": "Prototype triangle, exclu du catalogue : second schéma, locomotive de 8 cellules, wagons de 4, tiroir gauche de 4, tiroir droit de 12, garage supérieur de 16. Les capacités et les cibles exactes restent à valider ensemble. Premier schéma également conservé au relevé."
+      "implementation": "Deux versions jouables sur school.html et school-triangle.html : recherche logique et rejeu par les destinations à la souris. Garage court 1 / tiroirs 6 pour le premier ; tiroir gauche 1 / droit 3 / garage 4 pour le second ; locomotive 2 et wagons 1. Cotes choisies, contraintes non cumulées ; voir docs/Y_PUZZLES.md."
     },
     {
       "id": "inglenook", "title": "Inglenook Sidings", "image": "Shunting4.png",

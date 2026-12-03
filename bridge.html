@@ -11,7 +11,7 @@
 <body class="crossing-app" data-puzzle="bridge">
   <header class="topbar">
     <a class="brand" href="./index.html"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="M8 28V4m7 24V4m2 13c6-1 7-6 7-13M17 24C28 22 30 13 30 4"/><path class="sleepers" d="M5 8h13M5 15h13M5 22h13"/></svg></span><span>LES AIGUILLEURS<span class="brand-sub">L’art de trouver le passage.</span></span></a>
-    <nav class="puzzle-nav" aria-label="Choix du puzzle"><a href="./index.html">Le croisement</a><a href="./bridge.html" aria-current="page">Le pont bas</a></nav>
+    <nav class="puzzle-nav" aria-label="Choix du puzzle"><a href="./index.html">Le croisement</a><a href="./bridge.html" aria-current="page">Le pont bas</a><a href="./school.html">Le Y</a></nav>
     <div class="top-links"><button class="text-button" id="rules-button">Règles et sources</button><button class="text-button" id="help-button">Comment jouer <span class="help-circle">?</span></button></div>
   </header>
     <main id="main">
@@ -25,7 +25,7 @@
       <section class="selection-panel" aria-label="Sélection et destinations">
         <div class="selection-heading"><h2 id="selection-title">Choisissez votre convoi.</h2></div>
         <div id="selected-stock" class="selected-stock"></div><p id="selection-help">Un clic sélectionne toute la composante attelée. Chaque véhicule reste identifiable.</p>
-        <div id="destinations" class="destinations"></div>
+        <div id="destinations" class="destinations"></div><details id="intermediate-menu" class="intermediate-menu" hidden><summary>Positions intermédiaires aux aiguillages</summary><div id="partial-destinations" class="destinations"></div></details>
       </section>
       <section class="objectives" aria-label="Objectifs"><div class="objective-heading"><h2>Votre objectif</h2></div><p>Échangez les wagons bleu et rouge entre les deux arcs de la boucle, puis ramenez la locomotive sur la voie principale. Les wagons ne passent jamais sous le pont.</p><div id="goals"></div></section>
       <details class="solution-menu" id="solution-menu">

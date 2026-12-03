@@ -8,6 +8,8 @@ import { refine } from './refinement.js';
 
 export const crossing = examples.find(e => e.id === 'passing-trains');
 export const bridge = examples.find(e => e.id === 'low-bridge');
+export const schoolY = examples.find(e => e.id === 'school-y');
+export const schoolTriangle = examples.find(e => e.id === 'school-triangle');
 
 /** Logical state and actual presentation pose have separate lifetimes. */
 export class RailwaySession {
@@ -31,7 +33,7 @@ export class RailwaySession {
   }
   serialize() { return { version: 2, signature: this.model.signature, current: this.snapshot(), history: this.history.slice(-100) }; }
   groupOf(vehicle) { return this.logical.vehicles.get(vehicle)?.group; }
-  plan(vehicle) { return destinations(this.logical, this.placement, this.groupOf(vehicle), { stops: this.stops }); }
+  plan(vehicle) { return destinations(this.logical, this.placement, this.groupOf(vehicle), { ...this.planOptions, stops: this.stops }); }
   get couplings() { return [...couplingTransitions(condition(this.logical, this.placement))]; }
   get solved() { return evaluateGoal(this.logical, this.puzzle.goal); }
   get refined() { return refine(this.logical, this.placement, this.stops); }
@@ -73,4 +75,33 @@ export const bridgeStops = {
 };
 export class BridgeSession extends RailwaySession {
   constructor(saved) { super(bridge, { locomotive: 3, blue: 2, red: 2 }, bridgeStops, saved); }
+}
+
+export const schoolStops = {
+  west: [{ id: 'far', anchor: 'start', label: 'au fond du tiroir gauche' }, { id: 'points', anchor: 'end', label: 'près de l’aiguillage gauche' }],
+  east: [{ id: 'points', anchor: 'start', label: 'près de l’aiguillage droit' }, { id: 'far', anchor: 'end', label: 'au fond du tiroir droit' }],
+  base: [{ id: 'left', anchor: 'start', label: 'près de l’aiguillage gauche' }, { id: 'start', anchor: 'center', label: 'au repère de départ' }, { id: 'right', anchor: 'end', label: 'près de l’aiguillage droit' }],
+  left: [{ id: 'bottom', anchor: 'start', label: 'près de la base' }, { id: 'middle', anchor: 'center', label: 'au milieu du bras' }, { id: 'top', anchor: 'end', label: 'près du sommet' }],
+  right: [{ id: 'top', anchor: 'start', label: 'près du sommet' }, { id: 'middle', anchor: 'center', label: 'au milieu du bras' }, { id: 'bottom', anchor: 'end', label: 'près de la base' }],
+  north: [{ id: 'near', anchor: 'start', label: 'près du sommet' }, { id: 'far', anchor: 'end', label: 'au fond du garage' }]
+};
+class SchoolSession extends RailwaySession {
+  constructor(puzzle, saved) {
+    super(puzzle, { locomotive: 2, green: 1, magenta: 1 }, schoolStops, saved);
+    this.planOptions = { partialStops: true };
+  }
+  get solved() {
+    if (!super.solved) return false;
+    return this.engineAtStart;
+  }
+  get engineAtStart() {
+    const g = this.logical.groups.get(this.groupOf('L'));
+    return g.members.length === 1 && g.path.length === 1 && g.path[0].segment === 'base' && Math.abs(this.placement[g.id] - 2) < 1e-7;
+  }
+}
+export class SchoolYSession extends SchoolSession {
+  constructor(saved) { super(schoolY, saved); }
+}
+export class SchoolTriangleSession extends SchoolSession {
+  constructor(saved) { super(schoolTriangle, saved); }
 }

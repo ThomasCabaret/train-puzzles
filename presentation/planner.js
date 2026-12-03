@@ -22,7 +22,8 @@ export function destinations(logical, placement, id, options = {}) {
     const g = node.state.groups.get(id);
     const space = g.path.length === 1 ? node.state.model.segmentById[g.path[0].segment].length - g.total : undefined;
     const position = stop?.anchor === 'start' ? 0 : stop?.anchor === 'end' ? space : space / 2;
-    const preferred = space == null ? undefined : g.path[0].direction === -1 ? space - position : position;
+    const bounds = zone.bounds(id);
+    const preferred = stop?.fraction != null ? bounds.lower + stop.fraction * (bounds.upper - bounds.lower) : space == null ? undefined : g.path[0].direction === -1 ? space - position : position;
     const target = { ...placement, [id]: pickValue(zone.bounds(id), preferred) };
     if (!zone.accepts(target)) throw Error('Destination extérieure à la zone atteignable.');
     const steps = []; for (let n = node; n.parent; n = n.parent) steps.unshift(n.transition);
@@ -45,6 +46,10 @@ export function destinations(logical, placement, id, options = {}) {
     if (node.parent) {
       if (g.path.length === 1) for (const stop of options.stops?.[g.path[0].segment] || [undefined]) offer(node, node.state.zone, 'park', undefined, stop);
       if (g.cuts.some(c => c.kind === 'coupling')) offer(node, node.state.zone, 'junction');
+      if (options.partialStops && g.path.length > 1 && g.cuts.every(c => c.kind === 'body')) {
+        const fractions = g.members.length > 1 ? [.25, .5, .75] : [.5];
+        fractions.forEach((fraction, i) => offer(node, node.state.zone, 'partial', undefined, { id: `partial-${i}`, label: `position intermédiaire ${i + 1}`, fraction }));
+      }
       for (const coupled of couplingTransitions(node.state)) {
         if (![coupled.action.a.group, coupled.action.b.group].includes(id)) continue;
         const zone = solveZone(node.state.zone.variables, [...node.state.zone.constraints(), ...coupled.relation.contact]);

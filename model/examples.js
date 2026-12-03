@@ -40,7 +40,7 @@ const bridge = {
 
 const triangle = {
   id: 'school-triangle', source, title: 'Primary School Puzzle · deuxième dessin',
-  assumptions: ['Locomotive de longueur 2, wagons de longueur 1.', 'Tiroirs gauche/droit et garage du haut de longueurs 1, 3 et 4 ; base 6 et bras 3 : cotes choisies.', 'La restriction du tiroir gauche vient du second dessin ; les autres nombres ne sont pas fournis par Transum.', 'Ces cotes sont résolues par le moteur logique et la solution est rejouée en test.'],
+  assumptions: ['Locomotive de longueur 2, wagons de longueur 1.', 'Tiroirs gauche/droit et garage du haut de longueurs 1, 3 et 4 ; base 6 et bras 3 : cotes choisies.', 'La restriction du tiroir gauche vient du second dessin ; les autres nombres ne sont pas fournis par Transum.', 'Ces cotes sont résolues par le moteur logique et la solution est rejouée en test.', 'Attelages aux deux bouts, poussée et traction attelées ; dans la version jouable, la locomotive revient seule au repère de départ.'],
   definition: {
     version: 1, id: 'school-triangle', unit: 'longueur d’un wagon',
     junctions: [buffer('W'), buffer('E'), buffer('N'), turnout('A', 'west', ['base', 'left']), turnout('B', 'east', ['base', 'right']), turnout('C', 'north', ['left', 'right'])],
@@ -64,4 +64,12 @@ const inglenook = {
   goal: { type: 'chain', engine: 'L', order: ['L', 'C', 'R', 'M', 'Y', 'G'] }
 };
 
-export const examples = [crossing, bridge, triangle, inglenook];
+const schoolY = structuredClone(triangle);
+schoolY.id = schoolY.definition.id = schoolY.initial.puzzle = 'school-y';
+schoolY.title = 'Primary School Puzzle · premier dessin';
+schoolY.assumptions = ['Premier dessin de Transum : garage supérieur limité à un wagon.', 'Locomotive 2, wagons 1 ; garage 1, tiroirs latéraux 6, base 6 et bras 3 : cotes choisies, non mesurées sur le dessin.', 'Les voies latérales du premier dessin ne sont pas bornées par la source ; une capacité de six unités est suffisante pour notre adaptation.', 'Attelages aux deux bouts, poussée et traction attelées ; les deux wagons échangent leurs bras et la locomotive revient à sa position de départ sur la base.'];
+for (const segment of schoolY.definition.segments) {
+  if (segment.id === 'north') segment.length = 1;
+  if (['west', 'east'].includes(segment.id)) segment.length = 6;
+}
+export const examples = [crossing, bridge, triangle, inglenook, schoolY];

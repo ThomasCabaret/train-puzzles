@@ -56,4 +56,4 @@ Les contrôles navigateur portent sur la sélection, les points d’attelage, un
 
 ## Limite volontaire de cette étape
 
-Le planificateur ne va pas chercher une locomotive tout seul pour prendre en charge un wagon détaché. Le joueur approche la locomotive par ses destinations puis clique sur le point d’attelage. Aucun dételage, rattelage ou déplacement d’un autre convoi n’est effectué implicitement. La poussée sans attelage et l’adaptation des autres topologies restent séparées de ce premier cas stabilisé.
+Le planificateur ne va pas chercher une locomotive tout seul pour prendre en charge un wagon détaché. Le joueur approche la locomotive par ses destinations puis clique sur le point d’attelage. Aucun dételage, rattelage ou déplacement d’un autre convoi n’est effectué implicitement. La poussée sans attelage reste séparée de ce premier cas. Le pont et les deux variantes du Y utilisent maintenant le même contrôleur, avec leurs catalogues de positions propres ; voir [Y_PUZZLES.md](Y_PUZZLES.md).

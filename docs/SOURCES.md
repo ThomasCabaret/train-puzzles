@@ -50,3 +50,5 @@ Dans le croisement logique, la jonction est de longueur nulle et le garage offre
 Avant de transcrire les autres familles, valider leur métrique et l’instance exacte, puis ajouter une solution légale rejouée automatiquement. Ne pas annoncer une instance comme jouable sur la seule foi de la ressemblance du dessin.
 
 Le [raffinement du pont et du croisement](PRESENTATION_REFINEMENT.md) précise la jonction corrigée, les sources consultées, les conventions métriques et la provenance calculée de la solution du pont.
+
+Les [deux versions de Primary School Puzzle](Y_PUZZLES.md) sont maintenant jouables séparément. Les capacités retenues, les cotes choisies et les solutions calculées sont documentées sans cumuler les contraintes des deux dessins.

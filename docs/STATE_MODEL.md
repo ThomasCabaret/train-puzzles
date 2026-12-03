@@ -208,9 +208,10 @@ Les quatre exemples de [`model/examples.js`](../model/examples.js) sont indépen
 | Passing Trains | 4 segments, 1 aiguillage | 2 locomotives, 4 wagons | État initial, capacité du garage, formations opposées et sens des locomotives |
 | Low Bridge | 4 segments formant une boucle et une branche | 1 locomotive, 2 wagons | État initial, restriction sous le pont, objectifs par arcs et orientation |
 | Primary School Puzzle, dessin droit | 6 segments, 3 aiguillages | Locomotive longue et 2 wagons | État initial, tiroir trop court et engagement partiel verrouillant une jonction |
+| Primary School Puzzle, premier dessin | 6 segments, 3 aiguillages | Locomotive longue et 2 wagons | Garage supérieur d’un wagon, deux tiroirs longs, recherche et rejeu à la souris |
 | Inglenook | 5 segments, 2 aiguillages | 1 locomotive, 8 wagons | Garages 5–3–3, rames pleines, cible formée à travers une jonction |
 
-Les cotes absentes de Transum et les conventions choisies sont indiquées dans chaque exemple. **Le pont bas et le triangle ont maintenant des solutions trouvées et rejouées sur ce moteur logique.** Les quatre états initiaux restent validés séparément. Les anciennes solutions du jeu restent testées sur l’ancien moteur et ne servent pas de solutions au nouveau.
+Les cotes absentes de Transum et les conventions choisies sont indiquées dans chaque exemple. **Le pont bas et le triangle ont maintenant des solutions trouvées et rejouées sur ce moteur logique.** Les cinq états initiaux restent validés séparément. Les anciennes solutions du jeu restent testées sur l’ancien moteur et ne servent pas de solutions au nouveau.
 
 Les tests ajoutent le cas de la file à deux wagons, l’absence d’attelage à l’avant d’une locomotive, les attelages avant–avant, les détachés au contact, les passages à cheval sur un attelage, les descriptions inverses, les marges corrélées, les contacts à travers une jonction et les ressources d’un croisement.
 
@@ -226,7 +227,7 @@ npm run logic:solve -- low-bridge
 npm run logic:solve -- school-triangle
 ```
 
-`model:check` écrit `artifacts/state-model-report.json` pour les quatre états initiaux. `logic:solve` cherche une solution, la rejoue et écrit les actions dans `artifacts/logical-solutions/`. Les tests recherchent également des solutions fraîches et rejouent les scénarios de régression.
+`model:check` écrit `artifacts/state-model-report.json` pour les cinq états initiaux. `logic:solve` cherche une solution, la rejoue et écrit les actions dans `artifacts/logical-solutions/`. Les tests recherchent également des solutions fraîches et rejouent les scénarios de régression.
 
 ```js
 import { compileNetwork } from './model/network.js';
@@ -244,3 +245,5 @@ console.log(state.witness());            // diagnostic seulement, hors clé
 Le prototype borne les longueurs d’entrée, le nombre de convois et la taille des parcours pour conserver des calculs numériques sûrs. Les longueurs fixes sont rationnelles à unité commune, les marges sont continues, les jonctions sont idéalisées et les convois sont des chaînes ouvertes. Pas de physique de roulement, de courbure minimale, de câbles, de gravité ni de plaque tournante dans cette version.
 
 Le moteur semi-graphique relie maintenant le croisement et le pont à la souris. Voir les [positions d’intérêt et réservations de dégagement](PRESENTATION_REFINEMENT.md).
+
+Les deux variantes du Y sont reliées à la souris avec un catalogue de positions partielles, et résolues sur le noyau logique : voir [Y_PUZZLES.md](Y_PUZZLES.md).

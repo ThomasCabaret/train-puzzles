@@ -20,6 +20,25 @@ export const bridgeDrawing = {
     right: [{ x: 475, y: 100 }, { x: 560, y: 120 }, { x: 620, y: 175 }, { x: 650, y: 245 }, { x: 620, y: 310 }, { x: 560, y: 345 }, { x: 550, y: 400 }]
   }
 };
+const schoolStyle = {
+  L: { label: 'Locomotive', mark: 'L', color: '#b7c7a6' },
+  X: { label: 'Wagon vert', mark: 'A', color: '#73bd78' },
+  Y: { label: 'Wagon violet', mark: 'B', color: '#c794cf' }
+};
+export const schoolTriangleDrawing = {
+  width: 1100, height: 480, stockStyle: schoolStyle,
+  tracks: {
+    west: [{ x: 250, y: 370 }, { x: 330, y: 370 }],
+    base: [{ x: 330, y: 370 }, { x: 770, y: 370 }],
+    east: [{ x: 770, y: 370 }, { x: 1010, y: 370 }],
+    left: [{ x: 330, y: 370 }, { x: 335, y: 325 }, { x: 405, y: 260 }, { x: 510, y: 210 }, { x: 550, y: 170 }],
+    right: [{ x: 550, y: 170 }, { x: 590, y: 210 }, { x: 695, y: 260 }, { x: 765, y: 325 }, { x: 770, y: 370 }],
+    north: [{ x: 550, y: 170 }, { x: 550, y: 20 }]
+  }
+};
+export const schoolYDrawing = structuredClone(schoolTriangleDrawing);
+schoolYDrawing.tracks.west[0].x = 50;
+schoolYDrawing.tracks.north[1].y = 85;
 export const stockStyle = {
   LA: { label: 'Locomotive A', mark: 'A', color: '#67b9ae' },
   A1: { label: 'Wagon A1', mark: 'A1', color: '#67b9ae' },
@@ -82,7 +101,7 @@ function stockOnPath(model, members, path, q, id, drawing) {
     for (const [end, from, to] of [[member.forward ? 'rear' : 'front', 0, stockDrawing.hookStemInset], [member.forward ? 'front' : 'rear', length - stockDrawing.hookStemInset, length]]) {
       if (v[end].coupler) hooks.push({ end, points: slicePolyline(full, from, to), tip: end === (member.forward ? 'front' : 'rear') ? front : rear });
     }
-    result.push({ id: member.vehicle, group: id, points, hooks, center, front: member.forward ? front : rear, rear: member.forward ? rear : front, engine: v.powered, color: stockStyle[member.vehicle]?.color || '#c5d3c5' });
+    result.push({ id: member.vehicle, group: id, points, hooks, center, front: member.forward ? front : rear, rear: member.forward ? rear : front, engine: v.powered, color: (drawing.stockStyle || stockStyle)[member.vehicle]?.color || '#c5d3c5' });
     prefix += v.length;
   }
   return result;

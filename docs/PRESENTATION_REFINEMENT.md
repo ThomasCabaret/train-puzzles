@@ -42,3 +42,7 @@ Cette modification change le réseau et invalide les anciennes sauvegardes du cr
 `presentation/safety.js` vérifie la continuité des ports et rejette un virage aigu parmi les routes autorisées. `bodyCollisions()` compare les enveloppes des corps SVG avec leurs extrémités arrondies ; les disques d’attelage peuvent se superposer volontairement. Les contours de sélection ne sont pas des corps physiques.
 
 Les deux solutions sont échantillonnées sur 81 poses par translation pour vérifier les collisions, les raccords d’animation et l’immobilité du matériel non sélectionné. Ce contrôle échantillonné n’est pas une preuve de tout mouvement continu possible. L’animateur vérifie aussi chaque image qu’il va effectivement afficher et annule une manœuvre en cas de collision visuelle. Ces vérifications doivent être appliquées aux prochains dessins, indépendamment de la validation des capacités logiques.
+
+## Extension aux variantes du Y
+
+Le même retour arrière est maintenant partagé dans `presentation/refined-solution.js`. Les [deux Y](Y_PUZZLES.md) ajoutent des destinations explicites à cheval sur un aiguillage, sans déplacer de voisin, et le retour de la locomotive à son repère exact. Les tests de leurs dessins utilisent 161 poses par translation.

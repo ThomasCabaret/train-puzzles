@@ -2,7 +2,7 @@
 
 Un atelier de casse-têtes ferroviaires jouable dans un navigateur. Application statique en français, sans compte, sans serveur applicatif, sans dépendance de production et sans ressource externe à charger.
 
-Le **croisement** utilise le moteur logique et une interface à la souris : attelages sur le plateau, destinations fantômes et manœuvres animées. Une partie complète est vérifiée via les mêmes opérations que l’interface. Le **pont bas** utilise désormais le même moteur et les mêmes contrôles à la souris sur `bridge.html`. Les autres énoncés sont inventoriés dans [docs/SOURCES.md](docs/SOURCES.md) et [docs/transum-inventory.json](docs/transum-inventory.json).
+Le **croisement** utilise le moteur logique et une interface à la souris : attelages sur le plateau, destinations fantômes et manœuvres animées. Une partie complète est vérifiée via les mêmes opérations que l’interface. Le **pont bas** utilise désormais le même moteur et les mêmes contrôles à la souris sur `bridge.html`. Les deux versions du **Y** sont jouables sur `school.html` et `school-triangle.html`, avec leurs restrictions distinctes et leurs solutions animées. Les autres énoncés sont inventoriés dans [docs/SOURCES.md](docs/SOURCES.md) et [docs/transum-inventory.json](docs/transum-inventory.json).
 
 Le croisement vient de [Passing Trains, Transum](https://www.transum.org/software/shunting/Puzzles.asp). La [précision de l’auteur](https://www.transum.org/Software/SW/Starter_of_the_day/starter_January9.ASP) exige de restituer les rames et de ne pas supposer que deux wagons tiennent dans le garage. Notre métrique choisie est donc locomotive 1, wagon 2, garage 3 ; les voies principales non cotées mesurent 12 et 16. Le modèle et le dessin restent indépendants.
 
@@ -43,7 +43,7 @@ Le premier moteur à cellules, conservé comme archive dans `classic.html`, est 
 Un **moteur logique exécutable, sans géométrie**, est implémenté dans `model/`. Il construit les états symboliques, génère les déplacements légaux, attelle et dételle, puis recherche et rejoue des solutions depuis les seuls états initiaux. Il conserve les orientations, les longueurs et les contraintes de position relative, sans cellules ni coordonnées graphiques. Voir le [modèle d’état](docs/STATE_MODEL.md), le [moteur et son API](docs/LOGICAL_ENGINE.md) et le [contrat de données](model/types.d.ts).
 
 ```sh
-npm run model:check                         # valider les quatre états initiaux
+npm run model:check                         # valider les cinq états initiaux
 npm run logic:solve -- low-bridge           # chercher puis rejouer une solution
 npm run logic:solve -- school-triangle
 npm run crossing:check                      # partie complète via les destinations de l’interface
@@ -72,3 +72,5 @@ Aucune clé de déploiement ni secret à configurer. Tous les chemins du site so
 Les énoncés sont attribués à Transum dans le jeu et dans le dossier documentaire. Les dessins SVG et l’interface sont créés pour ce projet. Les originaux téléchargés pour le relevé restent dans `docs/reference/`, ignorés par Git ; ils ne sont pas publiés avec le site.
 
 Les [états raffinés et dégagements](docs/PRESENTATION_REFINEMENT.md) expliquent les positions d’intérêt explicites, la correction de la jonction du pont et les vérifications de collision du dessin. `npm run bridge:check` recherche une solution fraîche et vérifie aussi le rejeu par les destinations du joueur.
+
+Les [deux variantes du Y](docs/Y_PUZZLES.md) sont recherchées avec `npm run school:check`, puis réalisées par retour arrière sur les destinations des joueurs. Leurs voies écartées et les collisions des corps sont vérifiées pendant le rejeu complet.

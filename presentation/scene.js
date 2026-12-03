@@ -2,21 +2,21 @@ import { reverseGroup } from '../model/transitions.js';
 
 import { atDistance, boardGeometry, cubic, fitLength, lengthsAlong, measureRail, railMark, point as p } from './rail-geometry.js';
 
-export const stockDrawing = { bodyWidth: 14, outlineWidth: 18, bodyInset: 24, hookRadius: 5, hookStemInset: 18 };
+export const stockDrawing = { bodyWidth: 11, outlineWidth: 15, bodyInset: 25, hookRadius: 5, hookStemInset: 19 };
 
 // Port tangent directions are encoded by the endpoint control handles.
 // Fitting the arc length leaves the endpoint directions intact.
-const crossingCurve = cubic(p(0, 0), p(-.09, 0), p(-.32, -.18), p(-.38, -.46));
+const crossingCurve = cubic(p(0, 0), p(-.18, 0), p(-.32, -.18), p(-.38, -.46));
 const crossingRemainder = 2 - lengthsAlong(crossingCurve).at(-1);
 const crossingLead = fitLength(crossingRemainder, height => cubic(p(-.38, -.46), p(-.48, -.9266666667), p(-.54, -.1 - height), p(-.54, -.46 - height)), .6, 2);
-const crossingWest = fitLength(12, reach => [
-  ...cubic(p(0, 0), p(-.11, 0), p(-.47, .32), p(-.85, .32)),
-  p(-reach, .32)
-], 10, 12).toReversed();
+const crossingWest = (length, offset = .41) => fitLength(length, reach => [
+  ...cubic(p(0, 0), p(-.46, 0), p(-.94, offset), p(-1.4, offset)),
+  p(-reach, offset)
+], length - .5, length).toReversed();
 const lead = [...crossingCurve, ...crossingLead.slice(1)];
 const clearance = lead.at(-1);
 export const crossingDrawing = boardGeometry({
-  west: crossingWest,
+  west: crossingWest(12, .32),
   east: [p(0, 0), p(16, 0)],
   lead,
   siding: [clearance, p(clearance.x, clearance.y - 3)]
@@ -26,23 +26,19 @@ export function drawCrossing(west, east, approach, garage) {
   const ramp = approach === 2 ? lead : fitLength(approach,
     h => cubic(p(0, 0), p(-.16, 0), p(-.48, -.19), p(-.48, -h)), .4, 1.5);
   const end = ramp.at(-1);
-  const westTrack = fitLength(west, reach => [
-    ...cubic(p(0, 0), p(-.07, 0), p(-.29, .41), p(-.82, .41)),
-    p(-reach, .41)
-  ], west - .5, west).toReversed();
   const corner = garage > 3 ? cubic(end, p(end.x, end.y - .77),
     p(end.x + .58, end.y - 1.48), p(end.x + 1.35, end.y - 1.48)) : null;
   const top = corner?.at(-1);
   const siding = corner ? [...corner, p(top.x + garage - lengthsAlong(corner).at(-1), top.y)] :
     [end, p(end.x, end.y - garage)];
   return boardGeometry({
-    west: westTrack, east: [p(0, 0), p(east, 0)],
+    west: crossingWest(west), east: [p(0, 0), p(east, 0)],
     lead: ramp, siding
   }, p(36 + west * 56, 315), [0, 5, 72 + (west + east) * 56, 384]);
 }
 
 const bridgeLeft = fitLength(5, handle => cubic(p(0, 0), p(-handle, 0), p(-handle, -2.5), p(0, -2.5)), .2, 5);
-const bridgeTurn = cubic(p(0, 0), p(.1, 0), p(.28, -.24), p(.29, -.52));
+const bridgeTurn = cubic(p(0, 0), p(.23, 0), p(.28, -.24), p(.29, -.52));
 const bridgeRight = fitLength(5, reach => {
   const outer = p(reach, -1.45);
   return [
@@ -52,7 +48,7 @@ const bridgeRight = fitLength(5, reach => {
   ];
 }, 1.2, 5);
 const bridgeMain = fitLength(10, reach => [
-  ...cubic(p(0, 0), p(.12, 0), p(.45, .34), p(.85, .34)),
+  ...cubic(p(0, 0), p(.28, 0), p(.54, .34), p(.9, .34)),
   p(reach, .34)
 ], 8, 10);
 export const bridgeDrawing = boardGeometry({
@@ -63,9 +59,9 @@ export const bridgeDrawing = boardGeometry({
 }, p(255, 290), [0, 58, 875, 303]);
 
 const shoulder = 2.42;
-const schoolArm = fitLength(3, height => cubic(p(-shoulder, 0), p(-shoulder + .18, 0), p(0, .18 - height), p(0, -height)), .5, 2.5);
+const schoolArm = fitLength(3, height => cubic(p(-shoulder, 0), p(-shoulder + .38, 0), p(0, .48 - height), p(0, -height)), .5, 2.5);
 const summit = schoolArm.at(-1);
-const baseHalf = fitLength(3, depth => cubic(p(-shoulder, 0), p(-shoulder + .19, 0), p(-.6, depth), p(0, depth)), .2, 3);
+const baseHalf = fitLength(3, depth => cubic(p(-shoulder, 0), p(-shoulder + .46, 0), p(-.6, depth), p(0, depth)), .2, 3);
 const reflect = ({ x, y }) => p(-x, y);
 const schoolTracks = {
   base: [...baseHalf, ...baseHalf.slice(0, -1).toReversed().map(reflect)],

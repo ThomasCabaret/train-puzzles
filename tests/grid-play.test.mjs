@@ -9,6 +9,7 @@ import { buffer, turnout, compileNetwork } from '../model/network.js';
 import { buildGridSolution } from '../presentation/grid-solution.js';
 import { gridSolutions } from '../model/grid-solutions.js';
 import { animationScene, scene, drawCrossing, stockDrawing, bridgeDrawing, schoolYDrawing, schoolTriangleDrawing } from '../presentation/scene.js';
+import { atDistance, railEdges } from '../presentation/rail-geometry.js';
 import { validateDrawing, bodyCollisions } from '../presentation/safety.js';
 
 const same = (a, b) => a.every(v => ['front', 'rear'].every(end => {
@@ -16,12 +17,36 @@ const same = (a, b) => a.every(v => ['front', 'rear'].every(end => {
   return Math.hypot(p.x - v[end].x, p.y - v[end].y) < 1e-6;
 }));
 
+function assertTurnoutRails(definition, drawing) {
+  for (const junction of definition.junctions.filter(j => j.kind === 'turnout')) {
+    const portRails = port => {
+      const segment = definition.segments.find(s => [s.from, s.to].some(e => e.junction === junction.id && e.port === port));
+      const rails = railEdges(drawing.tracks[segment.id]);
+      return segment.from.junction === junction.id ? rails : rails.toReversed().map(rail => rail.toReversed());
+    };
+    for (const mode of junction.modes) for (const route of mode.routes) {
+      const [incoming, outgoing] = route.ports.map(portRails);
+      incoming.forEach((rail, i) => {
+        const other = outgoing[1 - i], a = rail[0], b = other[0];
+        assert(Math.hypot(a.x - b.x, a.y - b.y) < .02, `${junction.id} · rails décalés`);
+        // Check a visible part of each rail. A tight bend can send the inner
+        // rail backwards even when the centreline tangent is correct.
+        const pa = atDistance(rail, 1), pb = atDistance(other, 1);
+        const dx = pa.x - a.x, dy = pa.y - a.y, ex = pb.x - b.x, ey = pb.y - b.y;
+        const alignment = (dx * ex + dy * ey) / (Math.hypot(dx, dy) * Math.hypot(ex, ey));
+        assert(alignment < Math.cos(173 * Math.PI / 180), `${junction.id} · rails non tangents`);
+      });
+    }
+  }
+}
+
 for (const [mode, puzzle] of Object.entries(gridCatalog)) {
   test(`${mode} · rejeu de la solution sur la grille et continuité du dessin`, () => {
     const s = new GridSession(puzzle);
     const drawing = puzzle.wagons ? drawCrossing(...['west', 'east', 'lead', 'siding'].map(id => s.model.segmentById[id].length)) :
       { bridge: bridgeDrawing, 'school-y': schoolYDrawing, 'school-triangle': schoolTriangleDrawing }[mode];
     assert(validateDrawing(s.model, drawing));
+    assertTurnoutRails(s.model.definition, drawing);
     const steps = buildGridSolution(mode);
     for (const [index, step] of steps.entries()) {
       if (step.parking) {

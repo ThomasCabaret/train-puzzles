@@ -43,10 +43,18 @@ export function railMark(points, distance) {
 }
 
 export function railEdges(points, halfGauge = 3.7) {
-  const { distances } = measureRail(points);
-  const normals = distances.map(distance => {
-    const angle = railMark(points, distance).angle * Math.PI / 180;
-    return point(-Math.sin(angle), Math.cos(angle));
+  const directions = points.slice(1).map((p, i) => {
+    const dx = p.x - points[i].x, dy = p.y - points[i].y;
+    const span = Math.hypot(dx, dy);
+    return point(dx / span, dy / span);
+  });
+  const normals = points.map((_, i) => {
+    // Bisect the two unit tangents. At a port use the end chord alone.
+    const incoming = directions[Math.max(0, i - 1)];
+    const outgoing = directions[Math.min(i, directions.length - 1)];
+    const x = incoming.x + outgoing.x, y = incoming.y + outgoing.y;
+    const length = Math.hypot(x, y);
+    return point(-y / length, x / length);
   });
   return [-halfGauge, halfGauge].map(offset => points.map((p, i) =>
     point(p.x + offset * normals[i].x, p.y + offset * normals[i].y)));

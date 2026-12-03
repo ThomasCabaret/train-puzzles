@@ -46,7 +46,7 @@ function buildBoard() {
   const offsets = isSchool
     ? { base: [0, -32], west: [0, 29], east: [0, 29], left: [-88, -8], right: [92, -8], north: [90, 0] }
     : isBridge
-      ? { main: [0, 34], left: [-66, 0], right: [85, -2], bridge: [0, -34] }
+      ? { main: [0, 34], left: [-78, 0], right: [78, 0], bridge: [0, -34] }
       : { west: [0, 38], east: [0, 38], lead: [-110, 0], siding: lengthOf('siding') > 3 ? [0, -23] : [128, -15] };
   const namesOnBoard = { ...names };
   if (isSchool) namesOnBoard.base = 'Voie de départ';
@@ -62,6 +62,7 @@ function buildBoard() {
       if (junction && markedJunctions.has(junction)) continue;
       if (junction) markedJunctions.add(junction);
       const mark = railMark(points, unit * drawing.unit);
+      if (junction && drawing.junctionAngles?.[junction] != null) mark.angle = drawing.junctionAngles[junction];
       const reach = junction && session.model.junctionById[junction].kind === 'buffer' ? 13 : 11;
       marks.push(`<path class="rail-tick${junction ? ' rail-tick-end' : ''}" d="M0 ${-reach}V${reach}" transform="${markTransform(mark)}"/>`);
     }

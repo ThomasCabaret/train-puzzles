@@ -83,6 +83,17 @@ for (const [mode, puzzle] of Object.entries(gridCatalog)) {
   });
 }
 
+test('Pont · les trois tronçons de la boucle partagent le même cercle', () => {
+  const { left, bridge, right } = bridgeDrawing.tracks;
+  const bottom = left[0], top = atDistance(bridge, bridgeDrawing.unit / 2);
+  const radius = (bottom.y - top.y) / 2, centerY = top.y + radius;
+  assert(Math.abs(top.x - bottom.x) < 1e-6);
+  for (const point of [...left, ...bridge, ...right]) {
+    assert(Math.abs(Math.hypot(point.x - bottom.x, point.y - centerY) - radius) < 1e-6);
+  }
+  assert.equal(bridgeDrawing.junctionAngles.J, 0);
+});
+
 test('Croisement d’introduction · longueurs principales minimales et solution optimale', () => {
   for (const [west, east] of [[3, 3], [3, 4], [4, 3], [3, 5], [4, 4], [5, 3], [3, 6], [5, 4], [6, 3], [4, 5]]) {
     const s = new GridSession(crossingPuzzle(1, west, east)), targets = crossingFinish(s.grid, s.puzzle);

@@ -37,30 +37,28 @@ export function drawCrossing(west, east, approach, garage) {
   }, p(36 + west * 56, 315), [0, 5, 72 + (west + east) * 56, 384]);
 }
 
-const bridgeLeft = fitLength(5, radius => {
-  const turns = [0, .0001, ...Array.from({ length: 127 }, (_, i) => (i + 1) / 128), .9999, 1];
-  return turns.map(turn => p(-radius * Math.sin(Math.PI * turn), radius * (Math.cos(Math.PI * turn) - 1)));
-}, 1.5, 1.7);
-const bridgeTop = bridgeLeft.at(-1).y;
-const bridgeTurn = cubic(p(0, 0), p(.23, 0), p(.28, -.24), p(.29, -.52));
-const bridgeRight = fitLength(5, reach => {
-  const outer = p(reach, -1.7);
-  return [
-    ...bridgeTurn,
-    ...cubic(p(.29, -.52), p(.32, -1.36), p(reach, -1.16), outer).slice(1),
-    ...cubic(outer, p(reach, -2.4), p(reach * .6 + .4, bridgeTop), p(1, bridgeTop)).slice(1)
-  ];
-}, 1.2, 5);
+const bridgeLoopLength = 5 + 1 + 5;
+const bridgeSamplesPerUnit = 128;
+const bridgeAngleStep = 2 * Math.PI / (bridgeLoopLength * bridgeSamplesPerUnit);
+// The sampled chords add up to exactly one rail unit per graduation.
+const bridgeRadius = .5 / (bridgeSamplesPerUnit * Math.sin(bridgeAngleStep / 2));
+function bridgeArc(start, length) {
+  return Array.from({ length: length * bridgeSamplesPerUnit + 1 }, (_, i) => {
+    const sample = (start * bridgeSamplesPerUnit + i) % (bridgeLoopLength * bridgeSamplesPerUnit);
+    const angle = sample * bridgeAngleStep;
+    return p(-bridgeRadius * Math.sin(angle), bridgeRadius * (Math.cos(angle) - 1));
+  });
+}
 const bridgeMain = fitLength(10, reach => [
-  ...cubic(p(0, 0), p(.42, 0), p(1.02, .75), p(1.48, .75)),
-  p(reach, .75)
+  ...cubic(p(0, 0), p(.36, 0), p(.46, 1.05), p(1.2, 1.05)),
+  p(reach, 1.05)
 ], 8, 10);
 export const bridgeDrawing = boardGeometry({
   main: bridgeMain,
-  left: bridgeLeft,
-  bridge: [bridgeLeft.at(-1), p(1, bridgeTop)],
-  right: bridgeRight.toReversed()
-}, p(255, 290), [0, 58, 875, 326]);
+  left: bridgeArc(0, 5),
+  bridge: bridgeArc(5, 1),
+  right: bridgeArc(6, 5)
+}, p(240, 300), [0, 43, 865, 373], { junctionAngles: { J: 0 } });
 
 const shoulder = 2.42;
 const schoolArm = fitLength(3, height => cubic(p(-shoulder, 0), p(-shoulder + .38, 0), p(0, .48 - height), p(0, -height)), .5, 2.5);

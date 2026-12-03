@@ -16,6 +16,8 @@ Le croisement vient de [Passing Trains, Transum](https://www.transum.org/softwar
 
 Sur téléphone, le plateau défile horizontalement pour conserver des véhicules lisibles.
 
+Sous les objectifs, déplier **Un petit coup de pouce…**, puis cliquer sur **Voir la solution** pour regarder la résolution animée du croisement. La démonstration repart du début et joue aussi les attelages. **Revenir à ma partie** (ou Annuler) restaure la partie d’origine ; la démonstration ne l’écrase pas. Une lecture accélérée est disponible.
+
 ## Développer et vérifier
 
 Node.js 22 ou plus récent. Aucune installation de paquet n’est nécessaire.
@@ -45,7 +47,7 @@ npm run logic:solve -- school-triangle
 npm run crossing:check                      # partie complète via les destinations de l’interface
 ```
 
-Les tests recherchent réellement des solutions au pont bas et au triangle. Pour le croisement, ils jouent une stratégie complète avec les destinations locales et les points d’attelage, en vérifiant les débuts et fins des animations et l’immobilité des autres véhicules. Cette stratégie de régression ne sert pas au planificateur et n’est pas publiée avec le site. Le solveur global reste distinct du planificateur local. Voir [l’architecture de l’interface](docs/MOUSE_ENGINE.md).
+Les tests recherchent réellement des solutions au pont bas et au triangle. Pour le croisement, ils rejouent la stratégie de `presentation/solution.js`, également utilisée par la démonstration facultative, avec les destinations locales et les points d’attelage. Ils vérifient les débuts et fins des animations et l’immobilité des autres véhicules. Le solveur global reste distinct du planificateur local. Voir [l’architecture de l’interface](docs/MOUSE_ENGINE.md).
 
 ## GitHub Pages
 

@@ -38,6 +38,13 @@
         <div id="destinations" class="destinations"></div>
       </section>
       <section class="objectives" aria-label="Objectifs"><div class="objective-heading"><h2>À l’arrivée</h2><button class="text-button" id="rules-button">Règles et source</button></div><div id="goals"></div></section>
+      <details class="solution-menu" id="solution-menu">
+        <summary>Un petit coup de pouce…</summary>
+        <div class="solution-content"><p>Voir le croisement se résoudre depuis le départ, avec tous les déplacements et attelages. Votre partie est conservée.</p>
+          <div class="solution-controls"><button class="text-button" id="show-solution">Voir la solution</button><label><input type="checkbox" id="solution-fast"> Lecture accélérée</label><button class="text-button" id="solution-return" hidden>Revenir à ma partie</button></div>
+          <p id="solution-progress" hidden></p>
+        </div>
+      </details>
       <div class="victory" id="victory" hidden><div><span class="eyebrow">LA VOIE EST LIBRE</span><h2>Les trains se sont croisés !</h2><p>Les deux locomotives retrouvent leurs wagons, dans le bon ordre et dans le bon sens.</p></div><button class="drive-button primary" id="play-again">Rejouer</button></div>
       <footer class="main-footer"><span>Les aiguillages se règlent pendant la manœuvre.</span><span><kbd>Échap</kbd> Désélectionner <kbd>Ctrl Z</kbd> Annuler</span></footer>
     </main>

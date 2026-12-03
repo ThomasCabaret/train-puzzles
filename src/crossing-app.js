@@ -1,4 +1,5 @@
 import { CrossingSession, crossing } from '../presentation/session.js';
+import { buildCrossingSolution } from '../presentation/solution.js';
 import { scene, animationScene, crossingDrawing, stockStyle, onPolyline } from '../presentation/scene.js';
 import { evaluateGoal } from '../model/state.js';
 
@@ -7,11 +8,11 @@ const escape = text => String(text).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<
 const path = points => points.map((p, i) => `${i ? 'L' : 'M'}${p.x.toFixed(3)},${p.y.toFixed(3)}`).join(' ');
 const storageKey = 'les-aiguilleurs:crossing-mouse:v2';
 const names = { west: 'Voie de gauche', east: 'Voie de droite', siding: 'Petit garage' };
-let session, selected = null, choices = [], preview = null, busy = false, animationId = 0, coupledButtons = [], planningId = 0;
+let session, selected = null, choices = [], preview = null, busy = false, animationId = 0, coupledButtons = [], planningId = 0, demonstration = null;
 try { session = new CrossingSession(JSON.parse(localStorage.getItem(storageKey) || 'null')); } catch { session = new CrossingSession(); }
 
 function save() {
-  try { localStorage.setItem(storageKey, JSON.stringify(session.serialize())); $('save-status').textContent = 'Partie enregistrée'; }
+  try { localStorage.setItem(storageKey, JSON.stringify((demonstration?.originalSession || session).serialize())); $('save-status').textContent = demonstration ? 'Votre partie est conservée' : 'Partie enregistrée'; }
   catch { $('save-status').textContent = 'Sauvegarde indisponible'; }
 }
 function status(message, warning = false) { $('status').textContent = message; $('status-mark').textContent = warning ? '!' : 'i'; }
@@ -85,7 +86,14 @@ function render(vehicles) {
   $('stock-layer').innerHTML = vehicles.map(v => stockMarkup(v)).join('');
   $('coupler-layer').innerHTML = busy ? '' : couplingDots(vehicles);
   $('move-count').textContent = session.count;
-  $('undo').disabled = !busy && !session.history.length;
+  $('undo').disabled = !demonstration && !busy && !session.history.length;
+  $('reset').disabled = Boolean(demonstration);
+  $('play-again').disabled = Boolean(demonstration);
+  $('show-solution').disabled = Boolean(demonstration && !demonstration.done);
+  $('show-solution').textContent = demonstration?.done ? 'Revoir la solution' : 'Voir la solution';
+  $('solution-return').hidden = !demonstration;
+  $('solution-progress').hidden = !demonstration;
+  if (demonstration) $('solution-progress').textContent = demonstration.done ? 'Solution terminée. Vous pouvez revenir à votre partie.' : demonstration.total ? `Étape ${demonstration.index} / ${demonstration.total} · ${demonstration.label}` : 'Préparation de la solution…';
   $('victory').hidden = !session.solved || busy;
   $('goals').innerHTML = crossing.goal.goals.map((goal, i) => `<div class="goal ${evaluateGoal(session.logical, goal) ? 'done' : ''}"><span class="goal-icon" aria-hidden="true">✓</span><span>${evaluateGoal(session.logical, goal) ? 'Atteint : ' : ''}Train ${i ? 'B à gauche' : 'A à droite'}, locomotive en tête</span></div>`).join('');
   const group = selected && session.logical.groups.get(session.groupOf(selected));
@@ -93,12 +101,13 @@ function render(vehicles) {
   $('selection-title').textContent = group ? `${stockStyle[selected].label} · ${group.members.length > 1 ? `convoi de ${group.members.length} véhicules` : 'véhicule seul'}` : 'Choisissez votre convoi.';
   $('selected-stock').innerHTML = group ? group.members.map(m => `<button data-select="${m.vehicle}" style="--stock:${stockStyle[m.vehicle].color}" class="${m.vehicle === selected ? 'focused' : ''}" aria-pressed="${m.vehicle === selected}">${stockStyle[m.vehicle].label}</button>`).join('') : '';
   $('selection-help').textContent = busy ? 'Manœuvre en cours. Annuler permet de revenir au départ.' : !group ? 'Cliquez sur un véhicule. Le convoi attelé est sélectionné avec lui.' : !session.logical.poweredGroups.includes(group.id) ? 'Ce wagon n’a pas de moteur. Approchez une locomotive avec ses fantômes, puis cliquez sur le point de liaison pour l’atteler.' : 'Cliquez sur un fantôme ou une destination ci-dessous. Les points entre véhicules permettent d’atteler ou de dételer.';
+  if (demonstration) $('selection-help').textContent = demonstration.done ? 'Solution terminée. « Revenir à ma partie » restaure exactement votre jeu.' : 'Démonstration en cours. Les déplacements et les attelages sont joués automatiquement. Annuler permet de revenir à votre partie.';
   $('destinations').innerHTML = busy ? '' : choices.map((c, i) => `<button class="destination-button ${preview === i ? 'previewing' : ''}" data-destination="${i}">${i + 1}. ${escape(choiceLabel(c))}<small>${c.legs.length > 1 ? `${c.legs.length} étapes · marche arrière automatique` : 'Déplacement direct'}${c.kind === 'contact' ? ' · attelage ensuite au point de liaison' : ''}</small></button>`).join('');
   document.querySelector('.game').classList.toggle('is-moving', busy);
   drawGhosts();
 }
 function select(id) {
-  if (busy) return;
+  if (busy || demonstration) return;
   selected = id; choices = []; preview = null; render();
   const revision = ++planningId;
   if (!session.logical.poweredGroups.includes(session.groupOf(id))) { status('Wagon sélectionné. Atteler une locomotive permettra de le déplacer.'); return; }
@@ -122,18 +131,18 @@ function select(id) {
 function showRoute(leg) {
   $('route-layer').innerHTML = leg ? leg.action.walk.map(s => `<path class="route-highlight" d="${path(crossingDrawing.tracks[s.segment])}"/>`).join('') : '';
 }
-async function animate(choice) {
-  if (busy) return;
+async function animate(choice, demonstrating = false) {
+  if (busy || (demonstration && !demonstrating)) return false;
   const serial = ++animationId; planningId++; busy = true; render();
-  status(choice.legs.length > 1 ? 'Le convoi dégage l’aiguillage puis repart vers sa destination.' : 'Le convoi rejoint sa destination.');
+  status(demonstrating ? `Solution · ${demonstration.index} / ${demonstration.total} · ${demonstration.label}` : choice.legs.length > 1 ? 'Le convoi dégage l’aiguillage puis repart vers sa destination.' : 'Le convoi rejoint sa destination.');
   const game = document.querySelector('.game'), bounds = game.getBoundingClientRect();
   if (bounds.top < 0 || bounds.bottom > innerHeight) game.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
   try {
     for (const leg of choice.legs) {
-      if (serial !== animationId) return;
+      if (serial !== animationId) return false;
       showRoute(leg);
       const distance = leg.to.placement[leg.action.group] + leg.relation.targetOffset - (leg.relation.sign * leg.from.placement[leg.action.group] + leg.relation.sourceOffset);
-      const duration = matchMedia('(prefers-reduced-motion: reduce)').matches ? 1 : Math.max(250, Math.min(4000, distance * 190));
+      const duration = matchMedia('(prefers-reduced-motion: reduce)').matches ? 1 : Math.max(250, Math.min(4000, distance * 190)) / (demonstrating ? solutionSpeed() : 1);
       await new Promise(resolve => {
         const start = performance.now();
         const tick = time => {
@@ -154,17 +163,21 @@ async function animate(choice) {
         requestAnimationFrame(tick);
       });
     }
-    if (serial !== animationId) return;
+    if (serial !== animationId) return false;
     session.commit(choice); busy = false; choices = []; showRoute(null); save(); render();
-    if (session.solved) { status('Les deux trains ont retrouvé leur composition. Le croisement est réussi !'); selected = null; render(); }
-    else select(selected);
+    if (!demonstrating) {
+      if (session.solved) { status('Les deux trains ont retrouvé leur composition. Le croisement est réussi !'); selected = null; render(); }
+      else select(selected);
+    }
+    return true;
   } catch (error) {
-    if (serial !== animationId) return;
+    if (serial !== animationId) return false;
     busy = false; choices = []; showRoute(null); render(); status(`Manœuvre interrompue : ${error.message}`, true);
+    return false;
   }
 }
 function toggle(index) {
-  if (busy || !coupledButtons[index]) return;
+  if (busy || demonstration || !coupledButtons[index]) return;
   try {
     const action = coupledButtons[index]; session.toggle(action); save(); choices = []; render();
     if (selected) select(selected);
@@ -172,6 +185,7 @@ function toggle(index) {
   } catch (error) { status(error.message, true); }
 }
 function undo() {
+  if (demonstration) { stopSolution(); return; }
   planningId++;
   if (busy) { animationId++; busy = false; }
   else session.undo();
@@ -179,9 +193,68 @@ function undo() {
   if (selected && session.groupOf(selected)) select(selected);
   status('Dernier déplacement ou attelage annulé.');
 }
-function reset() { animationId++; planningId++; busy = false; session.reset(); selected = null; choices = []; showRoute(null); save(); render(); status('Trains remis en place. Cliquez sur un véhicule pour jouer.'); }
+function reset() { if (demonstration) { stopSolution(); return; } animationId++; planningId++; busy = false; session.reset(); selected = null; choices = []; showRoute(null); save(); render(); status('Trains remis en place. Cliquez sur un véhicule pour jouer.'); }
+
+const solutionSpeed = () => $('solution-fast').checked ? 4 : 1;
+function solutionDelay(milliseconds, run) {
+  return new Promise(resolve => {
+    const until = performance.now() + milliseconds / solutionSpeed();
+    const tick = () => {
+      if (demonstration !== run) resolve(false);
+      else if (performance.now() >= until) resolve(true);
+      else setTimeout(tick, 40);
+    };
+    tick();
+  });
+}
+function stopSolution() {
+  if (!demonstration) return;
+  animationId++; planningId++; busy = false;
+  session = demonstration.originalSession; selected = demonstration.originalSelected;
+  demonstration = null; choices = []; showRoute(null); save(); render();
+  if (selected) select(selected);
+  status('Votre partie a été restaurée.');
+}
+async function showSolution() {
+  if (demonstration && !demonstration.done) return;
+  if (demonstration) stopSolution();
+  animationId++; planningId++; busy = false;
+  const run = { originalSession: session, originalSelected: selected, done: false, index: 0, total: 0, label: '' };
+  demonstration = run; session = new CrossingSession(); selected = null; choices = []; showRoute(null); render(); save();
+  status('Préparation de la solution du croisement…');
+  await new Promise(resolve => requestAnimationFrame(() => setTimeout(resolve, 0)));
+  if (demonstration !== run) return;
+  try {
+    const steps = buildCrossingSolution(); run.total = steps.length;
+    for (let i = 0; i < steps.length; i++) {
+      if (demonstration !== run) return;
+      const step = steps[i]; run.index = i + 1; run.label = step.label;
+      selected = step.vehicle; render();
+      status(`Solution · ${run.index} / ${run.total} · ${step.label}`);
+      if (step.type === 'move') {
+        if (!await animate(step.choice, true)) {
+          if (demonstration === run) throw Error('Déplacement de démonstration interrompu.');
+          return;
+        }
+      } else {
+        const index = coupledButtons.findIndex(action => JSON.stringify(action) === JSON.stringify(step.action));
+        const dot = $('coupler-layer').querySelector(`[data-coupling="${index}"]`);
+        dot?.classList.add('solution-emphasis');
+        if (!await solutionDelay(550, run)) return;
+        session.toggle(step.action); render();
+      }
+      if (!await solutionDelay(350, run)) return;
+    }
+    if (!session.solved) throw Error('Objectif final non atteint.');
+    run.done = true; selected = null; render();
+    status('Solution terminée : les deux trains ont retrouvé leurs wagons. Votre partie est conservée.');
+  } catch (error) {
+    if (demonstration !== run) return;
+    stopSolution(); status(`Lecture arrêtée : ${error.message}`, true);
+  }
+}
 function activate(event) {
-  if (busy) return;
+  if (busy || demonstration) return;
   const coupling = event.target.closest('[data-coupling]');
   if (coupling) { toggle(Number(coupling.dataset.coupling)); return; }
   const destination = event.target.closest('[data-destination]');
@@ -210,12 +283,13 @@ $('destinations').addEventListener('focusin', previewDestination);
 $('board').addEventListener('pointerover', event => { const el = event.target.closest('[data-destination]'); if (el) previewDestination(event); });
 $('board').addEventListener('keydown', event => { if (['Enter', ' '].includes(event.key) && event.target.closest('[role="button"]')) { event.preventDefault(); activate(event); } });
 $('undo').addEventListener('click', undo); $('reset').addEventListener('click', reset); $('play-again').addEventListener('click', reset);
+$('show-solution').addEventListener('click', showSolution); $('solution-return').addEventListener('click', stopSolution);
 $('help-button').addEventListener('click', () => dialog('help')); $('rules-button').addEventListener('click', () => dialog('rules'));
 $('close-dialog').addEventListener('click', () => $('info-dialog').close()); $('dialog-done').addEventListener('click', () => $('info-dialog').close());
 document.addEventListener('keydown', event => {
   if ($('info-dialog').open) return;
   if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'z') { event.preventDefault(); undo(); }
-  if (event.key === 'Escape' && !busy) { planningId++; selected = null; choices = []; render(); status('Sélection effacée.'); }
+  if (event.key === 'Escape' && !busy && !demonstration) { planningId++; selected = null; choices = []; render(); status('Sélection effacée.'); }
 });
 window.addEventListener('pagehide', save);
 buildBoard(); render(); save();

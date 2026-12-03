@@ -46,7 +46,9 @@ npm run crossing:check
 
 `tests/crossing-mouse.test.mjs` contrôle la capacité du garage, les attelages sans déplacement, la sauvegarde, l’annulation, le trajet en deux étapes vers le garage, et une partie complète via les destinations et attelages publics. Chaque début et fin d’animation doit coïncider avec la pose logique réalisée, et les véhicules non sélectionnés restent immobiles entre ces instants.
 
-La partie de référence comporte 33 interactions, dont 17 choix de destination. La stratégie est dans `tests/helpers/play-crossing.mjs`, hors site publié. Elle appelle le planificateur local, elle n’écrit pas les positions et n’importe pas l’ancien moteur. C’est une régression de jouabilité, pas un solveur global automatique ni une preuve de minimalité. Le rapport détaillé est écrit dans `artifacts/crossing-mouse-report.json`.
+La partie de référence comporte 33 interactions, dont 17 choix de destination. La stratégie est dans `presentation/solution.js` ; `tests/helpers/play-crossing.mjs` la rejoue sur une autre session. Elle appelle le planificateur local, elle n’écrit pas les positions et n’importe pas l’ancien moteur. C’est une stratégie connue, pas un solveur global automatique ni une preuve de minimalité. Le rapport détaillé est écrit dans `artifacts/crossing-mouse-report.json`.
+
+Le menu replié **Un petit coup de pouce…** propose **Voir la solution** pour ce puzzle seulement. Les mouvements passent par l’animateur habituel et les attelages sont mis en évidence avant leur bascule. La lecture peut être accélérée. La session du joueur est conservée séparément de la démonstration, y compris pour l’historique et la sauvegarde ; **Revenir à ma partie**, Annuler ou Ctrl Z la restaure. Un rechargement pendant ou après la démonstration retrouve également la partie du joueur.
 
 Les contrôles navigateur portent sur la sélection, les points d’attelage, un clic sur le fantôme du garage, son animation en deux étapes, l’annulation, la sauvegarde après rechargement, la largeur mobile et la navigation vers le pont bas. Le pont bas reste dans `classic.html`, avec ses commandes précédentes.
 

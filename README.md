@@ -18,7 +18,7 @@ Les [autres versions du classique](docs/CROSSING_VARIANTS.md) précisent des rè
 
 Sur téléphone, le plateau défile horizontalement pour conserver des véhicules lisibles.
 
-Sous les objectifs, déplier **Un petit coup de pouce…**, puis cliquer sur **Voir la solution** pour regarder la résolution animée du puzzle choisi. La démonstration repart du début et joue aussi les attelages. **Revenir à ma partie** (ou Annuler) restaure la partie d’origine ; la démonstration ne l’écrase pas. Une lecture accélérée et une transcription des étapes sont disponibles.
+Sous le plateau, déplier **Un petit coup de pouce…**, puis cliquer sur **Voir la solution** pour regarder la résolution animée du puzzle choisi. La démonstration repart du début et joue aussi les attelages. **Revenir à ma partie** (ou Annuler) restaure la partie d’origine ; la démonstration ne l’écrase pas. Une lecture accélérée et une transcription des étapes sont disponibles.
 
 ## Développer et vérifier
 

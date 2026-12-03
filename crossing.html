@@ -19,6 +19,10 @@
         <header class="puzzle-heading">
           <h1>Le croisement · 2 wagons</h1>
           <nav class="puzzle-sequence" aria-label="Parcours des puzzles"><a rel="prev" href="./index.html" aria-label="Précédent · Croisement · 1 wagon">Précédent</a><a rel="next" href="./crossing-three.html" aria-label="Suivant · Croisement · 3 wagons">Suivant</a></nav>
+          <section class="puzzle-objective" aria-label="Objectif du puzzle">
+            <p><strong>Objectif</strong> Faites se croiser les trains et reformez-les à l’identique. Le garage accueille une locomotive et un wagon.</p>
+            <div id="goals" role="list" aria-label="Progression"></div>
+          </section>
         </header>
         <div class="board-toolbar"><div class="board-state"><span id="board-scale">Aucun véhicule sélectionné</span><span class="switch-status" id="switch-status" hidden>Garage engagé · passage principal bloqué</span></div><div class="board-actions"><div class="move-counter"><strong id="move-count">0</strong><span>manœuvres</span></div><button id="undo" title="Annuler (Ctrl Z)">Annuler</button><button id="reset">Recommencer</button></div></div>
         <div class="board-stage">
@@ -34,7 +38,6 @@
         <div class="board-status" role="status" aria-live="polite"><span class="status-mark" id="status-mark">i</span><span id="status">Cliquez sur une locomotive ou un wagon.</span><span class="save-status" id="save-status"></span></div>
       </section>
       <div class="puzzle-notes">
-      <section class="objectives" aria-label="Objectifs"><div class="objective-heading"><h2>Votre objectif</h2></div><p>Faites repartir chaque train de l’autre côté, avec ses deux wagons dans le même ordre et sa locomotive en tête. Le garage accueille une locomotive et un wagon.</p><div id="goals"></div></section>
       <details class="solution-menu" id="solution-menu">
         <summary>Un petit coup de pouce…</summary>
         <div class="solution-content"><p>Voir le croisement se résoudre depuis le départ, avec tous les déplacements et attelages. Votre partie est conservée.</p>

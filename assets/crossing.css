@@ -109,11 +109,15 @@
   .crossing-app .victory,.board-stage.is-solved::after{animation:none}
   .board-stage.is-solved::after{border-width:2px}
 }
-.crossing-app .objectives{margin-top:0;max-width:1000px}
-.crossing-app .objective-heading h2{font-size:17px;font-weight:550}
-.crossing-app .objectives>p{font-size:16px;line-height:1.6;color:#6d7f74;margin:8px 0}
-.crossing-app .goal{font-size:14px}
-.solution-menu{margin:22px 0;color:#6b7e73;font-size:14px}
+.puzzle-objective{display:flex;flex:0 0 100%;flex-wrap:wrap;align-items:center;gap:8px 24px;min-width:0}
+.crossing-app .puzzle-objective p{flex:1 1 auto;max-width:none;color:#d4e2d9;font-size:15px;line-height:1.5}
+.puzzle-objective strong{margin-inline-end:8px;color:#f0f5ec;font-weight:650}
+.puzzle-objective #goals{flex-flow:row wrap;gap:6px;margin:0 0 0 auto}
+.puzzle-objective .goal{gap:6px;padding:4px 8px;border:1px solid #678178;border-radius:20px;color:#c5d6cb;font-size:12px;line-height:1.25}
+.puzzle-objective .goal-icon{width:13px;height:13px;border-color:#94b1a2;font-size:9px}
+.puzzle-objective .goal.done{color:#e0efcf;border-color:#8ba482}
+.puzzle-objective .goal.done .goal-icon{background:#c4dfac;color:#213a3f;border-color:#c4dfac}
+.solution-menu{margin:0 0 22px;color:#6b7e73;font-size:14px}
 .solution-menu summary{cursor:pointer;width:fit-content;padding:8px 0}
 .solution-menu[open]{border-top:1px solid var(--line);padding-top:8px}
 .solution-content{padding:0 0 8px;line-height:1.6}
@@ -150,6 +154,8 @@
   .crossing-app .top-links #help-button{font-size:0}
   .crossing-app .top-links #help-button .help-circle{display:inline-flex;font-size:13px;margin:0;width:28px;height:28px}
   .crossing-app .puzzle-heading{padding-block:12px}
+  .crossing-app .puzzle-objective p{font-size:14px}
+  .puzzle-objective #goals{margin-inline-start:0}
   .puzzle-sequence{margin-left:0}
   .puzzle-sequence a{font-size:13px}
   .crossing-app #board{height:360px}

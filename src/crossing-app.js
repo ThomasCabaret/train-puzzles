@@ -174,10 +174,16 @@ function render(vehicles) {
   const won = session.solved && !busy;
   $('victory').hidden = !won;
   document.querySelector('.board-stage').classList.toggle('is-solved', won);
-  const goalLabels = isSchool ? ['Locomotive revenue au repère de départ', 'Wagon vert sur le bras droit', 'Wagon violet sur le bras gauche'] : isBridge ? ['Locomotive sur la voie principale', 'Wagon bleu sur l’arc droit', 'Wagon rouge sur l’arc gauche'] : ['Train A à droite, locomotive en tête', 'Train B à gauche, locomotive en tête'];
+  const goalLabels = isSchool
+    ? [['Locomotive', 'Locomotive revenue au repère de départ'], ['Vert', 'Wagon vert sur le bras droit'], ['Violet', 'Wagon violet sur le bras gauche']]
+    : isBridge
+      ? [['Locomotive', 'Locomotive sur la voie principale'], ['Bleu', 'Wagon bleu sur l’arc droit'], ['Rouge', 'Wagon rouge sur l’arc gauche']]
+      : [['Train A', 'Train A à droite, locomotive en tête'], ['Train B', 'Train B à gauche, locomotive en tête']];
   $('goals').innerHTML = puzzle.goal.goals.map((goal, i) => {
     const done = isSchool && i === 0 ? session.engineAtStart : evaluateGoal(session.logical, goal);
-    return `<div class="goal ${done ? 'done' : ''}"><span class="goal-icon" aria-hidden="true">✓</span><span>${done ? 'Atteint : ' : ''}${goalLabels[i]}</span></div>`;
+    const [label, detail] = goalLabels[i];
+    const status = `${detail} · ${done ? 'atteint' : 'à faire'}`;
+    return `<div class="goal${done ? ' done' : ''}" role="listitem" title="${escape(status)}"><span class="goal-icon" aria-hidden="true">✓</span><span aria-hidden="true">${label}</span><span class="sr-only">${escape(status)}</span></div>`;
   }).join('');
   const group = selected && session.logical.groups.get(session.groupOf(selected));
   const reserved = !busy && Boolean(puzzle.wagons) && session.logical.locks.J === 'siding';

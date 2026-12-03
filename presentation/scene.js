@@ -26,7 +26,7 @@ const schoolStyle = {
   Y: { label: 'Wagon violet', mark: 'B', color: '#c794cf' }
 };
 export const schoolTriangleDrawing = {
-  width: 1100, height: 480, stockStyle: schoolStyle,
+  width: 1100, height: 480, stockStyle: schoolStyle, stockDrawing: { bodyInset: 22, hookStemInset: 16 },
   tracks: {
     west: [{ x: 250, y: 370 }, { x: 330, y: 370 }],
     base: [{ x: 330, y: 370 }, { x: 770, y: 370 }],
@@ -87,18 +87,19 @@ function strokeOnWalk(model, walk, start, end, drawing) {
   points.push(onWalk(model, walk, end, drawing)); return points;
 }
 function stockOnPath(model, members, path, q, id, drawing) {
+  const paint = { ...stockDrawing, ...drawing.stockDrawing };
   const result = []; let prefix = 0;
   for (const member of members) {
     const v = model.stockById[member.vehicle], start = q + prefix;
     const full = strokeOnWalk(model, path, start, start + v.length, drawing);
     const length = full.slice(1).reduce((s, p, i) => s + Math.hypot(p.x - full[i].x, p.y - full[i].y), 0);
     // Keep the shorter engine visibly elongated while leaving room for its hooks.
-    const inset = Math.min(stockDrawing.bodyInset, length * .38);
+    const inset = Math.min(paint.bodyInset, length * .38);
     const points = slicePolyline(full, inset, length - inset);
     const center = onWalk(model, path, start + v.length / 2, drawing);
     const rear = onWalk(model, path, start, drawing), front = onWalk(model, path, start + v.length, drawing);
     const hooks = [];
-    for (const [end, from, to] of [[member.forward ? 'rear' : 'front', 0, stockDrawing.hookStemInset], [member.forward ? 'front' : 'rear', length - stockDrawing.hookStemInset, length]]) {
+    for (const [end, from, to] of [[member.forward ? 'rear' : 'front', 0, paint.hookStemInset], [member.forward ? 'front' : 'rear', length - paint.hookStemInset, length]]) {
       if (v[end].coupler) hooks.push({ end, points: slicePolyline(full, from, to), tip: end === (member.forward ? 'front' : 'rear') ? front : rear });
     }
     result.push({ id: member.vehicle, group: id, points, hooks, center, front: member.forward ? front : rear, rear: member.forward ? rear : front, engine: v.powered, color: (drawing.stockStyle || stockStyle)[member.vehicle]?.color || '#c5d3c5' });

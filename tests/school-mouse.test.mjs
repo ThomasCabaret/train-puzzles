@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { SchoolYSession, SchoolTriangleSession } from '../presentation/session.js';
-import { schoolYDrawing, schoolTriangleDrawing, scene, animationScene } from '../presentation/scene.js';
+import { schoolYDrawing, schoolTriangleDrawing, stockDrawing, scene, animationScene } from '../presentation/scene.js';
 import { buildSchoolSolution } from '../presentation/school-solution.js';
 import { schoolScenarios } from '../presentation/school-scenarios.js';
 import { bodyCollisions, validateDrawing } from '../presentation/safety.js';
@@ -54,7 +54,7 @@ for (const [second, Session, drawing] of [[false, SchoolYSession, schoolYDrawing
         for (let i = 0; i <= 160; i++) {
           const frame = animationScene(leg, i / 160, drawing);
           same(frozen, frame.filter(v => v.group !== leg.action.group));
-          assert.deepEqual(bodyCollisions(frame, 16.01), [], `${s.puzzle.id} ${step.label} image ${i}`);
+          assert.deepEqual(bodyCollisions(frame, stockDrawing.outlineWidth + .01), [], `${s.puzzle.id} ${step.label} image ${i}`);
         }
       }
       s.commit(step.choice);

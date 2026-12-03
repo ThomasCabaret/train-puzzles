@@ -181,7 +181,7 @@ async function animate(choice, demonstrating = false) {
           if (serial !== animationId) { resolve(); return; }
           const t = Math.min(1, (time - start) / duration), ease = t * t * (3 - 2 * t);
           const frame = animationScene(leg, ease);
-          if (bodyCollisions(frame).length) { reject(Error('Dégagement graphique insuffisant : la manœuvre a été annulée.')); return; }
+          if (bodyCollisions(frame, isSchool ? stockDrawing.outlineWidth : stockDrawing.bodyWidth).length) { reject(Error('Dégagement graphique insuffisant : la manœuvre a été annulée.')); return; }
           $('stock-layer').innerHTML = frame.map(v => stockMarkup(v)).join('');
           // On narrow screens the board scrolls. Keep the chosen vehicle in
           // view throughout the rail path, including the reversing leg.

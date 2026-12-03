@@ -108,6 +108,15 @@ export function compileState(model, input) {
   }
   if (vehicles.size !== model.definition.stock.length) fail('Tous les véhicules doivent apparaître exactement une fois.');
 
+  // A clearance lead can foul points even when no vehicle straddles the node.
+  for (const block of blocks.values()) for (const r of model.segmentById[block.segment].reserves || []) {
+    const uses = passages.get(r.junction) || [];
+    if (!uses.some(u => u.group === block.group && r.ports.includes(u.exit.port) && r.ports.includes(u.enter.port))) {
+      uses.push({ group: block.group, exit: { junction: r.junction, port: r.ports[0] }, enter: { junction: r.junction, port: r.ports[1] } });
+      passages.set(r.junction, uses);
+    }
+  }
+
   // Only occupied junction modes are state. A clear turnout's setting is not
   // strategic when changing it is implicit and free.
   const locks = {}, occupiedResources = new Map();

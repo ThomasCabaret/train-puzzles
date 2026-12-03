@@ -40,26 +40,27 @@ export function buildCrossingSolution() {
   function boundary(vehicle, a, b, aSegment, bSegment) {
     go(vehicle, s => {
       const g = groupOf(s.logical, vehicle);
-      return wholly(s.logical, a, aSegment) && wholly(s.logical, b, bSegment) && g.cuts.some(c => {
+      const onSide = (v, side) => s.logical.vehicles.get(v).segments.every(segment => side === 'siding' && bSegment !== 'lead' ? ['lead', 'siding'].includes(segment) : segment === side);
+      return onSide(a, aSegment) && onSide(b, bSegment) && g.cuts.some(c => {
         if (c.kind !== 'coupling') return false;
         const k = g.members.findIndex(m => m.vehicle === c.after);
         return [a, b].includes(c.after) && [a, b].includes(g.members[k + 1].vehicle);
       });
-    }, `Placer la liaison ${a.replace(/^L/, '')} / ${b.replace(/^L/, '')} à l’aiguillage.`);
+    }, `Placer la liaison ${a.replace(/^L/, '')} / ${b.replace(/^L/, '')} ${bSegment === 'lead' ? 'au repère du garage' : 'à l’aiguillage'}.`);
   }
 
   contact('LB', 'LA', 'LB'); join('LA', 'LB');
   boundary('LA', 'A1', 'LA', 'west', 'east'); cut('A1', 'LA');
-  boundary('LA', 'LA', 'LB', 'siding', 'east'); cut('LA', 'LB');
+  boundary('LA', 'LA', 'LB', 'siding', 'east'); cut('LA', 'LB'); park('LA', 'siding');
   contact('LB', 'A1', 'LB'); join('A1', 'LB'); park('LB', 'west');
   park('LA', 'east');
   boundary('LB', 'A1', 'LB', 'west', 'east'); cut('A1', 'LB');
   boundary('LB', 'B1', 'B2', 'siding', 'east');
-  contact('LA', 'LA', 'B2'); join('LA', 'B2'); cut('B1', 'B2');
+  contact('LA', 'LA', 'B2'); join('LA', 'B2'); cut('B1', 'B2'); park('LB', 'siding');
   contact('LA', 'B2', 'A1'); join('B2', 'A1'); park('LA', 'east');
   contact('LB', 'B1', 'A2'); join('B1', 'A2'); park('LA', 'east');
   boundary('LA', 'A1', 'B2', 'west', 'east'); cut('A1', 'B2'); park('LB', 'west');
-  boundary('LA', 'B2', 'LA', 'siding', 'east'); cut('B2', 'LA'); park('LA', 'east');
+  boundary('LA', 'B2', 'LA', 'siding', 'lead'); cut('B2', 'LA'); park('LA', 'east');
   contact('LA', 'LA', 'A1'); join('LA', 'A1'); cut('B1', 'A2'); park('LA', 'east');
   contact('LA', 'A2', 'B2'); join('A2', 'B2'); park('LA', 'east');
   contact('LA', 'B2', 'B1'); join('B2', 'B1'); cut('B2', 'A2'); park('LA', 'east');

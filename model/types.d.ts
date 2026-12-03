@@ -16,6 +16,8 @@ export interface Segment {
   to: Port;
   /** Positive integer in an explicitly chosen length unit, not a cell count. */
   length: number;
+  /** Occupying a clearance lead reserves this junction route. */
+  reserves?: { junction: Id; ports: [Id, Id] }[];
   admits?: {
     kinds?: ('engine' | 'wagon')[];
     excluded?: Id[];

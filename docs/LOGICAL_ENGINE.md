@@ -97,4 +97,4 @@ Le croisement dispose maintenant d’une partie complète de régression passant
 - Les longueurs fixes sont entières dans une unité déclarée. Les bornes métriques acceptent des rationnels binaires de précision maximale 2^-16 pour conditionner un départ sur la pose réelle. Les calculs sont limités à 128 variables de marge.
 - Une solution concerne la famille de placements de l’état initial symbolique. L’interface du croisement conditionne le départ sur sa pose effective puis reconstruit toute la réalisation avant d’animer ; voir [MOUSE_ENGINE.md](MOUSE_ENGINE.md).
 
-Le croisement publié utilise ce noyau avec `presentation/` et `src/crossing-app.js`. Le pont bas conserve son ancien moteur dans `classic.html` ; son adaptation à la nouvelle interface ne fait pas partie de cette étape.
+Le croisement publié utilise ce noyau avec `presentation/` et `src/crossing-app.js`. Le pont bas utilise aussi cette interface dans `bridge.html`, avec un retour arrière sur les positions d’intérêt pour réaliser la solution logique. Voir [le raffinement](PRESENTATION_REFINEMENT.md).

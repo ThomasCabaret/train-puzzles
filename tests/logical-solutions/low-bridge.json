@@ -1,6 +1,6 @@
 {
-  "puzzle": "low-bridge",
   "version": 1,
+  "puzzle": "low-bridge",
   "actions": [
     {
       "type": "couple",
@@ -9,21 +9,21 @@
         "side": "start"
       },
       "b": {
-        "group": "red",
-        "side": "end"
+        "group": "blue",
+        "side": "start"
       }
     },
     {
       "type": "move",
       "group": "g:L",
-      "direction": -1,
+      "direction": 1,
       "walk": [
         {
-          "segment": "right",
-          "direction": 1
+          "segment": "main",
+          "direction": -1
         },
         {
-          "segment": "main",
+          "segment": "left",
           "direction": 1
         }
       ],
@@ -31,6 +31,10 @@
       "cuts": [],
       "tracks": {
         "main": {
+          "order": [],
+          "separation": []
+        },
+        "left": {
           "order": [
             {
               "group": "g:L",
@@ -39,10 +43,103 @@
           ],
           "separation": []
         },
+        "bridge": {
+          "order": [],
+          "separation": []
+        },
+        "right": {
+          "order": [
+            {
+              "group": "red",
+              "step": 0
+            }
+          ],
+          "separation": []
+        }
+      }
+    },
+    {
+      "type": "move",
+      "group": "g:L",
+      "direction": -1,
+      "walk": [
+        {
+          "segment": "left",
+          "direction": -1
+        },
+        {
+          "segment": "right",
+          "direction": -1
+        }
+      ],
+      "tail": 1,
+      "cuts": [],
+      "tracks": {
+        "main": {
+          "order": [],
+          "separation": []
+        },
+        "left": {
+          "order": [],
+          "separation": []
+        },
+        "bridge": {
+          "order": [],
+          "separation": []
+        },
+        "right": {
+          "order": [
+            {
+              "group": "red",
+              "step": 0
+            },
+            {
+              "group": "g:L",
+              "step": 0
+            }
+          ],
+          "separation": [
+            "touch"
+          ]
+        }
+      }
+    },
+    {
+      "type": "couple",
+      "a": {
+        "group": "red",
+        "side": "end"
+      },
+      "b": {
+        "group": "g:L",
+        "side": "end"
+      }
+    },
+    {
+      "type": "move",
+      "group": "g:L",
+      "direction": 1,
+      "walk": [
+        {
+          "segment": "right",
+          "direction": 1
+        },
+        {
+          "segment": "left",
+          "direction": 1
+        }
+      ],
+      "tail": 1,
+      "cuts": [],
+      "tracks": {
+        "main": {
+          "order": [],
+          "separation": []
+        },
         "left": {
           "order": [
             {
-              "group": "blue",
+              "group": "g:L",
               "step": 0
             }
           ],
@@ -64,11 +161,11 @@
       "direction": -1,
       "walk": [
         {
-          "segment": "main",
+          "segment": "left",
           "direction": -1
         },
         {
-          "segment": "left",
+          "segment": "main",
           "direction": 1
         }
       ],
@@ -84,6 +181,61 @@
           "order": [
             {
               "group": "g:L",
+              "step": 1
+            }
+          ],
+          "separation": []
+        },
+        "left": {
+          "order": [
+            {
+              "group": "g:L",
+              "step": 0
+            }
+          ],
+          "separation": []
+        },
+        "bridge": {
+          "order": [],
+          "separation": []
+        },
+        "right": {
+          "order": [],
+          "separation": []
+        }
+      }
+    },
+    {
+      "type": "split",
+      "group": "g:L",
+      "at": 2
+    },
+    {
+      "type": "move",
+      "group": "g:L",
+      "direction": 1,
+      "walk": [
+        {
+          "segment": "left",
+          "direction": -1
+        },
+        {
+          "segment": "right",
+          "direction": -1
+        }
+      ],
+      "tail": 0,
+      "cuts": [
+        {
+          "kind": "coupling",
+          "after": "X"
+        }
+      ],
+      "tracks": {
+        "main": {
+          "order": [
+            {
+              "group": "g:Y",
               "step": 0
             }
           ],
@@ -93,10 +245,69 @@
           "order": [
             {
               "group": "g:L",
+              "step": 0
+            }
+          ],
+          "separation": []
+        },
+        "bridge": {
+          "order": [],
+          "separation": []
+        },
+        "right": {
+          "order": [
+            {
+              "group": "g:L",
               "step": 1
+            }
+          ],
+          "separation": []
+        }
+      }
+    },
+    {
+      "type": "split",
+      "group": "g:L",
+      "at": 1
+    },
+    {
+      "type": "move",
+      "group": "g:L",
+      "direction": 1,
+      "walk": [
+        {
+          "segment": "right",
+          "direction": -1
+        },
+        {
+          "segment": "bridge",
+          "direction": -1
+        },
+        {
+          "segment": "left",
+          "direction": -1
+        }
+      ],
+      "tail": 2,
+      "cuts": [],
+      "tracks": {
+        "main": {
+          "order": [
+            {
+              "group": "g:Y",
+              "step": 0
+            }
+          ],
+          "separation": []
+        },
+        "left": {
+          "order": [
+            {
+              "group": "g:X",
+              "step": 0
             },
             {
-              "group": "blue",
+              "group": "g:L",
               "step": 0
             }
           ],
@@ -117,25 +328,36 @@
     {
       "type": "couple",
       "a": {
-        "group": "blue",
+        "group": "g:Y",
         "side": "start"
       },
       "b": {
+        "group": "g:X",
+        "side": "end"
+      }
+    },
+    {
+      "type": "couple",
+      "a": {
         "group": "g:L",
+        "side": "end"
+      },
+      "b": {
+        "group": "g:X",
         "side": "end"
       }
     },
     {
       "type": "move",
       "group": "g:L",
-      "direction": 1,
+      "direction": -1,
       "walk": [
         {
-          "segment": "left",
+          "segment": "main",
           "direction": -1
         },
         {
-          "segment": "main",
+          "segment": "left",
           "direction": 1
         }
       ],
@@ -143,16 +365,16 @@
       "cuts": [],
       "tracks": {
         "main": {
+          "order": [],
+          "separation": []
+        },
+        "left": {
           "order": [
             {
               "group": "g:L",
               "step": 0
             }
           ],
-          "separation": []
-        },
-        "left": {
-          "order": [],
           "separation": []
         },
         "bridge": {
@@ -171,7 +393,7 @@
       "direction": -1,
       "walk": [
         {
-          "segment": "main",
+          "segment": "left",
           "direction": -1
         },
         {
@@ -183,21 +405,21 @@
       "cuts": [
         {
           "kind": "coupling",
-          "after": "Y"
+          "after": "X"
         }
       ],
       "tracks": {
         "main": {
+          "order": [],
+          "separation": []
+        },
+        "left": {
           "order": [
             {
               "group": "g:L",
               "step": 0
             }
           ],
-          "separation": []
-        },
-        "left": {
-          "order": [],
           "separation": []
         },
         "bridge": {
@@ -226,12 +448,290 @@
       "direction": 1,
       "walk": [
         {
+          "segment": "left",
+          "direction": -1
+        },
+        {
+          "segment": "main",
+          "direction": 1
+        }
+      ],
+      "tail": 1,
+      "cuts": [],
+      "tracks": {
+        "main": {
+          "order": [
+            {
+              "group": "g:L",
+              "step": 0
+            }
+          ],
+          "separation": []
+        },
+        "left": {
+          "order": [],
+          "separation": []
+        },
+        "bridge": {
+          "order": [],
+          "separation": []
+        },
+        "right": {
+          "order": [
+            {
+              "group": "g:Y",
+              "step": 0
+            }
+          ],
+          "separation": []
+        }
+      }
+    },
+    {
+      "type": "split",
+      "group": "g:L",
+      "at": 1
+    },
+    {
+      "type": "move",
+      "group": "g:L",
+      "direction": -1,
+      "walk": [
+        {
           "segment": "main",
           "direction": -1
         },
         {
           "segment": "left",
           "direction": 1
+        },
+        {
+          "segment": "bridge",
+          "direction": 1
+        },
+        {
+          "segment": "right",
+          "direction": 1
+        }
+      ],
+      "tail": 3,
+      "cuts": [],
+      "tracks": {
+        "main": {
+          "order": [
+            {
+              "group": "g:X",
+              "step": 0
+            }
+          ],
+          "separation": []
+        },
+        "left": {
+          "order": [],
+          "separation": []
+        },
+        "bridge": {
+          "order": [],
+          "separation": []
+        },
+        "right": {
+          "order": [
+            {
+              "group": "g:L",
+              "step": 0
+            },
+            {
+              "group": "g:Y",
+              "step": 0
+            }
+          ],
+          "separation": [
+            "touch"
+          ]
+        }
+      }
+    },
+    {
+      "type": "couple",
+      "a": {
+        "group": "g:Y",
+        "side": "end"
+      },
+      "b": {
+        "group": "g:L",
+        "side": "end"
+      }
+    },
+    {
+      "type": "move",
+      "group": "g:L",
+      "direction": -1,
+      "walk": [
+        {
+          "segment": "right",
+          "direction": 1
+        },
+        {
+          "segment": "left",
+          "direction": 1
+        }
+      ],
+      "tail": 1,
+      "cuts": [],
+      "tracks": {
+        "main": {
+          "order": [
+            {
+              "group": "g:X",
+              "step": 0
+            }
+          ],
+          "separation": []
+        },
+        "left": {
+          "order": [
+            {
+              "group": "g:L",
+              "step": 0
+            }
+          ],
+          "separation": []
+        },
+        "bridge": {
+          "order": [],
+          "separation": []
+        },
+        "right": {
+          "order": [],
+          "separation": []
+        }
+      }
+    },
+    {
+      "type": "split",
+      "group": "g:L",
+      "at": 1
+    },
+    {
+      "type": "move",
+      "group": "g:L",
+      "direction": -1,
+      "walk": [
+        {
+          "segment": "left",
+          "direction": -1
+        },
+        {
+          "segment": "main",
+          "direction": 1
+        }
+      ],
+      "tail": 1,
+      "cuts": [],
+      "tracks": {
+        "main": {
+          "order": [
+            {
+              "group": "g:L",
+              "step": 0
+            },
+            {
+              "group": "g:X",
+              "step": 0
+            }
+          ],
+          "separation": [
+            "touch"
+          ]
+        },
+        "left": {
+          "order": [
+            {
+              "group": "g:Y",
+              "step": 0
+            }
+          ],
+          "separation": []
+        },
+        "bridge": {
+          "order": [],
+          "separation": []
+        },
+        "right": {
+          "order": [],
+          "separation": []
+        }
+      }
+    },
+    {
+      "type": "couple",
+      "a": {
+        "group": "g:X",
+        "side": "start"
+      },
+      "b": {
+        "group": "g:L",
+        "side": "end"
+      }
+    },
+    {
+      "type": "move",
+      "group": "g:L",
+      "direction": 1,
+      "walk": [
+        {
+          "segment": "main",
+          "direction": -1
+        },
+        {
+          "segment": "left",
+          "direction": 1
+        }
+      ],
+      "tail": 1,
+      "cuts": [],
+      "tracks": {
+        "main": {
+          "order": [],
+          "separation": []
+        },
+        "left": {
+          "order": [
+            {
+              "group": "g:L",
+              "step": 0
+            },
+            {
+              "group": "g:Y",
+              "step": 0
+            }
+          ],
+          "separation": [
+            "touch"
+          ]
+        },
+        "bridge": {
+          "order": [],
+          "separation": []
+        },
+        "right": {
+          "order": [],
+          "separation": []
+        }
+      }
+    },
+    {
+      "type": "move",
+      "group": "g:L",
+      "direction": -1,
+      "walk": [
+        {
+          "segment": "left",
+          "direction": -1
+        },
+        {
+          "segment": "right",
+          "direction": -1
         }
       ],
       "tail": 0,
@@ -241,6 +741,62 @@
           "after": "L"
         }
       ],
+      "tracks": {
+        "main": {
+          "order": [],
+          "separation": []
+        },
+        "left": {
+          "order": [
+            {
+              "group": "g:L",
+              "step": 0
+            },
+            {
+              "group": "g:Y",
+              "step": 0
+            }
+          ],
+          "separation": [
+            "gap"
+          ]
+        },
+        "bridge": {
+          "order": [],
+          "separation": []
+        },
+        "right": {
+          "order": [
+            {
+              "group": "g:L",
+              "step": 1
+            }
+          ],
+          "separation": []
+        }
+      }
+    },
+    {
+      "type": "split",
+      "group": "g:L",
+      "at": 1
+    },
+    {
+      "type": "move",
+      "group": "g:L",
+      "direction": 1,
+      "walk": [
+        {
+          "segment": "left",
+          "direction": -1
+        },
+        {
+          "segment": "main",
+          "direction": 1
+        }
+      ],
+      "tail": 1,
+      "cuts": [],
       "tracks": {
         "main": {
           "order": [
@@ -254,8 +810,8 @@
         "left": {
           "order": [
             {
-              "group": "g:L",
-              "step": 1
+              "group": "g:Y",
+              "step": 0
             }
           ],
           "separation": []

@@ -11,11 +11,11 @@ const initial = (puzzle, groups, other = {}) => ({ version: 1, puzzle, groups, .
 const crossing = {
   id: 'passing-trains', source, title: 'Passing Trains',
   clarification: 'https://www.transum.org/Software/SW/Starter_of_the_day/starter_January9.ASP',
-  assumptions: ['Locomotive de longueur 1, wagon de longueur 2, garage de longueur 3 : métrique choisie pour garantir locomotive + wagon et exclure deux wagons, conformément à la précision de Transum.', 'Les grandes voies, non cotées par Transum, mesurent ici 12 et 16.', 'Attelages possibles aux deux extrémités ; rames initiales attelées ; compositions et orientations finales identiques au départ.', 'Choix de cette adaptation : attelage locomotive–locomotive permis ; un convoi motorisé peut transporter d’autres locomotives. Ces permissions ne sont pas explicitement attestées par Transum.'],
+  assumptions: ['Locomotive de longueur 1, wagon de longueur 2, garage de longueur 3 : métrique choisie pour garantir locomotive + wagon et exclure deux wagons, conformément à la précision de Transum.', 'Les grandes voies, non cotées par Transum, mesurent ici 12 et 16.', 'Une approche de longueur 2, distincte du garage utile de longueur 3, réserve les points tant qu’elle est occupée ; choix de raffinement pour le dégagement physique.', 'Attelages possibles aux deux extrémités ; rames initiales attelées ; compositions et orientations finales identiques au départ.', 'Choix de cette adaptation : attelage locomotive–locomotive permis ; un convoi motorisé peut transporter d’autres locomotives. Ces permissions ne sont pas explicitement attestées par Transum.'],
   definition: {
     version: 1, id: 'passing-trains', unit: 'unité choisie : locomotive 1, wagon 2',
-    junctions: [buffer('W'), buffer('E'), buffer('S'), turnout('J', 'stem', ['main', 'siding'])],
-    segments: [edge('west', end('W'), end('J', 'main'), 12), edge('east', end('J', 'stem'), end('E'), 16), edge('siding', end('J', 'siding'), end('S'), 3)],
+    junctions: [buffer('W'), buffer('E'), buffer('S'), turnout('J', 'stem', ['main', 'siding']), link('C', 'lead', 'garage')],
+    segments: [edge('west', end('W'), end('J', 'main'), 12), edge('east', end('J', 'stem'), end('E'), 16), { ...edge('lead', end('J', 'siding'), end('C', 'lead'), 2), reserves: [{ junction: 'J', ports: ['stem', 'siding'] }] }, edge('siding', end('C', 'garage'), end('S'), 3)],
     stock: [vehicle('LA', 'engine'), vehicle('A1', 'wagon', 2), vehicle('A2', 'wagon', 2), vehicle('LB', 'engine'), vehicle('B1', 'wagon', 2), vehicle('B2', 'wagon', 2)]
   },
   initial: initial('passing-trains', [group('trainA', [member('A2'), member('A1'), member('LA')], 'west'), group('trainB', [member('LB', false), member('B1', false), member('B2', false)], 'east')]),
@@ -27,11 +27,11 @@ const crossing = {
 
 const bridge = {
   id: 'low-bridge', source, title: 'Low Bridge',
-  assumptions: ['Locomotive et wagons de longueur 1.', 'Arcs de longueur 5, tronçon sous le pont de longueur 1, voie principale de longueur 10 : cotes choisies.', 'Les emplacements d’arrivée sont les arcs opposés, sans indice précis ; la locomotive revient sur la voie principale.'],
+  assumptions: ['Locomotive et wagons de longueur 1.', 'Arcs de longueur 5, tronçon sous le pont de longueur 1, voie principale de longueur 10 : cotes choisies.', 'Les emplacements d’arrivée sont les arcs opposés, sans indice précis ; la locomotive revient sur la voie principale.', 'Le tronc de l’aiguillage est l’arc gauche, d’après le schéma : passages principale–gauche et droite–gauche, jamais principale–droite.', 'Attelages aux deux bouts, poussée et traction attelées ; ces conventions de manœuvre sont explicites dans cette adaptation.'],
   definition: {
     version: 1, id: 'low-bridge', unit: 'longueur d’un wagon',
-    junctions: [turnout('J', 'stem', ['left', 'right']), link('U', 'left', 'bridge'), link('V', 'bridge', 'right'), buffer('E')],
-    segments: [edge('main', end('J', 'stem'), end('E'), 10), edge('left', end('J', 'left'), end('U', 'left'), 5), edge('bridge', end('U', 'bridge'), end('V', 'bridge'), 1, { kinds: ['engine'] }), edge('right', end('V', 'right'), end('J', 'right'), 5)],
+    junctions: [turnout('J', 'left', ['main', 'right']), link('U', 'left', 'bridge'), link('V', 'bridge', 'right'), buffer('E')],
+    segments: [edge('main', end('J', 'main'), end('E'), 10), edge('left', end('J', 'left'), end('U', 'left'), 5), edge('bridge', end('U', 'bridge'), end('V', 'bridge'), 1, { kinds: ['engine'] }), edge('right', end('V', 'right'), end('J', 'right'), 5)],
     stock: [vehicle('L', 'engine'), vehicle('X'), vehicle('Y')]
   },
   initial: initial('low-bridge', [group('locomotive', [member('L', false)], 'main'), group('blue', [member('X')], 'left'), group('red', [member('Y')], 'right')]),

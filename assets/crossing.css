@@ -99,6 +99,10 @@
 .solution-controls label{display:flex;align-items:center;gap:7px}
 .solution-controls input{accent-color:#538c73;width:16px;height:16px}
 .solution-menu #solution-progress{font-size:14px;color:#365c4b}
+.solution-transcript{margin-top:12px}
+.solution-transcript ol{max-height:300px;overflow:auto;padding-left:28px;font-size:15px}
+.solution-transcript li{padding:5px 8px;line-height:1.5}
+.solution-transcript li.current{background:#e5eee1;color:#274f3b;border-radius:4px;font-weight:600}
 .solution-menu [hidden]{display:none!important}
 .crossing-app .main-footer{font-size:13px;margin-top:24px}
 .crossing-app dialog{max-width:680px}

@@ -48,3 +48,5 @@ Dans le croisement logique, la jonction est de longueur nulle et le garage offre
 ## Suite prévue
 
 Avant de transcrire les autres familles, valider leur métrique et l’instance exacte, puis ajouter une solution légale rejouée automatiquement. Ne pas annoncer une instance comme jouable sur la seule foi de la ressemblance du dessin.
+
+Le [raffinement du pont et du croisement](PRESENTATION_REFINEMENT.md) précise la jonction corrigée, les sources consultées, les conventions métriques et la provenance calculée de la solution du pont.

@@ -62,6 +62,13 @@ export function compileNetwork(input) {
     if (segment.admits?.kinds && (!Array.isArray(segment.admits.kinds) || segment.admits.kinds.some(k => !['engine', 'wagon'].includes(k)))) fail('Restriction de type invalide.');
     if (segment.admits?.excluded && (!Array.isArray(segment.admits.excluded) || segment.admits.excluded.some(id => !Object.hasOwn(stockById, id)))) fail('Véhicule exclu inconnu.');
     for (const field of ['maxHeight', 'maxMass']) if (segment.admits?.[field] != null && (!Number.isFinite(segment.admits[field]) || segment.admits[field] < 0)) fail('Restriction métrique invalide.');
+    if (segment.reserves != null && !Array.isArray(segment.reserves)) fail('Liste de réservations invalide.');
+    for (const reservation of segment.reserves || []) {
+      if (!reservation || typeof reservation !== 'object') fail('Réservation de dégagement invalide.');
+      const junction = junctionById[reservation.junction];
+      if (!junction || !Array.isArray(reservation.ports) || reservation.ports.length !== 2 || reservation.ports[0] === reservation.ports[1] || !junction.modes.some(m => m.routes.some(r => reservation.ports.every(p => r.ports.includes(p))))) fail('Réservation de dégagement invalide.');
+    }
+    if (segment.reserves) segment.reserves = segment.reserves.map(r => ({ junction: r.junction, ports: [...r.ports].sort() })).sort((a, b) => compare(stableJSON(a), stableJSON(b)));
   }
   for (const junction of junctions) for (const port of junction.ports) if (!ports.has(endpointKey({ junction: junction.id, port }))) fail('Port sans segment.');
   for (const vehicle of stock) {
@@ -79,7 +86,7 @@ export function compileNetwork(input) {
   const signature = stableJSON({
     rules: definition.rules,
     junctions: junctions.map(j => ({ id: j.id, kind: j.kind, ports: [...j.ports].sort(), modes: j.modes.map(m => ({ id: m.id, routes: m.routes.map(r => ({ ports: [...r.ports].sort(), resource: r.resource })).sort((a, b) => compare(stableJSON(a), stableJSON(b))) })).sort((a, b) => compare(a.id, b.id)) })).sort((a, b) => compare(a.id, b.id)),
-    segments: segments.map(s => ({ id: s.id, from: s.from, to: s.to, length: s.length, admits: s.admits || null })).sort((a, b) => compare(a.id, b.id)),
+    segments: segments.map(s => ({ id: s.id, from: s.from, to: s.to, length: s.length, admits: s.admits || null, ...(s.reserves?.length ? { reserves: s.reserves } : {}) })).sort((a, b) => compare(a.id, b.id)),
     stock: stock.map(v => ({ id: v.id, kind: v.kind, length: v.length, powered: v.powered, front: v.front, rear: v.rear, height: v.height ?? null, mass: v.mass ?? null })).sort((a, b) => compare(a.id, b.id))
   });
   return { definition, junctionById, segmentById, stockById, signature };

@@ -18,9 +18,11 @@ export function destinations(logical, placement, id, options = {}) {
     seen.set(shape, [...previous.filter(z => !zoneIncluded(z, zone)), zone]); return true;
   };
   accept(start);
-  const offer = (node, zone, kind, contact) => {
+  const offer = (node, zone, kind, contact, stop) => {
     const g = node.state.groups.get(id);
-    const preferred = g.path.length === 1 ? (node.state.model.segmentById[g.path[0].segment].length - g.total) / 2 : undefined;
+    const space = g.path.length === 1 ? node.state.model.segmentById[g.path[0].segment].length - g.total : undefined;
+    const position = stop?.anchor === 'start' ? 0 : stop?.anchor === 'end' ? space : space / 2;
+    const preferred = space == null ? undefined : g.path[0].direction === -1 ? space - position : position;
     const target = { ...placement, [id]: pickValue(zone.bounds(id), preferred) };
     if (!zone.accepts(target)) throw Error('Destination extérieure à la zone atteignable.');
     const steps = []; for (let n = node; n.parent; n = n.parent) steps.unshift(n.transition);
@@ -35,13 +37,13 @@ export function destinations(logical, placement, id, options = {}) {
       if (kind === 'contact') { existing.kind = kind; existing.contact = contact; }
       return;
     }
-    choices.set(fingerprint, { logical: node.state, placement: target, legs, kind, contact, segment: g.path.length === 1 ? g.path[0].segment : null, group: id, startKey: start.key });
+    choices.set(fingerprint, { logical: node.state, placement: target, legs, kind, contact, stop, segment: g.path.length === 1 ? g.path[0].segment : null, group: id, startKey: start.key });
   };
   for (let i = 0; i < queue.length; i++) {
     if (expanded >= (options.maxStates ?? 350)) return { choices: [...choices.values()], expanded, limited: true };
     const node = queue[i], g = node.state.groups.get(id); expanded++;
     if (node.parent) {
-      if (g.path.length === 1) offer(node, node.state.zone, 'park');
+      if (g.path.length === 1) for (const stop of options.stops?.[g.path[0].segment] || [undefined]) offer(node, node.state.zone, 'park', undefined, stop);
       if (g.cuts.some(c => c.kind === 'coupling')) offer(node, node.state.zone, 'junction');
       for (const coupled of couplingTransitions(node.state)) {
         if (![coupled.action.a.group, coupled.action.b.group].includes(id)) continue;

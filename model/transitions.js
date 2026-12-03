@@ -146,6 +146,7 @@ function walkAllowed(source, actor, path) {
   }
   for (const [node, uses] of perNode) {
     const stationary = [...source.groups.values()].filter(x => x.id !== actor).flatMap(x => x.path.slice(0, -1).map((_, i) => ({ exit: segmentEnds(model, x.path[i])[1], enter: segmentEnds(model, x.path[i + 1])[0] }))).filter(u => u.exit.junction === node);
+    for (const block of source.blocks.values()) if (block.group !== actor) for (const r of model.segmentById[block.segment].reserves || []) if (r.junction === node) stationary.push({ exit: { junction: node, port: r.ports[0] }, enter: { junction: node, port: r.ports[1] } });
     let clusters = [], cluster = [];
     for (const use of uses) {
       if (cluster.length && use.distance - cluster.at(-1).distance >= g.total) { clusters.push(cluster); cluster = []; }

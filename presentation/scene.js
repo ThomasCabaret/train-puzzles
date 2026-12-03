@@ -6,17 +6,30 @@ export const crossingDrawing = {
   tracks: {
     west: [{ x: 60, y: 330 }, { x: 480, y: 330 }],
     east: [{ x: 480, y: 330 }, { x: 1040, y: 330 }],
-    siding: [{ x: 480, y: 330 }, { x: 458, y: 323 }, { x: 437, y: 303 }, { x: 423, y: 277 }, { x: 416, y: 248 }]
+    lead: [{ x: 480, y: 330 }, { x: 477, y: 300 }, { x: 455, y: 280 }, { x: 420, y: 270 }],
+    siding: [{ x: 420, y: 270 }, { x: 420, y: 150 }]
   }
 };
 export const stockDrawing = { bodyWidth: 16, outlineWidth: 20, bodyInset: 17, hookRadius: 5, hookStemInset: 10 };
+export const bridgeDrawing = {
+  width: 1100, height: 480,
+  tracks: {
+    main: [{ x: 550, y: 400 }, { x: 1040, y: 400 }],
+    left: [{ x: 550, y: 400 }, { x: 430, y: 400 }, { x: 345, y: 375 }, { x: 280, y: 320 }, { x: 250, y: 245 }, { x: 270, y: 175 }, { x: 330, y: 120 }, { x: 425, y: 100 }],
+    bridge: [{ x: 425, y: 100 }, { x: 475, y: 100 }],
+    right: [{ x: 475, y: 100 }, { x: 560, y: 120 }, { x: 620, y: 175 }, { x: 650, y: 245 }, { x: 620, y: 310 }, { x: 560, y: 345 }, { x: 550, y: 400 }]
+  }
+};
 export const stockStyle = {
   LA: { label: 'Locomotive A', mark: 'A', color: '#67b9ae' },
   A1: { label: 'Wagon A1', mark: 'A1', color: '#67b9ae' },
   A2: { label: 'Wagon A2', mark: 'A2', color: '#67b9ae' },
   LB: { label: 'Locomotive B', mark: 'B', color: '#e9a365' },
   B1: { label: 'Wagon B1', mark: 'B1', color: '#e9a365' },
-  B2: { label: 'Wagon B2', mark: 'B2', color: '#e9a365' }
+  B2: { label: 'Wagon B2', mark: 'B2', color: '#e9a365' },
+  L: { label: 'Locomotive', mark: 'L', color: '#b7c7a6' },
+  X: { label: 'Wagon bleu', mark: 'A', color: '#67b9ce' },
+  Y: { label: 'Wagon rouge', mark: 'B', color: '#de8a77' }
 };
 export function onPolyline(points, fraction) {
   const lengths = points.slice(1).map((p, i) => Math.hypot(p.x - points[i].x, p.y - points[i].y));

@@ -11,14 +11,14 @@
 <body class="crossing-app">
   <header class="topbar">
     <a class="brand" href="./index.html"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="M8 28V4m7 24V4m2 13c6-1 7-6 7-13M17 24C28 22 30 13 30 4"/><path class="sleepers" d="M5 8h13M5 15h13M5 22h13"/></svg></span><span>LES AIGUILLEURS<span class="brand-sub">L’art de trouver le passage.</span></span></a>
-    <nav class="puzzle-nav" aria-label="Choix du puzzle"><a href="./index.html" aria-current="page">Le croisement</a><a href="./classic.html#pont">Le pont bas</a></nav>
+    <nav class="puzzle-nav" aria-label="Choix du puzzle"><a href="./index.html" aria-current="page">Le croisement</a><a href="./bridge.html">Le pont bas</a></nav>
     <div class="top-links"><button class="text-button" id="rules-button">Règles et sources</button><button class="text-button" id="help-button">Comment jouer <span class="help-circle">?</span></button></div>
   </header>
     <main id="main">
       <div class="puzzle-heading"><h1>Le croisement</h1><p>Deux trains. Un petit garage. À vous de trouver le passage.</p><span class="puzzle-material">2 locomotives · 4 wagons</span></div>
       <section class="game" aria-label="Plateau de jeu">
         <div class="board-toolbar"><div class="board-title">PLAN DE VOIES<span class="board-divider"></span><span id="board-scale">Sélectionnez un véhicule</span></div><div class="board-actions"><div class="move-counter"><strong id="move-count">0</strong><span>déplacements</span></div><button id="undo" title="Annuler (Ctrl Z)">Annuler</button><button id="reset">Recommencer</button></div></div>
-        <div class="board-wrap"><svg id="board" viewBox="0 100 1100 360" role="group" aria-label="Réseau ferroviaire : cliquez sur un véhicule, une liaison ou une destination fantôme"></svg></div>
+        <div class="board-wrap"><svg id="board" viewBox="0 45 1100 410" role="group" aria-label="Réseau ferroviaire : cliquez sur un véhicule, une liaison ou une destination fantôme"></svg></div>
         <div class="mouse-legend"><span><i class="legend-selected"></i>Convoi sélectionné</span><span><i class="legend-ghost"></i>Destination possible</span><span><i class="legend-coupler"></i>Liaison cliquable</span></div>
         <div class="board-status" role="status" aria-live="polite"><span class="status-mark" id="status-mark">i</span><span id="status">Cliquez sur une locomotive ou un wagon.</span><span class="save-status" id="save-status"></span></div>
       </section>
@@ -33,6 +33,7 @@
         <div class="solution-content"><p>Voir le croisement se résoudre depuis le départ, avec tous les déplacements et attelages. Votre partie est conservée.</p>
           <div class="solution-controls"><button class="text-button" id="show-solution">Voir la solution</button><label><input type="checkbox" id="solution-fast"> Lecture accélérée</label><button class="text-button" id="solution-return" hidden>Revenir à ma partie</button></div>
           <p id="solution-progress" hidden></p>
+          <details class="solution-transcript"><summary>Lire les étapes</summary><ol id="solution-steps"><li>Lancez la solution pour afficher les étapes.</li></ol></details>
         </div>
       </details>
       <div class="victory" id="victory" hidden><div><span class="eyebrow">LA VOIE EST LIBRE</span><h2>Les trains se sont croisés !</h2><p>Les deux locomotives retrouvent leurs wagons, dans le bon ordre et dans le bon sens.</p></div><button class="drive-button primary" id="play-again">Rejouer</button></div>

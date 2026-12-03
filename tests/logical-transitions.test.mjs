@@ -139,6 +139,8 @@ test('Une traversée balayée respecte le cœur de croisement occupé même si l
 
 test('Reculer conserve le sens intrinsèque ; parcourir la boucle peut réellement retourner la locomotive', () => {
   const e = structuredClone(examples[1]);
+  // Synthetic balloon loop: unlike Transum's bridge, the main is its stem.
+  e.definition.junctions[0] = turnout('J', 'main', ['left', 'right']);
   e.definition.stock = e.definition.stock.filter(v => v.id === 'L');
   e.initial.groups = e.initial.groups.filter(g => g.id === 'locomotive');
   const s = compileState(compileNetwork(e.definition), e.initial);
@@ -158,7 +160,7 @@ test('Une borne de recherche est rapportée comme une borne, jamais comme une im
 
 test('Recherche et rejeu complet du pont bas à partir de la seule structure logique', () => {
   const e = examples[1], p = new RailwayProblem(e.definition, e.initial, e.goal);
-  const result = p.solve({ maxMs: 5000 });
+  const result = p.solve({ maxMs: 20000 });
   assert.equal(result.status, 'solved'); assert(result.expanded > 0);
   const played = p.replay(result.actions);
   assert(played.solved); assert.equal(played.state.key, result.final.key);

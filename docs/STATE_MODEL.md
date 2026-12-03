@@ -205,7 +205,7 @@ Les quatre exemples de [`model/examples.js`](../model/examples.js) sont indépen
 
 | Exemple | Réseau | Matériel | Vérification réalisée |
 | --- | --- | --- | --- |
-| Passing Trains | 3 segments, 1 aiguillage | 2 locomotives, 4 wagons | État initial, capacité du garage, formations opposées et sens des locomotives |
+| Passing Trains | 4 segments, 1 aiguillage | 2 locomotives, 4 wagons | État initial, capacité du garage, formations opposées et sens des locomotives |
 | Low Bridge | 4 segments formant une boucle et une branche | 1 locomotive, 2 wagons | État initial, restriction sous le pont, objectifs par arcs et orientation |
 | Primary School Puzzle, dessin droit | 6 segments, 3 aiguillages | Locomotive longue et 2 wagons | État initial, tiroir trop court et engagement partiel verrouillant une jonction |
 | Inglenook | 5 segments, 2 aiguillages | 1 locomotive, 8 wagons | Garages 5–3–3, rames pleines, cible formée à travers une jonction |
@@ -243,4 +243,4 @@ console.log(state.witness());            // diagnostic seulement, hors clé
 
 Le prototype borne les longueurs d’entrée, le nombre de convois et la taille des parcours pour conserver des calculs numériques sûrs. Les longueurs fixes sont rationnelles à unité commune, les marges sont continues, les jonctions sont idéalisées et les convois sont des chaînes ouvertes. Pas de physique de roulement, de courbure minimale, de câbles, de gravité ni de plaque tournante dans cette version.
 
-Le moteur semi-graphique du croisement interprète les déroulements vérifiés sans inventer des déplacements pour améliorer le dessin ; les autres familles ne sont pas encore reliées à cette interface.
+Le moteur semi-graphique relie maintenant le croisement et le pont à la souris. Voir les [positions d’intérêt et réservations de dégagement](PRESENTATION_REFINEMENT.md).

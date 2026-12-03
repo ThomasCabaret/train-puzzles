@@ -24,7 +24,7 @@ export function buildCrossingSolution() {
     steps.push({ type: 'move', vehicle, label, choice }); session.commit(choice);
   }
   const park = (vehicle, segment) => go(vehicle, s => groupOf(s.logical, vehicle).path.length === 1 && wholly(s.logical, vehicle, segment), `Amener ${name(vehicle)} sur ${segmentName[segment]}.`);
-  const contact = (vehicle, a, b) => go(vehicle, s => Boolean(available(s, a, b)), `Approcher ${name(a)} de ${name(b)}.`);
+  const contact = (vehicle, a, b) => go(vehicle, s => Boolean(available(s, a, b)), `Mettre ${name(a)} et ${name(b)} au contact.`);
   function join(a, b) {
     const result = available(session, a, b);
     require(result, `Attelage ${a} / ${b} indisponible.`);

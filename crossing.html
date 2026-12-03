@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#183238"><meta name="description" content="Faites se croiser deux trains. Sélectionnez un convoi, choisissez sa destination fantôme et composez vos rames à la souris.">
+  <title>Le croisement · 2 wagons · Les Aiguilleurs</title>
+  <link rel="icon" href="./assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./assets/style.css"><link rel="stylesheet" href="./assets/crossing.css">
+  <script type="module" src="./src/crossing-app.js"></script>
+</head>
+<body class="crossing-app" data-puzzle="crossing-two">
+  <header class="topbar">
+    <a class="brand" href="./index.html"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="M8 28V4m7 24V4m2 13c6-1 7-6 7-13M17 24C28 22 30 13 30 4"/><path class="sleepers" d="M5 8h13M5 15h13M5 22h13"/></svg></span><span>LES AIGUILLEURS<span class="brand-sub">L’art de trouver le passage.</span></span></a>
+    <nav class="puzzle-nav" aria-label="Puzzles"><a href="./index.html">Croisement · 1 wagon</a><a href="./crossing.html" aria-current="page">Croisement · 2 wagons</a><a href="./crossing-three.html">Croisement · 3 wagons</a><a href="./bridge.html">Le pont bas</a><a href="./school.html">Y · garage court</a><a href="./school-triangle.html">Y · tiroir gauche court</a></nav>
+    <div class="top-links"><button class="text-button" id="rules-button">Règles et sources</button><button class="text-button" id="help-button">Comment jouer <span class="help-circle">?</span></button></div>
+  </header>
+    <main id="main">
+      <section class="game" aria-label="Plateau de jeu">
+        <header class="puzzle-heading">
+          <h1>Le croisement · 2 wagons</h1>
+          <nav class="puzzle-sequence" aria-label="Parcours des puzzles"><a rel="prev" href="./index.html" aria-label="Précédent · Croisement · 1 wagon">Précédent</a><a rel="next" href="./crossing-three.html" aria-label="Suivant · Croisement · 3 wagons">Suivant</a></nav>
+        </header>
+        <div class="board-toolbar"><div class="board-state"><span id="board-scale">Aucun véhicule sélectionné</span><span class="switch-status" id="switch-status" hidden>Garage engagé · passage principal bloqué</span></div><div class="board-actions"><div class="move-counter"><strong id="move-count">0</strong><span>manœuvres</span></div><button id="undo" title="Annuler (Ctrl Z)">Annuler</button><button id="reset">Recommencer</button></div></div>
+        <div class="board-stage">
+          <div class="board-wrap"><svg id="board" viewBox="0 45 1100 410" role="group" aria-label="Réseau ferroviaire : cliquez sur un véhicule, une liaison ou une destination fantôme"></svg></div>
+          <div class="victory" id="victory" hidden><div><span class="eyebrow">LA VOIE EST LIBRE</span><h2>Les trains se sont croisés !</h2><p>Chaque rame repart de l’autre côté avec sa locomotive en tête.</p></div><button class="drive-button primary" id="play-again">Rejouer</button></div>
+        </div>
+        <section class="selection-panel" id="selection-panel" aria-label="Sélection et destinations" hidden>
+          <h2 id="selection-title"></h2>
+          <div id="selected-stock" class="selected-stock"></div><p id="selection-help"></p>
+          <div id="destinations" class="destinations" role="group" aria-label="Toutes les positions atteignables"></div>
+        </section>
+        <div class="mouse-legend"><span id="length-legend" class="length-legend"></span><span><i class="legend-selected"></i>Convoi sélectionné</span><span><i class="legend-ghost"></i>Destination possible</span><span><i class="legend-coupler"></i>Liaison cliquable</span></div>
+        <div class="board-status" role="status" aria-live="polite"><span class="status-mark" id="status-mark">i</span><span id="status">Cliquez sur une locomotive ou un wagon.</span><span class="save-status" id="save-status"></span></div>
+      </section>
+      <div class="puzzle-notes">
+      <section class="objectives" aria-label="Objectifs"><div class="objective-heading"><h2>Votre objectif</h2></div><p>Faites repartir chaque train de l’autre côté, avec ses deux wagons dans le même ordre et sa locomotive en tête. Le garage accueille une locomotive et un wagon.</p><div id="goals"></div></section>
+      <details class="solution-menu" id="solution-menu">
+        <summary>Un petit coup de pouce…</summary>
+        <div class="solution-content"><p>Voir le croisement se résoudre depuis le départ, avec tous les déplacements et attelages. Votre partie est conservée.</p>
+          <div class="solution-controls"><button class="text-button" id="show-solution">Voir la solution</button><label><input type="checkbox" id="solution-fast"> Lecture accélérée</label><button class="text-button" id="solution-return" hidden>Revenir à ma partie</button></div>
+          <p id="solution-progress" hidden></p>
+          <details class="solution-transcript"><summary>Lire les étapes</summary><ol id="solution-steps"><li>Lancez la solution pour afficher les étapes.</li></ol></details>
+        </div>
+      </details>
+      <footer class="main-footer"><span>D’après <a href="https://www.transum.org/software/shunting/Puzzles.asp" target="_blank" rel="noopener">Passing Trains, Transum</a> · <a href="https://github.com/ThomasCabaret/train-puzzles" target="_blank" rel="noopener">Le code et les sources</a></span><span><kbd>Échap</kbd> Désélectionner <kbd>Ctrl Z</kbd> Annuler</span></footer>
+      </div>
+    </main>
+  <dialog id="info-dialog"><div class="dialog-header"><span class="eyebrow">LES AIGUILLEURS</span><button id="close-dialog" aria-label="Fermer">×</button></div><div id="dialog-content"></div><button class="drive-button primary dialog-done" id="dialog-done">C’est parti</button></dialog>
+  <noscript>Activez JavaScript pour jouer à ce puzzle.</noscript>
+</body>
+</html>

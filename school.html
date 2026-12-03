@@ -11,7 +11,7 @@
 <body class="crossing-app" data-puzzle="school-y">
   <header class="topbar">
     <a class="brand" href="./index.html"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="M8 28V4m7 24V4m2 13c6-1 7-6 7-13M17 24C28 22 30 13 30 4"/><path class="sleepers" d="M5 8h13M5 15h13M5 22h13"/></svg></span><span>LES AIGUILLEURS<span class="brand-sub">L’art de trouver le passage.</span></span></a>
-    <nav class="puzzle-nav" aria-label="Puzzles"><a href="./index.html">Le croisement</a><a href="./bridge.html">Le pont bas</a><a href="./school.html" aria-current="page">Y · garage court</a><a href="./school-triangle.html">Y · tiroir gauche court</a></nav>
+    <nav class="puzzle-nav" aria-label="Puzzles"><a href="./index.html">Croisement · 1 wagon</a><a href="./crossing.html">Croisement · 2 wagons</a><a href="./crossing-three.html">Croisement · 3 wagons</a><a href="./bridge.html">Le pont bas</a><a href="./school.html" aria-current="page">Y · garage court</a><a href="./school-triangle.html">Y · tiroir gauche court</a></nav>
     <div class="top-links"><button class="text-button" id="rules-button">Règles et sources</button><button class="text-button" id="help-button">Comment jouer <span class="help-circle">?</span></button></div>
   </header>
     <main id="main">
@@ -20,16 +20,18 @@
           <h1>Le Y · garage court</h1>
           <nav class="puzzle-sequence" aria-label="Parcours des puzzles"><a rel="prev" href="./bridge.html" aria-label="Précédent · Le pont bas">Précédent</a><a rel="next" href="./school-triangle.html" aria-label="Suivant · Y · tiroir gauche court">Suivant</a></nav>
         </header>
-        <div class="board-toolbar"><div class="board-title" id="board-scale">Aucun véhicule sélectionné</div><div class="board-actions"><div class="move-counter"><strong id="move-count">0</strong><span>déplacements</span></div><button id="undo" title="Annuler (Ctrl Z)">Annuler</button><button id="reset">Recommencer</button></div></div>
-        <div class="board-wrap"><svg id="board" viewBox="0 0 1100 455" role="group" aria-label="Réseau ferroviaire : cliquez sur un véhicule, une liaison ou une destination fantôme"></svg></div>
-        <div class="mouse-legend"><span id="length-legend" class="length-legend"></span><span><i class="legend-selected"></i>Convoi sélectionné</span><span><i class="legend-ghost"></i>Destination possible</span><span><i class="legend-coupler"></i>Liaison cliquable</span></div>
-        <div class="board-status" role="status" aria-live="polite"><span class="status-mark" id="status-mark">i</span><span id="status">Cliquez sur une locomotive ou un wagon.</span><span class="save-status" id="save-status"></span></div>
+        <div class="board-toolbar"><div class="board-state"><span id="board-scale">Aucun véhicule sélectionné</span><span class="switch-status" id="switch-status" hidden>Garage engagé · passage principal bloqué</span></div><div class="board-actions"><div class="move-counter"><strong id="move-count">0</strong><span>manœuvres</span></div><button id="undo" title="Annuler (Ctrl Z)">Annuler</button><button id="reset">Recommencer</button></div></div>
+        <div class="board-stage">
+          <div class="board-wrap"><svg id="board" viewBox="0 0 1100 455" role="group" aria-label="Réseau ferroviaire : cliquez sur un véhicule, une liaison ou une destination fantôme"></svg></div>
+          <div class="victory" id="victory" hidden><div><span class="eyebrow">LA VOIE EST LIBRE</span><h2>Les wagons ont échangé leurs places !</h2><p>Les wagons sont sur les bras opposés. La locomotive est revenue au repère de départ.</p></div><button class="drive-button primary" id="play-again">Rejouer</button></div>
+        </div>
         <section class="selection-panel" id="selection-panel" aria-label="Sélection et destinations" hidden>
           <h2 id="selection-title"></h2>
           <div id="selected-stock" class="selected-stock"></div><p id="selection-help"></p>
-          <div id="destinations" class="destinations"></div><details id="intermediate-menu" class="intermediate-menu" hidden><summary>Positions intermédiaires aux aiguillages</summary><div id="partial-destinations" class="destinations"></div></details>
+          <div id="destinations" class="destinations" role="group" aria-label="Toutes les positions atteignables"></div>
         </section>
-        <div class="victory" id="victory" hidden><div><span class="eyebrow">LA VOIE EST LIBRE</span><h2>Les wagons ont échangé leurs places !</h2><p>Les wagons sont sur les bras opposés. La locomotive est revenue au repère de départ.</p></div><button class="drive-button primary" id="play-again">Rejouer</button></div>
+        <div class="mouse-legend"><span id="length-legend" class="length-legend"></span><span><i class="legend-selected"></i>Convoi sélectionné</span><span><i class="legend-ghost"></i>Destination possible</span><span><i class="legend-coupler"></i>Liaison cliquable</span></div>
+        <div class="board-status" role="status" aria-live="polite"><span class="status-mark" id="status-mark">i</span><span id="status">Cliquez sur une locomotive ou un wagon.</span><span class="save-status" id="save-status"></span></div>
       </section>
       <div class="puzzle-notes">
       <section class="objectives" aria-label="Objectifs"><div class="objective-heading"><h2>Votre objectif</h2></div><p>Échangez les wagons vert et violet entre les bras du Y, puis ramenez la locomotive au repère de départ. Le garage supérieur ne peut contenir qu’un wagon.</p><div id="goals"></div></section>

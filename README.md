@@ -2,19 +2,19 @@
 
 Un atelier de casse-têtes ferroviaires jouable dans un navigateur. Application statique en français, sans compte, sans serveur applicatif, sans dépendance de production et sans ressource externe à charger.
 
-Le **croisement** utilise le moteur logique et une interface à la souris : attelages sur le plateau, destinations fantômes et manœuvres animées. Une partie complète est vérifiée via les mêmes opérations que l’interface. Le **pont bas** utilise désormais le même moteur et les mêmes contrôles à la souris sur `bridge.html`. Les deux versions du **Y** sont jouables sur `school.html` et `school-triangle.html`, avec leurs restrictions distinctes et leurs solutions animées. Les autres énoncés sont inventoriés dans [docs/SOURCES.md](docs/SOURCES.md) et [docs/transum-inventory.json](docs/transum-inventory.json).
+Le catalogue jouable propose les croisements à un, deux et trois wagons, le pont bas et les deux versions du Y. Les six puzzles partagent une grille logique, les mêmes commandes à la souris et une démonstration minimale en nombre de manœuvres. Les autres énoncés sont inventoriés dans [docs/SOURCES.md](docs/SOURCES.md) et [docs/transum-inventory.json](docs/transum-inventory.json).
 
-Le croisement vient de [Passing Trains, Transum](https://www.transum.org/software/shunting/Puzzles.asp). La [précision de l’auteur](https://www.transum.org/Software/SW/Starter_of_the_day/starter_January9.ASP) exige de restituer les rames et de ne pas supposer que deux wagons tiennent dans le garage. Notre métrique choisie est donc locomotive 1, wagon 2, garage 3 ; les voies principales non cotées mesurent 12 et 16. Le modèle et le dessin restent indépendants.
+Le croisement à deux wagons vient de [Passing Trains, Transum](https://www.transum.org/software/shunting/Puzzles.asp). La [précision de l’auteur](https://www.transum.org/Software/SW/Starter_of_the_day/starter_January9.ASP) exige de restituer les rames et de ne pas supposer que deux wagons tiennent dans le garage. Dans notre adaptation, la locomotive mesure une unité, le wagon deux et le garage utile trois. Toute occupation de l’approche d’une unité bloque le passage principal. La variante à trois wagons utilise un garage de sept unités et une voie droite trop courte pour les deux rames.
 
 Les [autres versions du classique](docs/CROSSING_VARIANTS.md) précisent des règles différentes et incluent une formulation à *n* wagons. L’attelage entre locomotives et la traction d’une locomotive par l’autre restent des conventions de notre adaptation. Le plateau occupe maintenant le centre de l’écran ; les corps des véhicules sont séparés et seuls leurs petits attelages se rejoignent.
 
 ## Jouer
 
 1. Cliquer sur une locomotive ou un wagon : sa composante attelée est sélectionnée, le véhicule cliqué est mis en évidence.
-2. Survoler les repères numérotés ou leurs boutons pour voir le convoi fantôme à destination, puis cliquer sur le fantôme, son repère ou son bouton.
+2. Survoler un bouton numéroté pour voir le convoi fantôme, puis cliquer pour jouer. La rangée contient toutes les positions atteignables avec le convoi sélectionné. Les numéros affichés sur la voie signalent les positions suggérées.
 3. Le convoi suit les rails, règle les aiguillages libres et change de sens si nécessaire. Les autres véhicules restent immobiles.
 4. Cliquer sur un point plein entre deux véhicules pour dételer ; un point creux au contact permet de ratteler. Un wagon sans moteur doit être attelé avant de bouger.
-5. **Annuler** ou Ctrl/Cmd Z revient sur toute la dernière manœuvre ou le dernier attelage. La partie se sauvegarde sur cet appareil.
+5. Chaque marche continue dans un sens compte pour une manœuvre. Un trajet avec une marche arrière compte donc pour deux. Les attelages et les dételages sont gratuits. **Annuler** ou Ctrl/Cmd Z revient sur le dernier clic. La partie se sauvegarde sur cet appareil.
 
 Sur téléphone, le plateau défile horizontalement pour conserver des véhicules lisibles.
 
@@ -38,9 +38,9 @@ npm run build
 
 Le dossier `dist/` contient le site complet. Pour le servir exactement comme l’artefact de déploiement : `node scripts/serve.mjs --dist`. Les références, tests et outils de recherche de solutions restent hors de `dist/`.
 
-Le premier moteur à cellules, conservé comme archive dans `classic.html`, est décrit dans [docs/ENGINE.md](docs/ENGINE.md). Ses définitions se trouvent dans `src/puzzles.js` ; les deux puzzles publiés utilisent désormais `model/examples.js`.
+Le premier moteur à cellules, conservé comme archive dans `classic.html`, est décrit dans [docs/ENGINE.md](docs/ENGINE.md). Le catalogue actuel utilise les définitions de [model/grid-catalog.js](model/grid-catalog.js) et le moteur de [model/grid.js](model/grid.js).
 
-Un **moteur logique exécutable, sans géométrie**, est implémenté dans `model/`. Il construit les états symboliques, génère les déplacements légaux, attelle et dételle, puis recherche et rejoue des solutions depuis les seuls états initiaux. Il conserve les orientations, les longueurs et les contraintes de position relative, sans cellules ni coordonnées graphiques. Voir le [modèle d’état](docs/STATE_MODEL.md), le [moteur et son API](docs/LOGICAL_ENGINE.md) et le [contrat de données](model/types.d.ts).
+La grille mémorise les intervalles unitaires occupés, le sens des véhicules et leur regroupement par attelage. Les degrés de liberté d’un aiguillage se déduisent de son occupation. La projection vers le dessin préserve les positions exactes aux arrêts et interpole le mouvement entre elles. Le [moteur symbolique continu](docs/LOGICAL_ENGINE.md) reste disponible pour l’analyse des instances.
 
 ```sh
 npm run model:check                         # valider les cinq états initiaux
@@ -49,7 +49,27 @@ npm run logic:solve -- school-triangle
 npm run crossing:check                      # partie complète via les destinations de l’interface
 ```
 
-Les tests recherchent réellement des solutions au pont bas et au triangle. Pour le croisement, ils rejouent la stratégie de `presentation/solution.js`, également utilisée par la démonstration facultative, avec les destinations locales et les points d’attelage. Ils vérifient les débuts et fins des animations et l’immobilité des autres véhicules. Le solveur global reste distinct du planificateur local. Voir [l’architecture de l’interface](docs/MOUSE_ENGINE.md).
+Le solveur explore la grille par nombre de manœuvres. Les traces publiées sont rejouées par les mêmes opérations que l’interface. Les tests contrôlent les graduations aux arrêts, la continuité de l’animation et le dégagement entre les contours des véhicules.
+
+| Puzzle | Voie gauche / droite | Garage utile | Minimum |
+| --- | ---: | ---: | ---: |
+| Croisement à 1 wagon | 3 / 5 | 3 | 15 |
+| Croisement à 2 wagons | 7 / 9 | 3 | 18 |
+| Croisement à 3 wagons | 7 / 9 | 7 | 27 |
+| Pont bas | | | 14 |
+| Y · garage court | | | 17 |
+| Y · tiroir gauche court | | | 19 |
+
+Pour recalculer une trace, `node scripts/solve-grid.mjs bridge` utilise le solveur JavaScript. Pour les deux croisements plus volumineux, le solveur hors ligne compacte les occupations. Sa recherche par couleurs fournit une borne inférieure, puis la recherche exacte garde les identités des wagons et leur ordre final. Le navigateur rejoue la trace sans requérir cet outil.
+
+```sh
+mkdir -p artifacts
+g++ -std=c++20 -O3 scripts/solve-crossings.cpp -o artifacts/solve-crossings
+artifacts/solve-crossings 2 7 9 1 bfs 3 > artifacts/croisement-2.txt
+node scripts/solve-grid.mjs crossing-two artifacts/croisement-2.txt
+artifacts/solve-crossings 3 7 9 1 colors 7 > artifacts/croisement-3.txt
+node scripts/solve-grid.mjs crossing-three artifacts/croisement-3.txt
+```
 
 ## GitHub Pages
 

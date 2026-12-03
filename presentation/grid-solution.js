@@ -1,0 +1,40 @@
+import { gridCatalog } from '../model/grid-catalog.js';
+import { gridSolutions } from '../model/grid-solutions.js';
+import { GridSession } from './grid-session.js';
+
+export function buildGridSolution(mode) {
+  const session = new GridSession(gridCatalog[mode]);
+  const proof = gridSolutions[mode];
+  if (!proof) throw Error('Solution indisponible pour ce puzzle.');
+  const vehicleName = id => id === 'L' ? 'la locomotive' : id.startsWith('L') ? `la locomotive ${id.slice(1)}` : `le wagon ${id}`;
+  const positions = {
+    west: 'la voie de gauche', east: 'la voie de droite', lead: 'l’approche du garage', siding: 'le garage',
+    base: 'la voie de départ', north: 'le garage supérieur', left: 'l’arc gauche', right: 'l’arc droit',
+    main: 'la voie principale', bridge: 'le passage sous le pont'
+  };
+  if (mode.startsWith('school')) Object.assign(positions, { left: 'le bras gauche', right: 'le bras droit' });
+  const steps = [];
+  for (const action of proof.actions) {
+    if (action.type === 'move') {
+      const { grid, current } = session;
+      const actor = current.groups.find(g => grid.stock[g.rank].id === action.vehicle);
+      const turn = actor && [...grid.moves(current, actor)].find(t => t.direction === action.direction &&
+        t.moved.cells.every((cell, i) => cell === action.cells[i]) && t.moved.cells.length === action.cells.length);
+      if (!turn) throw Error('Manœuvre de démonstration introuvable.');
+      const vehicle = grid.stock[actor.members.map(Math.abs).find(id => grid.stock[id].powered)].id;
+      const choice = session.choice([turn], vehicle);
+      const destination = choice.segment ? `${positions[choice.segment]}, repère ${choice.repere}` : 'la position indiquée près de l’aiguillage';
+      steps.push({ type: 'move', vehicle, label: `Amener ${vehicleName(vehicle)} vers ${destination}.`, choice });
+      session.commit(choice);
+    } else {
+      const left = action.type === 'split' ? session.logical.groups.get(action.group).members[action.at - 1] :
+        session.logical.groups.get(action.a.group).members.at(action.a.side === 'start' ? 0 : -1);
+      const right = action.type === 'split' ? session.logical.groups.get(action.group).members[action.at] :
+        session.logical.groups.get(action.b.group).members.at(action.b.side === 'start' ? 0 : -1);
+      steps.push({ type: 'coupling', vehicle: left.vehicle, label: `${action.type === 'split' ? 'Dételer' : 'Atteler'} ${vehicleName(left.vehicle)} et ${vehicleName(right.vehicle)}.`, action });
+      session.toggle(action);
+    }
+  }
+  if (!session.solved || session.count !== proof.maneuvers) throw Error('Le rejeu de la solution minimale a échoué.');
+  return steps;
+}

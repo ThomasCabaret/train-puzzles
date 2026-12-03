@@ -11,9 +11,9 @@ const initial = (puzzle, groups, other = {}) => ({ version: 1, puzzle, groups, .
 const crossing = {
   id: 'passing-trains', source, title: 'Passing Trains',
   clarification: 'https://www.transum.org/Software/SW/Starter_of_the_day/starter_January9.ASP',
-  assumptions: ['Locomotive de longueur 1, wagon de longueur 2, garage de longueur 3 : métrique choisie pour garantir locomotive + wagon et exclure deux wagons, conformément à la précision de Transum.', 'Les grandes voies, non cotées par Transum, mesurent ici 12 et 16.', 'Attelages possibles aux deux extrémités ; rames initiales attelées ; compositions et orientations finales identiques au départ.'],
+  assumptions: ['Locomotive de longueur 1, wagon de longueur 2, garage de longueur 3 : métrique choisie pour garantir locomotive + wagon et exclure deux wagons, conformément à la précision de Transum.', 'Les grandes voies, non cotées par Transum, mesurent ici 12 et 16.', 'Attelages possibles aux deux extrémités ; rames initiales attelées ; compositions et orientations finales identiques au départ.', 'Choix de cette adaptation : attelage locomotive–locomotive permis ; un convoi motorisé peut transporter d’autres locomotives. Ces permissions ne sont pas explicitement attestées par Transum.'],
   definition: {
-    version: 1, id: 'passing-trains', unit: 'longueur d’un wagon',
+    version: 1, id: 'passing-trains', unit: 'unité choisie : locomotive 1, wagon 2',
     junctions: [buffer('W'), buffer('E'), buffer('S'), turnout('J', 'stem', ['main', 'siding'])],
     segments: [edge('west', end('W'), end('J', 'main'), 12), edge('east', end('J', 'stem'), end('E'), 16), edge('siding', end('J', 'siding'), end('S'), 3)],
     stock: [vehicle('LA', 'engine'), vehicle('A1', 'wagon', 2), vehicle('A2', 'wagon', 2), vehicle('LB', 'engine'), vehicle('B1', 'wagon', 2), vehicle('B2', 'wagon', 2)]

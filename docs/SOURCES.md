@@ -2,6 +2,8 @@
 
 Source identifiée par Thomas : [Classic Shunting Puzzles, Transum](https://www.transum.org/software/shunting/Puzzles.asp). Consultation et téléchargement des six images et de la page : 2 décembre 2026.
 
+Le [relevé complémentaire des variantes du croisement](CROSSING_VARIANTS.md) compare les règles explicites de Transum, Carl Arendt et une formulation universitaire à *n* wagons. Il distingue ces variantes des conventions choisies pour notre partie.
+
 Le relevé exploitable est dans [transum-inventory.json](transum-inventory.json) : topologies, positions de départ, véhicules, restrictions, capacités connues et points indéterminés. Les images de travail sont conservées dans `docs/reference/` sur le poste, hors Git et hors déploiement. L’application utilise ses propres dessins SVG, avec un lien vers l’énoncé d’origine dans chaque fiche de règles.
 
 ## Ce que la source permet d’établir

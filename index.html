@@ -11,33 +11,23 @@
 <body class="crossing-app">
   <header class="topbar">
     <a class="brand" href="./index.html"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="M8 28V4m7 24V4m2 13c6-1 7-6 7-13M17 24C28 22 30 13 30 4"/><path class="sleepers" d="M5 8h13M5 15h13M5 22h13"/></svg></span><span>LES AIGUILLEURS<span class="brand-sub">L’art de trouver le passage.</span></span></a>
-    <div class="top-links"><button class="text-button" id="help-button">Comment jouer <span class="help-circle">?</span></button><a href="https://github.com/ThomasCabaret/train-puzzles" target="_blank" rel="noopener" class="text-button">Le code</a></div>
+    <nav class="puzzle-nav" aria-label="Choix du puzzle"><a href="./index.html" aria-current="page">Le croisement</a><a href="./classic.html#pont">Le pont bas</a></nav>
+    <div class="top-links"><button class="text-button" id="rules-button">Règles et sources</button><button class="text-button" id="help-button">Comment jouer <span class="help-circle">?</span></button></div>
   </header>
-  <div class="app-layout">
-    <aside class="sidebar" aria-label="Choix du puzzle">
-      <div class="sidebar-heading"><span class="eyebrow">LE CARNET DE MANŒUVRES</span></div><h2>À vous de jouer.</h2>
-      <p class="sidebar-intro">Un peu de rails.<br>Beaucoup de possibilités.</p>
-      <nav id="puzzle-list" aria-label="Les puzzles">
-        <a class="puzzle-card active" href="./index.html" aria-current="page"><span class="card-top">À LA SOURIS<span class="card-state">EN COURS</span></span><strong>Le croisement</strong><svg class="card-preview" viewBox="0 0 240 60" aria-hidden="true"><path d="M10 44H230M115 44Q93 35 90 8" stroke="#82978a" stroke-width="3" fill="none"/><path d="M31 44H71" stroke="#67b9ae" stroke-width="10"/><path d="M168 44H208" stroke="#e9a365" stroke-width="10"/></svg><span class="card-tags"><span>2 locomotives</span><span>4 wagons</span></span></a>
-        <a class="puzzle-card" href="./classic.html#pont"><span class="card-top">AUTRE PUZZLE</span><strong>Le pont bas</strong><span class="card-tags"><span>1 locomotive</span><span>Une boucle</span></span></a>
-      </nav>
-      <div class="sidebar-note"><p><strong>Chaque attelage compte.</strong>Un wagon ne bouge qu’avec une locomotive. Cliquez sur les liaisons pour composer votre convoi.</p></div>
-      <div class="sidebar-footer">D’après <a href="https://www.transum.org/software/shunting/Puzzles.asp" target="_blank" rel="noopener">Passing Trains, Transum</a>.<br><a href="https://www.transum.org/software/shunting/Shunting1.png" target="_blank" rel="noopener">Voir le dessin d’origine</a></div>
-    </aside>
     <main id="main">
-      <div class="puzzle-heading"><div><div class="eyebrow">MANŒUVRES FERROVIAIRES</div><h1>Le croisement</h1><p>Deux trains face à face. Un garage pour une locomotive et un wagon.<br>Faites-les repartir de l’autre côté, avec leurs wagons dans le même ordre.</p></div></div>
+      <div class="puzzle-heading"><h1>Le croisement</h1><p>Deux trains. Un petit garage. À vous de trouver le passage.</p><span class="puzzle-material">2 locomotives · 4 wagons</span></div>
       <section class="game" aria-label="Plateau de jeu">
-        <div class="board-toolbar"><div class="board-title">PLAN DE VOIES<span class="board-divider"></span><span id="board-scale">Sélectionnez un véhicule</span></div><div class="board-actions"><button id="undo" title="Annuler (Ctrl Z)">Annuler</button><button id="reset">Recommencer</button></div></div>
-        <div class="board-wrap"><svg id="board" viewBox="0 0 1100 480" role="group" aria-label="Réseau ferroviaire : cliquez sur un véhicule, une liaison ou une destination fantôme"></svg></div>
+        <div class="board-toolbar"><div class="board-title">PLAN DE VOIES<span class="board-divider"></span><span id="board-scale">Sélectionnez un véhicule</span></div><div class="board-actions"><div class="move-counter"><strong id="move-count">0</strong><span>déplacements</span></div><button id="undo" title="Annuler (Ctrl Z)">Annuler</button><button id="reset">Recommencer</button></div></div>
+        <div class="board-wrap"><svg id="board" viewBox="0 100 1100 360" role="group" aria-label="Réseau ferroviaire : cliquez sur un véhicule, une liaison ou une destination fantôme"></svg></div>
         <div class="mouse-legend"><span><i class="legend-selected"></i>Convoi sélectionné</span><span><i class="legend-ghost"></i>Destination possible</span><span><i class="legend-coupler"></i>Liaison cliquable</span></div>
         <div class="board-status" role="status" aria-live="polite"><span class="status-mark" id="status-mark">i</span><span id="status">Cliquez sur une locomotive ou un wagon.</span><span class="save-status" id="save-status"></span></div>
       </section>
       <section class="selection-panel" aria-label="Sélection et destinations">
-        <div class="selection-heading"><div><span class="eyebrow">VOTRE SÉLECTION</span><h2 id="selection-title">Choisissez votre convoi.</h2></div><div class="move-counter"><strong id="move-count">0</strong><span>déplacements</span></div></div>
+        <div class="selection-heading"><h2 id="selection-title">Choisissez votre convoi.</h2></div>
         <div id="selected-stock" class="selected-stock"></div><p id="selection-help">Un clic sélectionne toute la composante attelée. Chaque véhicule reste identifiable.</p>
         <div id="destinations" class="destinations"></div>
       </section>
-      <section class="objectives" aria-label="Objectifs"><div class="objective-heading"><h2>À l’arrivée</h2><button class="text-button" id="rules-button">Règles et source</button></div><div id="goals"></div></section>
+      <section class="objectives" aria-label="Objectifs"><div class="objective-heading"><h2>Votre objectif</h2></div><p>Faites repartir chaque train de l’autre côté, avec ses deux wagons dans le même ordre et sa locomotive en tête. Le garage accueille une locomotive et un wagon.</p><div id="goals"></div></section>
       <details class="solution-menu" id="solution-menu">
         <summary>Un petit coup de pouce…</summary>
         <div class="solution-content"><p>Voir le croisement se résoudre depuis le départ, avec tous les déplacements et attelages. Votre partie est conservée.</p>
@@ -46,9 +36,8 @@
         </div>
       </details>
       <div class="victory" id="victory" hidden><div><span class="eyebrow">LA VOIE EST LIBRE</span><h2>Les trains se sont croisés !</h2><p>Les deux locomotives retrouvent leurs wagons, dans le bon ordre et dans le bon sens.</p></div><button class="drive-button primary" id="play-again">Rejouer</button></div>
-      <footer class="main-footer"><span>Les aiguillages se règlent pendant la manœuvre.</span><span><kbd>Échap</kbd> Désélectionner <kbd>Ctrl Z</kbd> Annuler</span></footer>
+      <footer class="main-footer"><span>D’après <a href="https://www.transum.org/software/shunting/Puzzles.asp" target="_blank" rel="noopener">Passing Trains, Transum</a> · <a href="https://github.com/ThomasCabaret/train-puzzles" target="_blank" rel="noopener">Le code et les sources</a></span><span><kbd>Échap</kbd> Désélectionner <kbd>Ctrl Z</kbd> Annuler</span></footer>
     </main>
-  </div>
   <dialog id="info-dialog"><div class="dialog-header"><span class="eyebrow">LES AIGUILLEURS</span><button id="close-dialog" aria-label="Fermer">×</button></div><div id="dialog-content"></div><button class="drive-button primary dialog-done" id="dialog-done">C’est parti</button></dialog>
   <noscript>Activez JavaScript pour jouer à ce puzzle.</noscript>
 </body>

@@ -6,6 +6,8 @@ Le **croisement** utilise le moteur logique et une interface à la souris : atte
 
 Le croisement vient de [Passing Trains, Transum](https://www.transum.org/software/shunting/Puzzles.asp). La [précision de l’auteur](https://www.transum.org/Software/SW/Starter_of_the_day/starter_January9.ASP) exige de restituer les rames et de ne pas supposer que deux wagons tiennent dans le garage. Notre métrique choisie est donc locomotive 1, wagon 2, garage 3 ; les voies principales non cotées mesurent 12 et 16. Le modèle et le dessin restent indépendants.
 
+Les [autres versions du classique](docs/CROSSING_VARIANTS.md) précisent des règles différentes et incluent une formulation à *n* wagons. L’attelage entre locomotives et la traction d’une locomotive par l’autre restent des conventions de notre adaptation. Le plateau occupe maintenant le centre de l’écran ; les corps des véhicules sont séparés et seuls leurs petits attelages se rejoignent.
+
 ## Jouer
 
 1. Cliquer sur une locomotive ou un wagon : sa composante attelée est sélectionnée, le véhicule cliqué est mis en évidence.

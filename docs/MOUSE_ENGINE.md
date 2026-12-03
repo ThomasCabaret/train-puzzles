@@ -19,6 +19,8 @@ L’instance choisie dans `model/examples.js` a trois segments, un aiguillage, d
 
 `CrossingSession`, dans `presentation/session.js`, relie ces objets, valide les opérations, conserve l’historique et sérialise la partie. Le navigateur importe ces modules directement. `src/crossing-app.js` gère les événements de la souris, les fantômes et le temps de l’animation ; il ne décide pas de la légalité d’une manœuvre.
 
+Le dessin raccourcit les corps en pixels le long de leur polyligne, sans changer l’encombrement métrique des véhicules. Chaque extrémité équipée porte une courte tige et un disque ; seuls ces disques se rejoignent au contact. La scène fournit ces crochets avec les corps, y compris pendant une animation et dans les fantômes. Le plateau est centré sur toute la largeur disponible, avec la navigation au-dessus et les destinations, objectifs et précisions en dessous.
+
 ## Du clic au fantôme
 
 Cliquer sur un véhicule met en évidence toute sa composante attelée, avec un accent sur le véhicule cliqué. Un wagon isolé est sélectionnable, mais reste immobile tant qu’il n’a pas de locomotive. Les liaisons pleines sont des dételages possibles ; les points creux sont des attelages réellement disponibles au contact, calculés sur la pose courante.

@@ -9,6 +9,7 @@ export const crossingDrawing = {
     siding: [{ x: 480, y: 330 }, { x: 458, y: 323 }, { x: 437, y: 303 }, { x: 423, y: 277 }, { x: 416, y: 248 }]
   }
 };
+export const stockDrawing = { bodyWidth: 16, outlineWidth: 20, bodyInset: 17, hookRadius: 5, hookStemInset: 10 };
 export const stockStyle = {
   LA: { label: 'Locomotive A', mark: 'A', color: '#67b9ae' },
   A1: { label: 'Wagon A1', mark: 'A1', color: '#67b9ae' },
@@ -56,14 +57,31 @@ function strokeOnWalk(model, walk, start, end, drawing) {
 function stockOnPath(model, members, path, q, id, drawing) {
   const result = []; let prefix = 0;
   for (const member of members) {
-    const v = model.stockById[member.vehicle], start = q + prefix, inset = .1;
-    const points = strokeOnWalk(model, path, start + inset, start + v.length - inset, drawing);
+    const v = model.stockById[member.vehicle], start = q + prefix;
+    const full = strokeOnWalk(model, path, start, start + v.length, drawing);
+    const length = full.slice(1).reduce((s, p, i) => s + Math.hypot(p.x - full[i].x, p.y - full[i].y), 0);
+    // Keep the shorter engine visibly elongated while leaving room for its hooks.
+    const inset = Math.min(stockDrawing.bodyInset, length * .38);
+    const points = slicePolyline(full, inset, length - inset);
     const center = onWalk(model, path, start + v.length / 2, drawing);
     const rear = onWalk(model, path, start, drawing), front = onWalk(model, path, start + v.length, drawing);
-    result.push({ id: member.vehicle, group: id, points, center, front: member.forward ? front : rear, rear: member.forward ? rear : front, engine: v.powered, color: stockStyle[member.vehicle]?.color || '#c5d3c5' });
+    const hooks = [];
+    for (const [end, from, to] of [[member.forward ? 'rear' : 'front', 0, stockDrawing.hookStemInset], [member.forward ? 'front' : 'rear', length - stockDrawing.hookStemInset, length]]) {
+      if (v[end].coupler) hooks.push({ end, points: slicePolyline(full, from, to), tip: end === (member.forward ? 'front' : 'rear') ? front : rear });
+    }
+    result.push({ id: member.vehicle, group: id, points, hooks, center, front: member.forward ? front : rear, rear: member.forward ? rear : front, engine: v.powered, color: stockStyle[member.vehicle]?.color || '#c5d3c5' });
     prefix += v.length;
   }
   return result;
+}
+function slicePolyline(points, from, to) {
+  const lengths = points.slice(1).map((p, i) => Math.hypot(p.x - points[i].x, p.y - points[i].y));
+  const total = lengths.reduce((a, b) => a + b, 0), result = [onPolyline(points, from / total)];
+  let d = 0;
+  for (let i = 1; i < points.length; i++) {
+    d += lengths[i - 1]; if (from < d && d < to) result.push(points[i]);
+  }
+  result.push(onPolyline(points, to / total)); return result;
 }
 export function scene(logical, placement, drawing = crossingDrawing) {
   return [...logical.groups.values()].flatMap(g => stockOnPath(logical.model, g.members, g.path, placement[g.id], g.id, drawing));

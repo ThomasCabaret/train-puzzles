@@ -1,25 +1,146 @@
-.crossing-app .sidebar{min-height:calc(100vh - 94px)}
-.crossing-app .puzzle-card{text-decoration:none;color:inherit;display:block}
+/* The crossing is a game screen: one centered board, navigation above it. */
+.crossing-app .topbar{height:68px;padding:0 28px;gap:24px}
+.crossing-app .brand{font-size:14px;letter-spacing:1.2px;gap:10px;white-space:nowrap}
+.crossing-app .brand-mark{width:36px;height:36px;padding:5px;border-radius:8px}
+.crossing-app .brand-mark svg{width:26px;height:26px}
+.crossing-app .brand-sub{display:none}
+.puzzle-nav{display:flex;align-items:center;gap:6px;margin-right:auto}
+.puzzle-nav a{padding:10px 15px;border-radius:6px;text-decoration:none;font-size:14px;color:#6b8078;white-space:nowrap}
+.puzzle-nav a[aria-current]{background:#e8efea;color:#254e40;font-weight:600}
+.puzzle-nav a:hover{background:#edf2ed;color:#254e40}
+.crossing-app .top-links{gap:22px;white-space:nowrap}
+.crossing-app .top-links .text-button{font-size:14px}
+.crossing-app main{max-width:1640px;width:calc(100% - 48px);padding:18px 0 24px;margin:0 auto}
+.crossing-app .puzzle-heading{gap:18px;align-items:baseline;justify-content:flex-start;margin:0 0 16px;flex-wrap:wrap}
+.crossing-app h1{font-size:28px;letter-spacing:-.8px;margin:0;font-weight:600}
+.crossing-app .puzzle-heading p{font-size:15px;line-height:1.5;max-width:none;color:#71837b}
+.puzzle-material{margin-left:auto;font-size:14px;color:#71837b}
+.crossing-app .game{margin:0;border-radius:10px;box-shadow:0 5px 24px #132f3510}
+.crossing-app .board-toolbar{height:56px;padding:0 22px}
+.crossing-app .board-title{font-size:12px;letter-spacing:1px}
+.crossing-app #board-scale{font-size:13px}
+.crossing-app .board-actions{align-items:center;gap:22px}
+.crossing-app .board-actions button{min-height:40px;font-size:14px}
+.crossing-app .move-counter{border:0;padding:0;margin:0;min-width:0;gap:7px;color:#c5d5c7}
+.crossing-app .move-counter strong{font-size:22px}
+.crossing-app .move-counter>span{font-size:12px;color:#9eb8ac}
 .crossing-app .board-wrap{overflow-x:auto}
-.crossing-app #board{display:block;width:100%;min-width:800px;min-height:0;aspect-ratio:1100/480}
-.crossing-app .board-title{font-size:12px}.crossing-app .board-actions button{min-height:38px;font-size:14px}
-.crossing-app .sidebar-note{margin-top:24px}.crossing-app .sidebar-note p{font-size:15px}
-.mouse-legend{background:var(--board);display:flex;flex-wrap:wrap;gap:22px;padding:0 24px 19px;color:#c6d9cd;font-size:13px}
-.mouse-legend span{display:flex;gap:8px;align-items:center}.mouse-legend i{width:16px;height:12px;display:inline-block}
-.legend-selected{border:2px solid #d5efbc;border-radius:4px}.legend-ghost{border:2px dashed #b6d6c9;border-radius:4px;opacity:.65}.mouse-legend .legend-coupler{width:11px;height:11px;background:#d4e5bb;border-radius:50%}
-.selection-panel{margin:24px 0 25px;padding:22px;background:#fff;border:1px solid var(--line);border-radius:8px}
-.selection-heading{display:flex;justify-content:space-between;align-items:center;gap:12px}.selection-heading h2{margin:8px 0;font-size:20px}.selection-panel p{font-size:14px;color:#657774;line-height:1.55}
-.selected-stock{display:flex;gap:7px;flex-wrap:wrap;margin:12px 0}.selected-stock button{font:inherit;font-size:14px;border:1px solid #d4dfd5;border-left:5px solid var(--stock);border-radius:5px;background:#f8faf8;padding:8px 12px;cursor:pointer}.selected-stock .focused{background:#e5eee7;border-color:#78998b;box-shadow:0 0 0 1px #78998b}
-.destinations{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.destination-button{text-align:left;padding:11px 13px;border:1px solid #d6e0d7;border-radius:6px;background:#f6f9f5;color:#2d4943;font:inherit;font-size:14px;cursor:pointer;min-height:58px}.destination-button small{display:block;margin-top:3px;color:#718378;font-size:12px}.destination-button:hover,.destination-button:focus-visible,.destination-button.previewing{border-color:#538c73;background:#e8f0e5;outline:2px solid #b1c9b0;outline-offset:1px}
-.rail-stock,.ghost-choice,.coupler-toggle{cursor:pointer;outline:none}.rail-stock .stock-body-outline{stroke:#132b30;stroke-width:26;stroke-linecap:round;fill:none}.rail-stock .stock-body{stroke-width:21;stroke-linecap:round;fill:none}.rail-stock.selected .stock-body-outline{stroke:#cfe9b6;stroke-width:28}.rail-stock.focused .stock-body-outline{stroke:#f6fbd8;stroke-width:30}.rail-stock:focus-visible .stock-body-outline{stroke:#fff;stroke-width:31}
-.crossing-app .stock-label{font-size:14px;fill:#153637;font-weight:800;pointer-events:none;text-anchor:middle;dominant-baseline:central}
-.ghost-choice{opacity:.8}.ghost-choice.active,.ghost-choice:hover,.ghost-choice:focus-visible{opacity:1}.ghost-formation{display:none}.ghost-choice.active .ghost-formation,.ghost-choice:focus-visible .ghost-formation{display:block}.ghost-pin{fill:#254c49;stroke:#b8d7ba;stroke-width:1.5}.ghost-choice.active .ghost-pin{fill:#c4dfac;stroke:#f2f7da}.ghost-leader{stroke:#8cae9a;stroke-width:1;stroke-dasharray:3 4;pointer-events:none}.ghost-choice .ghost-hit{fill:none;stroke:transparent;stroke-width:31;pointer-events:stroke}.ghost-choice .ghost-outline{fill:none;stroke:#e4eed0;stroke-width:27;stroke-linecap:round;stroke-dasharray:4 5;pointer-events:none}.ghost-choice .ghost-fill{fill:none;stroke-width:19;stroke-linecap:round;opacity:.25;pointer-events:none}.ghost-choice .ghost-label{font-size:13px;font-weight:700;fill:#edf5dc;text-anchor:middle;pointer-events:none}.ghost-choice.active .ghost-label{fill:#213d37}
-.coupler-toggle .hit{fill:transparent;pointer-events:all}.coupler-toggle .ring{fill:#193137;stroke:#ddedbd;stroke-width:2}.coupler-toggle.attached .ring{fill:#d7e9b5}.coupler-toggle .coupler-symbol{stroke:#193137;stroke-width:1.7;pointer-events:none}.coupler-toggle.detached .coupler-symbol{stroke:#e0eecb}.coupler-toggle:hover .ring,.coupler-toggle:focus-visible .ring{stroke:white;stroke-width:3}.coupler-toggle:hover .hit{fill:#d6e8ac26}
+.crossing-app #board{display:block;width:100%;min-width:800px;height:clamp(340px,calc(100svh - 290px),640px);min-height:0;max-height:none;aspect-ratio:auto}
+.mouse-legend{background:var(--board);display:flex;flex-wrap:wrap;gap:22px;padding:0 24px 16px;color:#b8cdbf;font-size:13px}
+.mouse-legend span{display:flex;gap:8px;align-items:center}
+.mouse-legend i{width:16px;height:12px;display:inline-block}
+.legend-selected{border:2px solid #d5efbc;border-radius:4px}
+.legend-ghost{border:2px dashed #b6d6c9;border-radius:4px;opacity:.65}
+.mouse-legend .legend-coupler{width:11px;height:11px;background:#d4e5bb;border-radius:50%}
+.crossing-app .board-status{font-size:14px;line-height:1.5;min-height:48px}
+.crossing-app .save-status{font-size:12px}
+.selection-panel{margin:0;padding:20px 4px;border-bottom:1px solid var(--line)}
+.selection-heading{display:flex;align-items:center;gap:12px}
+.selection-heading h2{margin:0;font-size:18px;font-weight:550}
+.selection-panel p{font-size:15px;color:#657774;line-height:1.55;margin:9px 0 0}
+.selected-stock{display:flex;gap:7px;flex-wrap:wrap;margin:12px 0}
+.selected-stock:empty{display:none}
+.selected-stock button{font:inherit;font-size:14px;border:1px solid #d4dfd5;border-left:5px solid var(--stock);border-radius:5px;background:#f8faf8;padding:8px 12px;cursor:pointer}
+.selected-stock .focused{background:#e5eee7;border-color:#78998b;box-shadow:0 0 0 1px #78998b}
+.destinations{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:15px}
+.destinations:empty{display:none}
+.destination-button{text-align:left;padding:11px 13px;border:1px solid #d6e0d7;border-radius:6px;background:#f6f9f5;color:#2d4943;font:inherit;font-size:14px;cursor:pointer;min-height:58px}
+.destination-button small{display:block;margin-top:3px;color:#718378;font-size:12px}
+.destination-button:hover,.destination-button:focus-visible,.destination-button.previewing{border-color:#538c73;background:#e8f0e5;outline:2px solid #b1c9b0;outline-offset:1px}
+.rail-stock,.ghost-choice,.coupler-toggle{cursor:pointer;outline:none}
+.rail-stock .stock-body-outline{stroke:#132b30;stroke-linecap:round;stroke-linejoin:round;fill:none}
+.rail-stock .stock-body{stroke-linecap:round;stroke-linejoin:round;fill:none}
+.rail-stock.selected .stock-body-outline{stroke:#cfe9b6}
+.rail-stock.focused .stock-body-outline,.rail-stock:focus-visible .stock-body-outline{stroke:#f6fbd8}
+.vehicle-hooks{pointer-events:none}
+.vehicle-hooks path{fill:none;stroke:#b3cab9;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
+.vehicle-hooks circle{fill:#193137;stroke:#c5d8bc;stroke-width:1.5}
+.ghost-hooks path,.ghost-hooks circle{stroke:#e4eed0;opacity:.7}
+.ghost-hooks circle{fill:none}
+.crossing-app .stock-label{font-size:13px;fill:#153637;font-weight:800;pointer-events:none;text-anchor:middle;dominant-baseline:central}
+.ghost-choice{opacity:.8}
+.ghost-choice.active,.ghost-choice:hover,.ghost-choice:focus-visible{opacity:1}
+.ghost-formation{display:none}
+.ghost-choice.active .ghost-formation,.ghost-choice:focus-visible .ghost-formation{display:block}
+.ghost-pin{fill:#254c49;stroke:#b8d7ba;stroke-width:1.5}
+.ghost-choice.active .ghost-pin{fill:#c4dfac;stroke:#f2f7da}
+.ghost-leader{stroke:#8cae9a;stroke-width:1;stroke-dasharray:3 4;pointer-events:none}
+.ghost-choice .ghost-hit{fill:none;stroke:transparent;stroke-width:31;stroke-linecap:round;pointer-events:stroke}
+.ghost-choice .ghost-outline{fill:none;stroke:#e4eed0;stroke-linecap:round;stroke-dasharray:3 4;pointer-events:none}
+.ghost-choice .ghost-fill{fill:none;stroke-linecap:round;opacity:.25;pointer-events:none}
+.ghost-choice .ghost-label{font-size:13px;font-weight:700;fill:#edf5dc;text-anchor:middle;pointer-events:none}
+.ghost-choice.active .ghost-label{fill:#213d37}
 .ghost-stock-label{fill:#eff7da;font-size:12px;font-weight:700;text-anchor:middle;dominant-baseline:central;pointer-events:none;paint-order:stroke;stroke:#1d3839;stroke-width:2px}
-.board-annotation{fill:#c0d0bb;font-size:14px;text-anchor:middle;letter-spacing:1px}.board-note{fill:#91aa9c;font-size:13px;text-anchor:middle}.route-highlight{stroke:#c5dfb1;stroke-width:4;fill:none;opacity:.9}.rail-stock.animating{pointer-events:none}
-.crossing-app .goal{font-size:15px}.crossing-app .board-status{font-size:14px}.crossing-app .main-footer{font-size:13px}.crossing-app .sidebar-footer{font-size:13px;line-height:1.8}.crossing-app dialog p,.crossing-app dialog li{font-size:16px;line-height:1.6}.crossing-app dialog{max-width:650px}.crossing-app .source-note{font-size:14px}
-.crossing-app .board-actions button:disabled{opacity:.4;cursor:default}.crossing-app .game.is-moving .coupler-toggle{pointer-events:none;opacity:.3}.crossing-app .game.is-moving .ghost-choice{display:none}
-.solution-menu{margin:22px 0;color:#6b7e73;font-size:14px}.solution-menu summary{cursor:pointer;width:fit-content;padding:8px 0}.solution-menu[open]{border-top:1px solid var(--line);padding-top:8px}.solution-content{padding:0 0 8px;line-height:1.6}.solution-content>p{margin:8px 0 13px}.solution-controls{display:flex;flex-wrap:wrap;gap:12px 22px;align-items:center}.solution-controls button{min-height:40px;padding:8px 12px;border:1px solid #cbd9ce;border-radius:5px}.solution-controls label{display:flex;align-items:center;gap:7px}.solution-controls input{accent-color:#538c73;width:16px;height:16px}.solution-menu #solution-progress{font-size:14px;color:#365c4b}.coupler-toggle.solution-emphasis .ring{fill:#fff3ac;stroke:#fff;stroke-width:4;filter:drop-shadow(0 0 6px #f4d676)}
+.coupler-toggle .hit{fill:transparent;pointer-events:all}
+.coupler-toggle .ring{fill:#193137;stroke:#ddedbd;stroke-width:2}
+.coupler-toggle.attached .ring{fill:#d7e9b5}
+.coupler-toggle .coupler-symbol{stroke:#193137;stroke-width:1.7;pointer-events:none}
+.coupler-toggle.detached .coupler-symbol{stroke:#e0eecb}
+.coupler-toggle:hover .ring,.coupler-toggle:focus-visible .ring{stroke:white;stroke-width:3}
+.coupler-toggle:hover .hit{fill:#d6e8ac26}
+.coupler-toggle.solution-emphasis .ring{fill:#fff3ac;stroke:#fff;stroke-width:4;filter:drop-shadow(0 0 6px #f4d676)}
+.board-annotation{fill:#c0d0bb;font-size:14px;text-anchor:middle;letter-spacing:1px}
+.board-note{fill:#91aa9c;font-size:13px;text-anchor:middle}
+.route-highlight{stroke:#c5dfb1;stroke-width:4;fill:none;opacity:.9}
+.rail-stock.animating{pointer-events:none}
+.crossing-app .game.is-moving .coupler-toggle{pointer-events:none;opacity:.3}
+.crossing-app .game.is-moving .ghost-choice{display:none}
+.crossing-app .objectives{margin-top:22px;max-width:1000px}
+.crossing-app .objective-heading h2{font-size:17px;font-weight:550}
+.crossing-app .objectives>p{font-size:16px;line-height:1.6;color:#6d7f74;margin:8px 0}
+.crossing-app .goal{font-size:14px}
+.solution-menu{margin:22px 0;color:#6b7e73;font-size:14px}
+.solution-menu summary{cursor:pointer;width:fit-content;padding:8px 0}
+.solution-menu[open]{border-top:1px solid var(--line);padding-top:8px}
+.solution-content{padding:0 0 8px;line-height:1.6}
+.solution-content>p{margin:8px 0 13px}
+.solution-controls{display:flex;flex-wrap:wrap;gap:12px 22px;align-items:center}
+.solution-controls button{min-height:40px;padding:8px 12px;border:1px solid #cbd9ce;border-radius:5px}
+.solution-controls label{display:flex;align-items:center;gap:7px}
+.solution-controls input{accent-color:#538c73;width:16px;height:16px}
+.solution-menu #solution-progress{font-size:14px;color:#365c4b}
 .solution-menu [hidden]{display:none!important}
-@media(max-width:820px){.crossing-app .sidebar{min-height:0}.selection-panel{padding:16px}.mouse-legend{font-size:12px;gap:14px;padding-left:16px}.selection-heading h2{font-size:18px}.crossing-app .move-counter{min-width:0}.crossing-app .main-footer{line-height:1.7}.crossing-app .board-title{font-size:11px}.crossing-app #board-scale{display:none}}
-@media(max-width:520px){.destinations{grid-template-columns:1fr}.crossing-app .board-actions button{font-size:13px}.crossing-app .board-status{font-size:13px}.crossing-app .board-actions button span{display:inline}.crossing-app .puzzle-heading p{font-size:15px}.crossing-app .top-links>a{display:none}.crossing-app .top-links .text-button{font-size:13px}.crossing-app #puzzle-list .puzzle-card{min-width:165px}.mouse-legend{font-size:12px}.selection-heading{align-items:flex-start}.selection-panel .move-counter strong{font-size:26px}}
+.crossing-app .main-footer{font-size:13px;margin-top:24px}
+.crossing-app dialog{max-width:680px}
+.crossing-app dialog p,.crossing-app dialog li{font-size:16px;line-height:1.6}
+.crossing-app #dialog-content .source-note{font-size:14px}
+@media(max-width:1000px){
+  .crossing-app .topbar{padding:0 20px;gap:14px}
+  .crossing-app .top-links{gap:14px}
+  .crossing-app .help-circle{display:none}
+  .crossing-app .board-title #board-scale{display:none}
+  .puzzle-material{display:none}
+  .destinations{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:700px){
+  .crossing-app .topbar{height:auto;min-height:94px;display:grid;grid-template-columns:1fr auto;padding:10px 14px;gap:8px 14px}
+  .crossing-app .brand{font-size:12px;letter-spacing:.7px}
+  .crossing-app .brand-mark{width:30px;height:30px;padding:4px}
+  .crossing-app .brand-mark svg{width:22px;height:22px}
+  .puzzle-nav{grid-row:2;grid-column:1/-1;gap:4px}
+  .puzzle-nav a{font-size:14px;padding:7px 12px}
+  .crossing-app .top-links{gap:12px}
+  .crossing-app .top-links .text-button{font-size:12px}
+  .crossing-app .top-links #help-button{font-size:0}
+  .crossing-app .top-links #help-button .help-circle{display:inline-flex;font-size:13px;margin:0;width:28px;height:28px}
+  .crossing-app main{width:calc(100% - 24px);padding-top:14px}
+  .crossing-app .puzzle-heading{gap:6px;margin-bottom:12px}
+  .crossing-app h1{font-size:25px}
+  .crossing-app .puzzle-heading p{font-size:14px;flex-basis:100%}
+  .crossing-app #board{height:360px}
+  .crossing-app .board-toolbar{padding:0 12px;height:52px}
+  .crossing-app .board-title{font-size:10px;letter-spacing:.5px}
+  .crossing-app .board-title .board-divider{display:none}
+  .crossing-app .board-actions{gap:15px}
+  .crossing-app .board-actions button{font-size:13px}
+  .crossing-app .move-counter{gap:4px}
+  .crossing-app .move-counter strong{font-size:19px}
+  .crossing-app .move-counter>span{font-size:10px;max-width:58px;white-space:normal;line-height:1.15}
+  .mouse-legend{padding:0 13px 12px;font-size:12px;gap:8px 15px}
+  .crossing-app .board-status{font-size:13px;padding:10px 12px}
+  .crossing-app .save-status{display:none}
+  .selection-panel{padding:18px 1px}
+  .selection-heading h2{font-size:17px}
+  .selection-panel p{font-size:14px}
+  .destinations{grid-template-columns:1fr}
+}

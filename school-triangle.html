@@ -15,18 +15,23 @@
     <div class="top-links"><button class="text-button" id="rules-button">Règles et sources</button><button class="text-button" id="help-button">Comment jouer <span class="help-circle">?</span></button></div>
   </header>
     <main id="main">
-      <div class="puzzle-heading"><h1>Le Y · tiroir gauche court</h1><p>Deux wagons à intervertir. Trois aiguillages pour les manœuvres.</p><nav class="puzzle-sequence" aria-label="Parcours des puzzles"><a rel="prev" href="./school.html" aria-label="Précédent · Y · garage court">Précédent</a></nav></div>
       <section class="game" aria-label="Plateau de jeu">
-        <div class="board-toolbar"><div class="board-title">PLAN DE VOIES<span class="board-divider"></span><span id="board-scale">Sélectionnez un véhicule</span></div><div class="board-actions"><div class="move-counter"><strong id="move-count">0</strong><span>déplacements</span></div><button id="undo" title="Annuler (Ctrl Z)">Annuler</button><button id="reset">Recommencer</button></div></div>
+        <header class="puzzle-heading">
+          <h1>Le Y · tiroir gauche court</h1>
+          <nav class="puzzle-sequence" aria-label="Parcours des puzzles"><a rel="prev" href="./school.html" aria-label="Précédent · Y · garage court">Précédent</a></nav>
+        </header>
+        <div class="board-toolbar"><div class="board-title" id="board-scale">Aucun véhicule sélectionné</div><div class="board-actions"><div class="move-counter"><strong id="move-count">0</strong><span>déplacements</span></div><button id="undo" title="Annuler (Ctrl Z)">Annuler</button><button id="reset">Recommencer</button></div></div>
         <div class="board-wrap"><svg id="board" viewBox="0 0 1100 455" role="group" aria-label="Réseau ferroviaire : cliquez sur un véhicule, une liaison ou une destination fantôme"></svg></div>
         <div class="mouse-legend"><span id="length-legend" class="length-legend"></span><span><i class="legend-selected"></i>Convoi sélectionné</span><span><i class="legend-ghost"></i>Destination possible</span><span><i class="legend-coupler"></i>Liaison cliquable</span></div>
         <div class="board-status" role="status" aria-live="polite"><span class="status-mark" id="status-mark">i</span><span id="status">Cliquez sur une locomotive ou un wagon.</span><span class="save-status" id="save-status"></span></div>
+        <section class="selection-panel" id="selection-panel" aria-label="Sélection et destinations" hidden>
+          <h2 id="selection-title"></h2>
+          <div id="selected-stock" class="selected-stock"></div><p id="selection-help"></p>
+          <div id="destinations" class="destinations"></div><details id="intermediate-menu" class="intermediate-menu" hidden><summary>Positions intermédiaires aux aiguillages</summary><div id="partial-destinations" class="destinations"></div></details>
+        </section>
+        <div class="victory" id="victory" hidden><div><span class="eyebrow">LA VOIE EST LIBRE</span><h2>Les wagons ont échangé leurs places !</h2><p>Les wagons sont sur les bras opposés. La locomotive est revenue au repère de départ.</p></div><button class="drive-button primary" id="play-again">Rejouer</button></div>
       </section>
-      <section class="selection-panel" aria-label="Sélection et destinations">
-        <div class="selection-heading"><h2 id="selection-title">Choisissez votre convoi.</h2></div>
-        <div id="selected-stock" class="selected-stock"></div><p id="selection-help">Un clic sélectionne toute la composante attelée. Chaque véhicule reste identifiable.</p>
-        <div id="destinations" class="destinations"></div><details id="intermediate-menu" class="intermediate-menu" hidden><summary>Positions intermédiaires aux aiguillages</summary><div id="partial-destinations" class="destinations"></div></details>
-      </section>
+      <div class="puzzle-notes">
       <section class="objectives" aria-label="Objectifs"><div class="objective-heading"><h2>Votre objectif</h2></div><p>Échangez les wagons vert et violet entre les bras du Y, puis ramenez la locomotive au repère de départ. Le tiroir gauche ne peut pas contenir la locomotive.</p><div id="goals"></div></section>
       <details class="solution-menu" id="solution-menu">
         <summary>Un petit coup de pouce…</summary>
@@ -36,8 +41,8 @@
           <details class="solution-transcript"><summary>Lire les étapes</summary><ol id="solution-steps"><li>Lancez la solution pour afficher les étapes.</li></ol></details>
         </div>
       </details>
-      <div class="victory" id="victory" hidden><div><span class="eyebrow">LA VOIE EST LIBRE</span><h2>Les wagons ont échangé leurs places !</h2><p>Les wagons sont sur les bras opposés. La locomotive est revenue au repère de départ.</p></div><button class="drive-button primary" id="play-again">Rejouer</button></div>
       <footer class="main-footer"><span>D’après <a href="https://www.transum.org/software/shunting/Puzzles.asp" target="_blank" rel="noopener">Primary School Puzzle, Transum</a> · <a href="https://github.com/ThomasCabaret/train-puzzles" target="_blank" rel="noopener">Le code et les sources</a></span><span><kbd>Échap</kbd> Désélectionner <kbd>Ctrl Z</kbd> Annuler</span></footer>
+      </div>
     </main>
   <dialog id="info-dialog"><div class="dialog-header"><span class="eyebrow">LES AIGUILLEURS</span><button id="close-dialog" aria-label="Fermer">×</button></div><div id="dialog-content"></div><button class="drive-button primary dialog-done" id="dialog-done">C’est parti</button></dialog>
   <noscript>Activez JavaScript pour jouer à ce puzzle.</noscript>

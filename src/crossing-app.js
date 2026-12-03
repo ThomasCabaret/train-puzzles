@@ -168,10 +168,11 @@ function render(vehicles) {
     return `<div class="goal ${done ? 'done' : ''}"><span class="goal-icon" aria-hidden="true">✓</span><span>${done ? 'Atteint : ' : ''}${goalLabels[i]}</span></div>`;
   }).join('');
   const group = selected && session.logical.groups.get(session.groupOf(selected));
-  $('board-scale').textContent = busy ? 'Manœuvre en cours' : group ? `${group.members.length} véhicule${group.members.length > 1 ? 's' : ''} sélectionné${group.members.length > 1 ? 's' : ''}` : 'Sélectionnez un véhicule';
-  $('selection-title').textContent = group ? `${stockStyle[selected].label} · ${group.members.length > 1 ? `convoi de ${group.members.length} véhicules` : 'véhicule seul'}` : 'Choisissez votre convoi.';
+  $('board-scale').textContent = busy ? 'Manœuvre en cours' : group ? `${group.members.length} véhicule${group.members.length > 1 ? 's' : ''} sélectionné${group.members.length > 1 ? 's' : ''}` : 'Aucun véhicule sélectionné';
+  $('selection-panel').hidden = !group;
+  $('selection-title').textContent = group ? `${stockStyle[selected].label} · ${group.members.length > 1 ? `convoi de ${group.members.length} véhicules` : 'véhicule seul'}` : '';
   $('selected-stock').innerHTML = group ? group.members.map(m => `<button data-select="${m.vehicle}" style="--stock:${stockStyle[m.vehicle].color}" class="${m.vehicle === selected ? 'focused' : ''}" aria-pressed="${m.vehicle === selected}">${stockStyle[m.vehicle].label}</button>`).join('') : '';
-  $('selection-help').textContent = busy ? 'Manœuvre en cours. Annuler permet de revenir au départ.' : !group ? 'Cliquez sur un véhicule. Le convoi attelé est sélectionné avec lui.' : !session.logical.poweredGroups.includes(group.id) ? 'Ce wagon n’a pas de moteur. Approchez une locomotive avec ses fantômes, puis cliquez sur le point de liaison pour l’atteler.' : 'Cliquez sur un fantôme ou une destination ci-dessous. Les points entre véhicules permettent d’atteler ou de dételer.';
+  $('selection-help').textContent = busy ? 'Manœuvre en cours. Annuler permet de revenir au départ.' : !group ? '' : !session.logical.poweredGroups.includes(group.id) ? 'Ce wagon n’a pas de moteur. Approchez une locomotive avec ses fantômes, puis cliquez sur le point de liaison pour l’atteler.' : 'Cliquez sur un fantôme ou une destination ci-dessous. Les points entre véhicules permettent d’atteler ou de dételer.';
   if (demonstration) $('selection-help').textContent = demonstration.done ? 'Solution terminée. « Revenir à ma partie » restaure exactement votre jeu.' : 'Démonstration en cours. Les déplacements et les attelages sont joués automatiquement. Annuler permet de revenir à votre partie.';
   const destinationButtons = partial => busy ? '' : choices.map((c, i) => (c.kind === 'partial') !== partial ? '' : `<button class="destination-button ${preview === i ? 'previewing' : ''}" data-destination="${i}">${i + 1}. ${escape(choiceLabel(c))}<small>${c.legs.length > 1 ? `${c.legs.length} étapes · marche arrière automatique` : 'Déplacement direct'}${c.kind === 'contact' ? ' · attelage ensuite au point de liaison' : ''}</small></button>`).join('');
   $('destinations').innerHTML = destinationButtons(false);
@@ -209,8 +210,8 @@ async function animate(choice, demonstrating = false) {
   if (busy || (demonstration && !demonstrating)) return false;
   const serial = ++animationId; planningId++; busy = true; render();
   status(demonstrating ? `Solution · ${demonstration.index} / ${demonstration.total} · ${demonstration.label}` : choice.legs.length > 1 ? 'Le convoi dégage l’aiguillage puis repart vers sa destination.' : 'Le convoi rejoint sa destination.');
-  const game = document.querySelector('.game'), bounds = game.getBoundingClientRect();
-  if (bounds.top < 0 || bounds.bottom > innerHeight) game.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
+  const wrap = document.querySelector('.board-wrap'), bounds = wrap.getBoundingClientRect();
+  if (bounds.top < 0 || bounds.bottom > innerHeight) wrap.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
   try {
     for (const leg of choice.legs) {
       if (serial !== animationId) return false;
@@ -227,7 +228,7 @@ async function animate(choice, demonstrating = false) {
           $('stock-layer').innerHTML = frame.map(v => stockMarkup(v)).join('');
           // On narrow screens the board scrolls. Keep the chosen vehicle in
           // view throughout the rail path, including the reversing leg.
-          const focus = frame.find(v => v.id === selected), wrap = document.querySelector('.board-wrap');
+          const focus = frame.find(v => v.id === selected);
           if (focus && wrap.scrollWidth > wrap.clientWidth) {
             const board = $('board'), matrix = board.getScreenCTM();
             const x = matrix.a * focus.center.x + matrix.e - board.getBoundingClientRect().left;

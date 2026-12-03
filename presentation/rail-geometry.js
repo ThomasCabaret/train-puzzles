@@ -1,0 +1,70 @@
+// Curve definitions use puzzle units. Each board converts them to SVG
+// coordinates with the same scale before projecting rolling stock.
+export const railUnit = 56;
+export const point = (x, y) => ({ x, y });
+
+export function lengthsAlong(points) {
+  const lengths = [0];
+  for (let i = 1; i < points.length; i++) {
+    lengths.push(lengths.at(-1) + Math.hypot(points[i].x - points[i - 1].x, points[i].y - points[i - 1].y));
+  }
+  return lengths;
+}
+
+const measures = new WeakMap();
+export function measureRail(points) {
+  let measure = measures.get(points);
+  if (!measure) {
+    const distances = lengthsAlong(points);
+    measure = { distances, length: distances.at(-1) };
+    measures.set(points, measure);
+  }
+  return measure;
+}
+
+export function atDistance(points, distance, measure = measureRail(points)) {
+  const { distances, length } = measure;
+  const position = Math.max(0, Math.min(distance, length));
+  let left = 0, right = points.length - 1;
+  while (left + 1 < right) {
+    const mid = (left + right) >> 1;
+    if (distances[mid] <= position) left = mid;
+    else right = mid;
+  }
+  const span = distances[right] - distances[left];
+  const t = span > 0 ? (position - distances[left]) / span : 0;
+  const a = points[left], b = points[right];
+  return point(a.x + t * (b.x - a.x), a.y + t * (b.y - a.y));
+}
+
+export function railMark(points, distance) {
+  const a = atDistance(points, distance - .1), b = atDistance(points, distance + .1);
+  return { ...atDistance(points, distance), angle: Math.atan2(b.y - a.y, b.x - a.x) * 180 / Math.PI };
+}
+
+export function cubic(a, b, c, d, samples = 64) {
+  const parameters = [0, .0001, .001, ...Array.from({ length: samples - 1 }, (_, i) => (i + 1) / samples), .999, .9999, 1];
+  return parameters.map(t => {
+    const u = 1 - t;
+    return point(u ** 3 * a.x + 3 * u ** 2 * t * b.x + 3 * u * t ** 2 * c.x + t ** 3 * d.x,
+      u ** 3 * a.y + 3 * u ** 2 * t * b.y + 3 * u * t ** 2 * c.y + t ** 3 * d.y);
+  });
+}
+
+export function fitLength(target, makeCurve, lower, upper) {
+  for (let i = 0; i < 36; i++) {
+    const middle = (lower + upper) / 2;
+    if (lengthsAlong(makeCurve(middle)).at(-1) < target) lower = middle;
+    else upper = middle;
+  }
+  const curve = makeCurve((lower + upper) / 2);
+  if (Math.abs(lengthsAlong(curve).at(-1) - target) > 1e-6) throw Error('Longueur de courbe hors de l’intervalle de construction.');
+  return curve;
+}
+
+export function boardGeometry(tracks, origin, viewBox, extra = {}) {
+  return {
+    unit: railUnit, viewBox, ...extra,
+    tracks: Object.fromEntries(Object.entries(tracks).map(([id, points]) => [id, points.map(p => point(origin.x + railUnit * p.x, origin.y + railUnit * p.y))]))
+  };
+}

@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import { BridgeSession, CrossingSession } from '../presentation/session.js';
 import { buildBridgeSolution } from '../presentation/bridge-solution.js';
 import { buildCrossingSolution } from '../presentation/solution.js';
-import { scene, animationScene, bridgeDrawing, crossingDrawing } from '../presentation/scene.js';
+import { scene, animationScene, bridgeDrawing, crossingDrawing, stockDrawing } from '../presentation/scene.js';
+import { measureRail } from '../presentation/rail-geometry.js';
 import { bodyCollisions, validateDrawing } from '../presentation/safety.js';
 import { matchingRoutes, compileNetwork } from '../model/network.js';
 import { compileState } from '../model/state.js';
@@ -33,8 +34,12 @@ test('Pont : la jonction continue vers la gauche, sans virage aigu principale �
   assert(matchingRoutes(s.model, { junction: 'J', port: 'main' }, { junction: 'J', port: 'left' }).length);
   assert(matchingRoutes(s.model, { junction: 'J', port: 'right' }, { junction: 'J', port: 'left' }).length);
   assert(validateDrawing(s.model, bridgeDrawing));
-  const broken = structuredClone(bridgeDrawing); broken.tracks.main[1].x = 400;
-  assert.throws(() => validateDrawing(s.model, broken), /Virage aigu/);
+  const broken = structuredClone(bridgeDrawing);
+  broken.tracks.main[1].y += 8;
+  assert.throws(() => validateDrawing(s.model, broken), /Tangentes non alignées/);
+  const stretched = structuredClone(bridgeDrawing);
+  stretched.tracks.main.at(-1).x += 10;
+  assert.throws(() => validateDrawing(s.model, stretched), /Échelle de longueur incohérente/);
 });
 
 test('Un déplacement entre deux positions d’intérêt sur la même voie est une vraie étape, sans recaler les wagons', () => {
@@ -62,7 +67,13 @@ for (const [label, Session, build, drawing] of [['pont', BridgeSession, buildBri
       for (let i = 0; i <= 80; i++) {
         const frame = animationScene(leg, i / 80, drawing);
         same(frozen, frame.filter(v => v.group !== leg.action.group));
-        assert.deepEqual(bodyCollisions(frame), [], `${label}, ${step.label}, frame ${i}`);
+        assert.deepEqual(bodyCollisions(frame, stockDrawing.outlineWidth + .01), [], `${label}, ${step.label}, frame ${i}`);
+        for (const vehicle of frame) {
+          const units = session.model.stockById[vehicle.id].length;
+          const length = units * drawing.unit;
+          assert.equal(vehicle.units.length, units);
+          assert(Math.abs(measureRail(vehicle.points).length - (length - 2 * Math.min(stockDrawing.bodyInset, length * .43))) < .02);
+        }
       }
     }
     session.commit(step.choice);

@@ -1,5 +1,6 @@
 import { segmentEnds } from '../model/network.js';
 import { stockDrawing } from './scene.js';
+import { measureRail } from './rail-geometry.js';
 
 const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 function pointSegment(p, a, b) {
@@ -26,9 +27,7 @@ export function bodyCollisions(vehicles, width = stockDrawing.bodyWidth) {
   return collisions;
 }
 
-/** Authoring check: all ports join geometrically and legal routes continue
- * forward rather than making an acute U-turn at a switch.
- */
+/** Check the port tangents and the common arc-length scale of the board. */
 export function validateDrawing(model, drawing) {
   const ports = new Map();
   for (const segment of model.definition.segments) {
@@ -46,7 +45,13 @@ export function validateDrawing(model, drawing) {
     for (const mode of junction.modes) for (const route of mode.routes) {
       const [a, b] = route.ports.map(port => ports.get(`${junction.id}/${port}`));
       if (a.dx * b.dx + a.dy * b.dy > 1e-6) throw Error(`Virage aigu autorisé au dessin : ${junction.id}`);
+      const sine = Math.abs(a.dx * b.dy - a.dy * b.dx) / (Math.hypot(a.dx, a.dy) * Math.hypot(b.dx, b.dy));
+      if (!Number.isFinite(sine) || sine > .018) throw Error(`Tangentes non alignées : ${junction.id}`);
     }
+  }
+  for (const segment of model.definition.segments) {
+    const length = measureRail(drawing.tracks[segment.id]).length;
+    if (!(Math.abs(length - drawing.unit * segment.length) < .02)) throw Error(`Échelle de longueur incohérente : ${segment.id}`);
   }
   return true;
 }

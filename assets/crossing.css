@@ -4,21 +4,19 @@
 .crossing-app .brand-mark{width:36px;height:36px;padding:5px;border-radius:8px}
 .crossing-app .brand-mark svg{width:26px;height:26px}
 .crossing-app .brand-sub{display:none}
-.puzzle-nav{display:flex;align-items:center;gap:6px;margin-right:auto}
+.puzzle-nav{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-right:auto}
 .puzzle-nav a{padding:10px 15px;border-radius:6px;text-decoration:none;font-size:14px;color:#6b8078;white-space:nowrap}
 .puzzle-nav a[aria-current]{background:#e8efea;color:#254e40;font-weight:600}
 .puzzle-nav a:hover{background:#edf2ed;color:#254e40}
-.variant-nav{display:flex;flex-wrap:wrap;gap:6px;margin:-2px 0 14px}
-.variant-nav a{font-size:14px;padding:8px 13px;border:1px solid #d6e0d7;border-radius:6px;color:#527063;text-decoration:none}
-.variant-nav a[aria-current]{background:#dce9df;color:#244f3d;border-color:#94b29e;font-weight:600}
-.variant-nav a:hover{background:#e8f0e5}
+.puzzle-sequence{display:flex;gap:8px;margin-left:auto}
+.puzzle-sequence a{font-size:14px;padding:7px 11px;border:1px solid #d6e0d7;border-radius:6px;color:#315d4b;text-decoration:none}
+.puzzle-sequence a:hover{background:#e8f0e5}
 .crossing-app .top-links{gap:22px;white-space:nowrap}
 .crossing-app .top-links .text-button{font-size:14px}
 .crossing-app main{max-width:1640px;width:calc(100% - 48px);padding:18px 0 24px;margin:0 auto}
 .crossing-app .puzzle-heading{gap:18px;align-items:baseline;justify-content:flex-start;margin:0 0 16px;flex-wrap:wrap}
 .crossing-app h1{font-size:28px;letter-spacing:-.8px;margin:0;font-weight:600}
 .crossing-app .puzzle-heading p{font-size:15px;line-height:1.5;max-width:none;color:#71837b}
-.puzzle-material{margin-left:auto;font-size:14px;color:#71837b}
 .crossing-app .game{margin:0;border-radius:10px;box-shadow:0 5px 24px #132f3510}
 .crossing-app .board-toolbar{height:56px;padding:0 22px}
 .crossing-app .board-title{font-size:12px;letter-spacing:1px}
@@ -32,6 +30,14 @@
 .crossing-app #board{display:block;width:100%;min-width:800px;height:clamp(340px,calc(100svh - 290px),640px);min-height:0;max-height:none;aspect-ratio:auto}
 .mouse-legend{background:var(--board);display:flex;flex-wrap:wrap;gap:22px;padding:0 24px 16px;color:#b8cdbf;font-size:13px}
 .mouse-legend span{display:flex;gap:8px;align-items:center}
+.mouse-legend .length-legend{color:#e0e9ce;font-weight:600;margin-right:auto}
+.rail-tick{fill:none;stroke:#9cb7a9;stroke-width:1.75}
+.rail-tick-end{stroke:#dbe8bc;stroke-width:2.5}
+.rail-buffer{fill:none;stroke:#b2bea2;stroke-width:3}
+.rail-home{stroke:#b2bea2;stroke-width:2}
+.rail-label{fill:#c4d7c9;font-size:16px;text-anchor:middle;paint-order:stroke;stroke:var(--board);stroke-width:3px;stroke-linejoin:round}
+.rail-capacity{fill:#e2edbc;font-weight:700}
+.stock-units{pointer-events:none;fill:none;stroke:#193c3d;stroke-width:1.7;opacity:.8}
 .mouse-legend i{width:16px;height:12px;display:inline-block}
 .legend-selected{border:2px solid #d5efbc;border-radius:4px}
 .legend-ghost{border:2px dashed #b6d6c9;border-radius:4px;opacity:.65}
@@ -86,7 +92,6 @@
 .coupler-toggle:hover .ring,.coupler-toggle:focus-visible .ring{stroke:white;stroke-width:3}
 .coupler-toggle:hover .hit{fill:#d6e8ac26}
 .coupler-toggle.solution-emphasis .ring{fill:#fff3ac;stroke:#fff;stroke-width:4;filter:drop-shadow(0 0 6px #f4d676)}
-.board-annotation{fill:#c0d0bb;font-size:14px;text-anchor:middle;letter-spacing:1px}
 .board-note{fill:#91aa9c;font-size:13px;text-anchor:middle}
 .route-highlight{stroke:#c5dfb1;stroke-width:4;fill:none;opacity:.9}
 .rail-stock.animating{pointer-events:none}
@@ -115,13 +120,12 @@
 .crossing-app dialog{max-width:680px}
 .crossing-app dialog p,.crossing-app dialog li{font-size:16px;line-height:1.6}
 .crossing-app #dialog-content .source-note{font-size:14px}
-@media(max-width:1000px){
+@media(max-width:1160px){
   .crossing-app .topbar{height:auto;min-height:94px;display:grid;grid-template-columns:1fr auto;padding:10px 20px;gap:8px 14px}
   .puzzle-nav{grid-row:2;grid-column:1/-1}
   .crossing-app .top-links{gap:14px}
   .crossing-app .help-circle{display:none}
   .crossing-app .board-title #board-scale{display:none}
-  .puzzle-material{display:none}
   .destinations{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 @media(max-width:700px){
@@ -130,7 +134,7 @@
   .crossing-app .brand-mark{width:30px;height:30px;padding:4px}
   .crossing-app .brand-mark svg{width:22px;height:22px}
   .puzzle-nav{grid-row:2;grid-column:1/-1;gap:4px}
-  .puzzle-nav a{font-size:14px;padding:7px 12px}
+  .puzzle-nav a{font-size:13px;padding:7px 10px}
   .crossing-app .top-links{gap:12px}
   .crossing-app .top-links .text-button{font-size:12px}
   .crossing-app .top-links #help-button{font-size:0}
@@ -139,6 +143,7 @@
   .crossing-app .puzzle-heading{gap:6px;margin-bottom:12px}
   .crossing-app h1{font-size:25px}
   .crossing-app .puzzle-heading p{font-size:14px;flex-basis:100%}
+  .puzzle-sequence{margin-left:0;margin-top:3px}
   .crossing-app #board{height:360px}
   .crossing-app .board-toolbar{padding:0 12px;height:52px}
   .crossing-app .board-title{font-size:10px;letter-spacing:.5px}

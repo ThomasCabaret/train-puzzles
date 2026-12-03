@@ -34,7 +34,7 @@ Dans l’interface, ces positions sont regroupées dans un volet dépliable. Le 
 
 ## Dessin et vérifications
 
-Les branches quittent les aiguillages du bas avec un dégagement presque perpendiculaire à la base, puis s’écartent largement. Le garage et les tiroirs ont leur propre dessin ; le matériel est projeté sur les chemins dirigés du réseau, sans raccourci entre branches.
+Les branches et le tronc de chaque aiguillage partagent une tangente au raccord. La voie de départ se courbe pour inscrire ses six unités entre les deux raccords. Les graduations des voies et du matériel utilisent la même abscisse curviligne sur tout le plateau.
 
 `tests/school-mouse.test.mjs` vérifie les capacités propres à chaque version, le refus du passage direct entre les bras, les routes du dessin, les poses de début et fin d’animation, les attelages sans translation et l’immobilité du matériel non sélectionné. Chaque translation des deux solutions est échantillonnée en 161 poses ; les enveloppes des corps, **contours extérieurs inclus**, doivent conserver une séparation positive. Les crochets peuvent se rejoindre au contact. Le dessin du Y réserve davantage de place aux attaches en raccourcissant les corps ; les longueurs logiques ne changent pas. L’animateur vérifie aussi chaque image effectivement affichée avec cette enveloppe extérieure et annule une manœuvre si le dessin introduit une collision.
 

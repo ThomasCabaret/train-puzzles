@@ -11,15 +11,15 @@
 <body class="crossing-app">
   <header class="topbar">
     <a class="brand" href="./index.html"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="M8 28V4m7 24V4m2 13c6-1 7-6 7-13M17 24C28 22 30 13 30 4"/><path class="sleepers" d="M5 8h13M5 15h13M5 22h13"/></svg></span><span>LES AIGUILLEURS<span class="brand-sub">L’art de trouver le passage.</span></span></a>
-    <nav class="puzzle-nav" aria-label="Choix du puzzle"><a href="./index.html" aria-current="page">Le croisement</a><a href="./bridge.html">Le pont bas</a><a href="./school.html">Le Y</a></nav>
+    <nav class="puzzle-nav" aria-label="Puzzles"><a href="./index.html" aria-current="page">Le croisement</a><a href="./bridge.html">Le pont bas</a><a href="./school.html">Y · garage court</a><a href="./school-triangle.html">Y · tiroir gauche court</a></nav>
     <div class="top-links"><button class="text-button" id="rules-button">Règles et sources</button><button class="text-button" id="help-button">Comment jouer <span class="help-circle">?</span></button></div>
   </header>
     <main id="main">
-      <div class="puzzle-heading"><h1>Le croisement</h1><p>Deux trains. Un petit garage. À vous de trouver le passage.</p><span class="puzzle-material">2 locomotives · 4 wagons</span></div>
+      <div class="puzzle-heading"><h1>Le croisement</h1><p>Deux trains. Un petit garage. À vous de trouver le passage.</p><nav class="puzzle-sequence" aria-label="Parcours des puzzles"><a rel="next" href="./bridge.html" aria-label="Suivant · Le pont bas">Suivant</a></nav></div>
       <section class="game" aria-label="Plateau de jeu">
         <div class="board-toolbar"><div class="board-title">PLAN DE VOIES<span class="board-divider"></span><span id="board-scale">Sélectionnez un véhicule</span></div><div class="board-actions"><div class="move-counter"><strong id="move-count">0</strong><span>déplacements</span></div><button id="undo" title="Annuler (Ctrl Z)">Annuler</button><button id="reset">Recommencer</button></div></div>
         <div class="board-wrap"><svg id="board" viewBox="0 45 1100 410" role="group" aria-label="Réseau ferroviaire : cliquez sur un véhicule, une liaison ou une destination fantôme"></svg></div>
-        <div class="mouse-legend"><span><i class="legend-selected"></i>Convoi sélectionné</span><span><i class="legend-ghost"></i>Destination possible</span><span><i class="legend-coupler"></i>Liaison cliquable</span></div>
+        <div class="mouse-legend"><span id="length-legend" class="length-legend"></span><span><i class="legend-selected"></i>Convoi sélectionné</span><span><i class="legend-ghost"></i>Destination possible</span><span><i class="legend-coupler"></i>Liaison cliquable</span></div>
         <div class="board-status" role="status" aria-live="polite"><span class="status-mark" id="status-mark">i</span><span id="status">Cliquez sur une locomotive ou un wagon.</span><span class="save-status" id="save-status"></span></div>
       </section>
       <section class="selection-panel" aria-label="Sélection et destinations">

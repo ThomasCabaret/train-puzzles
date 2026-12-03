@@ -2,7 +2,8 @@ import { CrossingSession, BridgeSession, SchoolYSession, SchoolTriangleSession, 
 import { buildCrossingSolution } from '../presentation/solution.js';
 import { buildBridgeSolution } from '../presentation/bridge-solution.js';
 import { buildSchoolSolution } from '../presentation/school-solution.js';
-import { scene as makeScene, animationScene as makeAnimationScene, crossingDrawing, bridgeDrawing, schoolYDrawing, schoolTriangleDrawing, stockDrawing, stockStyle as defaultStockStyle, onPolyline } from '../presentation/scene.js';
+import { scene as makeScene, animationScene as makeAnimationScene, crossingDrawing, bridgeDrawing, schoolYDrawing, schoolTriangleDrawing, stockDrawing, stockStyle as defaultStockStyle } from '../presentation/scene.js';
+import { atDistance, railMark } from '../presentation/rail-geometry.js';
 import { evaluateGoal } from '../model/state.js';
 import { bodyCollisions, validateDrawing } from '../presentation/safety.js';
 
@@ -29,28 +30,69 @@ function save() {
 function status(message, warning = false) { $('status').textContent = message; $('status-mark').textContent = warning ? '!' : 'i'; }
 function buildBoard() {
   validateDrawing(session.model, drawing);
-  const rails = [], sleepers = [];
-  for (const points of Object.values(drawing.tracks)) {
-    rails.push(`<path d="${path(points)}" stroke="#10272d" stroke-width="15"/><path d="${path(points)}" stroke="#87998d" stroke-width="11"/><path d="${path(points)}" stroke="#203a40" stroke-width="6"/>`);
-    const length = points.slice(1).reduce((s, p, i) => s + Math.hypot(p.x - points[i].x, p.y - points[i].y), 0);
-    for (let d = 8; d < length; d += 13) {
-      const p = onPolyline(points, d / length), q = onPolyline(points, (d + 1) / length);
-      sleepers.push(`<path d="M0 -10V10" stroke="#536e67" stroke-width="4" transform="translate(${p.x},${p.y}) rotate(${Math.atan2(q.y - p.y, q.x - p.x) * 180 / Math.PI})"/>`);
+  const board = $('board');
+  const [x, y, width, height] = drawing.viewBox;
+  board.setAttribute('viewBox', drawing.viewBox.join(' '));
+  const rails = [], marks = [], labels = [], details = [];
+  const offsets = isSchool
+    ? { base: [0, -32], west: [0, 29], east: [0, 29], left: [-88, -8], right: [92, -8], north: [90, 0] }
+    : isBridge
+      ? { main: [0, 34], left: [-66, 0], right: [85, -2], bridge: [0, -34] }
+      : { west: [0, 38], east: [0, 38], lead: [-110, 0], siding: [128, -15] };
+  const namesOnBoard = { ...names };
+  if (isSchool) namesOnBoard.base = 'Voie de départ';
+  if (!isSchool && !isBridge) {
+    namesOnBoard.west = 'Départ A · Arrivée B';
+    namesOnBoard.east = 'Départ B · Arrivée A';
+  }
+  for (const segment of session.model.definition.segments) {
+    const points = drawing.tracks[segment.id];
+    const d = path(points);
+    rails.push(`<path d="${d}" stroke="#10272d" stroke-width="12"/><path d="${d}" stroke="#91aaa0" stroke-width="9"/><path d="${d}" stroke="#203a40" stroke-width="5"/>`);
+    for (let unit = 0; unit <= segment.length; unit++) {
+      const mark = railMark(points, unit * drawing.unit);
+      const boundary = unit === 0 || unit === segment.length;
+      marks.push(`<path class="rail-tick${boundary ? ' rail-tick-end' : ''}" d="M0 -11V-5M0 5V11" transform="${markTransform(mark)}"/>`);
+    }
+    const p = atDistance(points, segment.length * drawing.unit / 2);
+    const [dx, dy] = offsets[segment.id];
+    labels.push(`<text class="rail-label" x="${p.x + dx}" y="${p.y + dy}">${escape(namesOnBoard[segment.id])} <tspan class="rail-capacity">· ${segment.length} u</tspan></text>`);
+    for (const [end, distance] of [[segment.from, 0], [segment.to, segment.length * drawing.unit]]) {
+      if (session.model.junctionById[end.junction].kind === 'buffer') {
+        details.push(`<path class="rail-buffer" d="M0 -13V13" transform="${markTransform(railMark(points, distance))}"/>`);
+      }
     }
   }
-  const annotations = isBridge ? `<g class="bridge-symbol"><path d="M425 80V120M475 80V120" stroke="#b6c8a9" stroke-width="7"/><path d="M420 78H480M420 122H480" stroke="#718f87" stroke-width="3"/></g><text class="board-annotation" x="450" y="48">PONT BAS</text><text class="board-note" x="450" y="66">Locomotive seule</text><text class="board-annotation" x="170" y="240">ARC GAUCHE</text><text class="board-annotation" x="750" y="240">ARC DROIT</text><text class="board-note" x="820" y="440">Voie principale · retour de la locomotive</text><circle cx="550" cy="400" r="4" fill="#c7dfb0"/>` : `<path d="M60 316V344M1040 316V344M407 150H433" stroke="#b2bea2" stroke-width="5"/><text class="board-annotation" x="420" y="78">PETIT GARAGE</text><text class="board-note" x="420" y="100">Une locomotive + un wagon</text><text class="board-note" x="420" y="119">Deux wagons ne tiennent pas</text><path d="M400 270H440" stroke="#bad2ad" stroke-width="1.5" stroke-dasharray="3 4"/><text class="board-note" x="320" y="291">Dégagement</text><text class="board-annotation" x="205" y="400">DÉPART A · ARRIVÉE B</text><text class="board-annotation" x="805" y="400">DÉPART B · ARRIVÉE A</text><circle cx="480" cy="330" r="4" fill="#c7dfb0"/><text class="board-note" x="480" y="370">Aiguillage automatique</text>`;
-  const schoolAnnotations = isSchool ? `<path d="M537 ${drawing.tracks.north.at(-1).y}H563${secondSchool ? 'M250 356V384M1010 356V384' : ''}" stroke="#b2bea2" stroke-width="5"/><text class="board-annotation" x="755" y="60">GARAGE SUPÉRIEUR</text><text class="board-note" x="755" y="82">${secondSchool ? 'Locomotive et deux wagons' : 'Un wagon seulement'}</text><text class="board-note" x="755" y="103">${secondSchool ? 'Tiroir gauche trop court pour la locomotive' : 'La locomotive ne peut pas s’y ranger'}</text><text class="board-annotation" x="305" y="235">BRAS GAUCHE</text><text class="board-annotation" x="795" y="235">BRAS DROIT</text>${secondSchool ? '<text class="board-note" x="205" y="335">TIROIR COURT</text>' : '<text class="board-note" x="115" y="410">Tiroir gauche</text>'}<path d="M535 395H565" stroke="#b2bea2" stroke-width="2"/><text class="board-note" x="550" y="425">Repère de départ de la locomotive</text>` : '';
-  $('board').innerHTML = `<defs><pattern id="survey-dots" width="28" height="28" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r=".65" fill="#87a497" opacity=".1"/></pattern></defs><rect width="1100" height="480" fill="url(#survey-dots)"/><g>${sleepers.join('')}</g><g fill="none" stroke-linejoin="round" stroke-linecap="round">${rails.join('')}</g><g id="route-layer"></g>${isSchool ? schoolAnnotations : annotations}<g id="ghost-layer"></g><g id="stock-layer"></g><g id="coupler-layer"></g>`;
+  if (isBridge) {
+    const p = railMark(drawing.tracks.bridge, drawing.unit / 2);
+    details.push(`<path class="rail-buffer" d="M-25 -14H25M-25 14H25" transform="${markTransform(p)}"/>`);
+    labels.push(`<text class="board-note" x="${p.x}" y="${p.y - 17}">Locomotive seule</text>`);
+  }
+  if (isSchool) {
+    const start = railMark(drawing.tracks.base, 3 * drawing.unit);
+    details.push(`<path class="rail-home" d="M-16 20H16" transform="${markTransform(start)}"/>`);
+    labels.push(`<text class="board-note" x="${start.x}" y="${start.y + 42}">Repère de départ de la locomotive</text>`);
+  }
+  board.innerHTML = `<defs><pattern id="survey-dots" width="28" height="28" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r=".65" fill="#87a497" opacity=".1"/></pattern></defs><rect x="${x}" y="${y}" width="${width}" height="${height}" fill="url(#survey-dots)"/><g fill="none" stroke-linejoin="round" stroke-linecap="round">${rails.join('')}</g><g id="route-layer"></g><g aria-hidden="true">${marks.join('')}${details.join('')}</g><g>${labels.join('')}</g><g id="ghost-layer"></g><g id="stock-layer"></g><g id="coupler-layer"></g>`;
+  const engineLength = session.model.definition.stock.find(v => v.powered).length;
+  const wagonLength = session.model.definition.stock.find(v => !v.powered).length;
+  $('length-legend').textContent = `1 unité entre deux traits de voie · Locomotive ${engineLength} u · Wagon ${wagonLength} u`;
 }
+
+function markTransform({ x, y, angle }) {
+  return `translate(${x.toFixed(3)} ${y.toFixed(3)}) rotate(${angle.toFixed(3)})`;
+}
+
 function stockMarkup(v, ghost = false) {
-  const style = stockStyle[v.id], dx = v.front.x - v.rear.x, dy = v.front.y - v.rear.y;
-  let angle = Math.atan2(dy, dx) * 180 / Math.PI;
+  const style = stockStyle[v.id];
+  let angle = v.center.angle;
   if (angle > 90 || angle < -90) angle += 180;
   const hooks = `<g class="vehicle-hooks ${ghost ? 'ghost-hooks' : ''}" aria-hidden="true">${v.hooks.map(h => `<path d="${path(h.points)}"/><circle cx="${h.tip.x}" cy="${h.tip.y}" r="${stockDrawing.hookRadius}"/>`).join('')}</g>`;
   if (ghost) return `${hooks}<path class="ghost-hit" d="${path(v.points)}"/><path class="ghost-outline" stroke-width="${stockDrawing.outlineWidth}" d="${path(v.points)}"/><path class="ghost-fill" stroke-width="${stockDrawing.bodyWidth}" d="${path(v.points)}" stroke="${v.color}"/><text class="ghost-stock-label" transform="translate(${v.center.x},${v.center.y}) rotate(${angle})">${style.mark}</text>`;
   const group = selected ? session.groupOf(selected) : null;
-  const heading = Math.atan2(dy, dx) * 180 / Math.PI;
-  return `<g class="rail-stock ${v.group === group ? 'selected' : ''} ${v.id === selected ? 'focused' : ''} ${busy ? 'animating' : ''}" data-vehicle="${v.id}" tabindex="${busy ? -1 : 0}" role="button" aria-pressed="${v.group === group}" aria-label="Sélectionner ${escape(style.label)} et son convoi"><title>${escape(style.label)} · sélectionner le convoi</title><path class="stock-hit" d="${path(v.points)}" stroke="transparent" stroke-width="44" stroke-linecap="round" fill="none" pointer-events="stroke"/>${hooks}<path class="stock-body-outline" stroke-width="${stockDrawing.outlineWidth}" d="${path(v.points)}"/><path class="stock-body" stroke-width="${stockDrawing.bodyWidth}" d="${path(v.points)}" stroke="${v.engine ? '#dce5d2' : v.color}"/>${v.engine ? `<g transform="translate(${v.center.x},${v.center.y}) rotate(${heading})"><path d="M-3 -5 3 0 -3 5" stroke="${v.color}" stroke-width="3" fill="none"/></g>` : `<text class="stock-label" transform="translate(${v.center.x},${v.center.y}) rotate(${angle})">${style.mark}</text>`}${v.engine ? `<text class="board-note" x="${v.center.x}" y="${v.center.y - 24}">${style.mark}</text>` : ''}</g>`;
+  const heading = v.heading;
+  const marks = `<g class="stock-units" aria-hidden="true">${v.units.map(unit => `<path d="M0 3V7" transform="${markTransform(unit)}"/>`).join('')}</g>`;
+  return `<g class="rail-stock ${v.group === group ? 'selected' : ''} ${v.id === selected ? 'focused' : ''} ${busy ? 'animating' : ''}" data-vehicle="${v.id}" tabindex="${busy ? -1 : 0}" role="button" aria-pressed="${v.group === group}" aria-label="Sélectionner ${escape(style.label)} et son convoi"><title>${escape(style.label)} · ${v.units.length} u · sélectionner le convoi</title><path class="stock-hit" d="${path(v.points)}" stroke="transparent" stroke-width="44" stroke-linecap="round" fill="none" pointer-events="stroke"/>${hooks}<path class="stock-body-outline" stroke-width="${stockDrawing.outlineWidth}" d="${path(v.points)}"/><path class="stock-body" stroke-width="${stockDrawing.bodyWidth}" d="${path(v.points)}" stroke="${v.engine ? '#dce5d2' : v.color}"/>${v.engine ? `<g transform="translate(${v.center.x},${v.center.y}) rotate(${heading})"><path d="M-3 -5 3 0 -3 5" stroke="${v.color}" stroke-width="3" fill="none"/></g>` : `<text class="stock-label" transform="translate(${v.center.x},${v.center.y}) rotate(${angle})">${style.mark}</text>`}${v.engine ? `<text class="board-note" x="${v.center.x}" y="${v.center.y - 24}">${style.mark}</text>` : ''}${marks}</g>`;
 }
 function choiceLabel(choice) {
   if (choice.kind === 'contact' && choice.contact) {
@@ -181,13 +223,14 @@ async function animate(choice, demonstrating = false) {
           if (serial !== animationId) { resolve(); return; }
           const t = Math.min(1, (time - start) / duration), ease = t * t * (3 - 2 * t);
           const frame = animationScene(leg, ease);
-          if (bodyCollisions(frame, isSchool ? stockDrawing.outlineWidth : stockDrawing.bodyWidth).length) { reject(Error('Dégagement graphique insuffisant : la manœuvre a été annulée.')); return; }
+          if (bodyCollisions(frame, stockDrawing.outlineWidth).length) { reject(Error('Dégagement graphique insuffisant : la manœuvre a été annulée.')); return; }
           $('stock-layer').innerHTML = frame.map(v => stockMarkup(v)).join('');
           // On narrow screens the board scrolls. Keep the chosen vehicle in
           // view throughout the rail path, including the reversing leg.
           const focus = frame.find(v => v.id === selected), wrap = document.querySelector('.board-wrap');
           if (focus && wrap.scrollWidth > wrap.clientWidth) {
-            const x = focus.center.x * $('board').getBoundingClientRect().width / drawing.width;
+            const board = $('board'), matrix = board.getScreenCTM();
+            const x = matrix.a * focus.center.x + matrix.e - board.getBoundingClientRect().left;
             if (x < wrap.scrollLeft + 45) wrap.scrollLeft = x - 45;
             else if (x > wrap.scrollLeft + wrap.clientWidth - 45) wrap.scrollLeft = x - wrap.clientWidth + 45;
           }

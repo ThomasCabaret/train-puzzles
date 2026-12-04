@@ -2,26 +2,27 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { setImmediate } from 'node:timers/promises';
 import { runInNewContext } from 'node:vm';
-import { initializePageVersion, probeInterval, probeSlots } from '../scripts/page-version.mjs';
+import { initializePageVersion, recoverMissingRelease, probeInterval, probeSlots, releaseFallbackKey } from '../scripts/page-version.mjs';
 
 const latest = { revision: '0123456789ab', builtAt: 200 };
 const root = 'https://example.test/train-puzzles/';
 
 function open(path, { released = false, builtAt = 100, page = 'bridge.html', languages = ['fr-FR'], preference = null } = {}) {
-  const url = new URL(path, root), requests = [], redirects = [], canonical = [];
+  const url = new URL(path, root), requests = [], redirects = [], canonical = [], navigations = [];
   const document = new EventTarget(), window = new EventTarget();
   document.querySelector = () => ({});
-  const config = { revision: released ? latest.revision : 'aaaaaaaaaaaa', builtAt, page, released, slots: probeSlots, interval: probeInterval, languageKey: 'locale' };
+  const config = { revision: released ? latest.revision : 'aaaaaaaaaaaa', builtAt, page, released, slots: probeSlots, interval: probeInterval,
+    languageKey: 'locale', fallbackKey: releaseFallbackKey };
   runInNewContext(`(${initializePageVersion})(${JSON.stringify(config)})`, {
     URL, document, window, AbortController, setTimeout, clearTimeout, navigator: { languages }, localStorage: { getItem: () => preference },
-    location: { href: url.href, search: url.search, hash: url.hash, replace: value => redirects.push(value.href) },
+    location: { href: url.href, search: url.search, hash: url.hash, replace: value => redirects.push(value.href), assign: value => navigations.push(value.href) },
     history: { state: null, replaceState: (state, title, value) => canonical.push(value.href) },
     fetch: (url, options) => {
       requests.push([url.pathname, options.cache]);
       return Promise.resolve({ ok: true, json: () => Promise.resolve(latest) });
     }
   });
-  return { document, window, requests, redirects, canonical };
+  return { document, window, requests, redirects, canonical, navigations };
 }
 
 test('Un chargement périmé demande la nouvelle version du même puzzle', async () => {
@@ -73,5 +74,34 @@ test('L’arrivée versionnée restitue l’adresse stable et le retour historiq
   tab.window.dispatchEvent(Object.assign(new Event('pageshow'), { persisted: true }));
   await setImmediate();
   assert.equal(tab.requests.length, 1);
+  assert.deepEqual(tab.redirects, []);
+});
+
+test('Un clic ordinaire garde la version et la langue pendant la navigation', () => {
+  const tab = open('releases/0123456789ab/en/bridge.html', { page: 'en/bridge.html', released: true });
+  function click(href, props = {}) {
+    const event = Object.assign(new Event('click', { cancelable: true }), { button: 0, ...props });
+    const link = { getAttribute: () => href, hasAttribute: () => false };
+    Object.defineProperty(event, 'target', { value: { closest: () => link } });
+    return tab.window.dispatchEvent(event);
+  }
+  assert.equal(click('./school.html?mode=jeu#objectif'), false);
+  assert.equal(click('./school.html', { ctrlKey: true }), true);
+  assert.equal(click('https://example.test/other.html'), true);
+  assert.deepEqual(tab.navigations, [root + 'releases/0123456789ab/en/school.html?mode=jeu#objectif']);
+  assert.deepEqual(tab.requests, []);
+});
+
+test('Une version retirée revient à l’adresse stable sans redemander le fichier manquant', async () => {
+  const redirects = [];
+  const run = path => runInNewContext(`(${recoverMissingRelease})(['bridge.html'], '${releaseFallbackKey}')`, {
+    URL, location: { href: root + path, replace: value => redirects.push(value.href) }
+  });
+  run('releases/0123456789ab/en/bridge.html?mode=jeu#objectif');
+  run('releases/0123456789ab/en/not-a-level.html');
+  assert.deepEqual(redirects, [root + `en/bridge.html?mode=jeu&${releaseFallbackKey}=0123456789ab#objectif`]);
+  const tab = open(redirects[0], { page: 'en/bridge.html' });
+  await setImmediate();
+  assert.deepEqual(tab.canonical, [root + 'en/bridge.html?mode=jeu#objectif']);
   assert.deepEqual(tab.redirects, []);
 });

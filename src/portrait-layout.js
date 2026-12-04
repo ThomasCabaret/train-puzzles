@@ -1,4 +1,7 @@
 import { t, msg, languageButton } from './i18n.js';
+
+export const portraitQuery = '(max-width: 700px) and (orientation: portrait)';
+
 export function setupPortrait(media, { onChange, clearPreview, tutorial, unit, framing, focusPoint }) {
   const heading = document.querySelector('.puzzle-heading');
   const title = heading.querySelector('h1');

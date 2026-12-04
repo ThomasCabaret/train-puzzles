@@ -11,7 +11,7 @@ import { validateDrawing } from '../presentation/safety.js';
 import { boardGestures } from './board-gestures.js';
 import { objectivePreview } from './objective-preview.js';
 import { startTutorial } from './tutorial.js';
-import { setupPortrait } from './portrait-layout.js';
+import { portraitQuery, setupPortrait } from './portrait-layout.js';
 import { setupBoardFrame } from './board-frame.js';
 
 const $ = id => document.getElementById(id);
@@ -23,7 +23,7 @@ const isTutorial = mode === 'tutorial';
 const isCampaign = Boolean(puzzle.labels);
 const lengthOf = id => puzzle.definition.segments.find(s => s.id === id).length;
 const desktopDrawing = drawingFor(puzzle);
-const portraitMedia = matchMedia('(max-width: 700px) and (orientation: portrait)');
+const portraitMedia = matchMedia(portraitQuery);
 const inPortrait = () => portraitMedia.matches;
 const mobileDrawing = portraitDrawing(puzzle, desktopDrawing);
 let drawing = inPortrait() ? mobileDrawing : desktopDrawing;
@@ -794,3 +794,4 @@ if (isTutorial) {
     }
   });
 }
+document.documentElement.removeAttribute('data-game-starting');

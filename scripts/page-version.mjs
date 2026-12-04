@@ -2,9 +2,10 @@
 // 600-second Pages cache lifetime. A cache entry can span one four-second slot.
 export const probeSlots = 256;
 export const probeInterval = 4000;
+export const releaseFallbackKey = '_release';
 
 // Inlined into the HTML so even an old, cached page can check its revision.
-export function initializePageVersion({ revision, builtAt, page, released, slots, interval, languageKey }) {
+export function initializePageVersion({ revision, builtAt, page, released, slots, interval, languageKey, fallbackKey }) {
   const original = new URL(location.href);
   const localePath = page.includes('/') ? page.split('/')[0] + '/' : '';
   const root = new URL('../'.repeat((released ? 2 : 0) + (localePath ? 1 : 0)) || './', original);
@@ -18,6 +19,11 @@ export function initializePageVersion({ revision, builtAt, page, released, slots
   if (released) {
     // Keep relative links rooted at the site, and bookmarks at the stable URL.
     document.querySelector('base').href = new URL(localePath, root).href;
+    history.replaceState(history.state, '', withLocation(pagePath));
+  }
+  const failedRevision = original.searchParams.get(fallbackKey);
+  if (failedRevision) {
+    original.searchParams.delete(fallbackKey);
     history.replaceState(history.state, '', withLocation(pagePath));
   }
 
@@ -36,6 +42,18 @@ export function initializePageVersion({ revision, builtAt, page, released, slots
     }
   }
 
+  // Follow in-game links within the displayed release. Direct visits, bookmarks
+  // and refreshes keep using the stable addresses and can still discover updates.
+  window.addEventListener('click', event => {
+    if (event.defaultPrevented || event.button !== 0 || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    const link = event.target?.closest?.('a[href]');
+    const href = link?.getAttribute('href');
+    if (!/^\.\/[a-z][a-z0-9-]*\.html(?:[?#].*)?$/.test(href) ||
+        (link.target && link.target !== '_self') || link.hasAttribute('download')) return;
+    event.preventDefault();
+    location.assign(new URL(`releases/${revision}/${localePath}${href.slice(2)}`, root));
+  });
+
   let pending = false;
   async function check() {
     if (pending) return;
@@ -51,7 +69,7 @@ export function initializePageVersion({ revision, builtAt, page, released, slots
       const response = await fetch(new URL(`./version/${slot}.json`, root), { cache: 'no-store', signal: controller.signal });
       if (!response.ok) return;
       const latest = await response.json();
-      if (controller.signal.aborted || !/^[0-9a-f]{12}$/.test(latest.revision) ||
+      if (controller.signal.aborted || !/^[0-9a-f]{12}$/.test(latest.revision) || latest.revision === failedRevision ||
           latest.revision === revision || !Number.isSafeInteger(latest.builtAt) || latest.builtAt <= builtAt) return;
       const next = new URL(`./releases/${latest.revision}/${pagePath}`, root);
       next.search = location.search;
@@ -68,4 +86,17 @@ export function initializePageVersion({ revision, builtAt, page, released, slots
 
   if (!released) check();
   window.addEventListener('pageshow', event => { if (event.persisted) check(); });
+}
+
+export function recoverMissingRelease(pages, fallbackKey) {
+  const url = new URL(location.href);
+  const match = url.pathname.match(/^(.*\/)releases\/([0-9a-f]{12})\/((?:fr\/|en\/)?)([^/]*)$/);
+  if (!match) return;
+  const [, root, revision, localePath, file] = match;
+  if (!pages.includes(file || 'index.html')) return;
+  url.pathname = root + localePath + file;
+  // If the version marker is briefly ahead of the published files, do not
+  // bounce straight back to the same missing release.
+  url.searchParams.set(fallbackKey, revision);
+  location.replace(url);
 }

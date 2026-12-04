@@ -1,20 +1,20 @@
-const instructions = [
-  ['Approcher les wagons', 'Glissez la locomotive vers la gauche. Relâchez-la quand son fantôme touche le wagon B.'],
+const instructions = ({ towardsWagons, towardsEngine, wagonsSide, engineSide }) => [
+  ['Approcher les wagons', `Glissez la locomotive ${towardsWagons}. Relâchez-la quand son fantôme touche le wagon B.`],
   ['Dételer A et B', 'Cliquez sur le point plein entre les wagons. Ils restent à leur place, désormais séparés.'],
   ['Atteler le wagon B', 'Cliquez sur le point creux entre la locomotive et B. Ils forment maintenant un seul convoi.'],
-  ['Dégager l’aiguillage', 'Glissez le convoi vers la droite. Il doit passer entièrement de l’autre côté de l’aiguillage avant de rebrousser.'],
-  ['Garer B en haut', 'Glissez le convoi dans le garage. Le trajet règle l’aiguillage automatiquement.'],
+  ['Dégager l’aiguillage', `Glissez le convoi ${towardsEngine}. Il doit passer entièrement de l’autre côté de l’aiguillage avant de rebrousser.`],
+  ['Garer B', 'Glissez le convoi dans le garage. Le trajet règle l’aiguillage automatiquement.'],
   ['Laisser B dans le garage', 'Cliquez sur le point plein pour séparer B de la locomotive.'],
-  ['Ressortir du garage', 'Glissez la locomotive seule sur la voie de droite. Le wagon B reste au fond du garage.'],
-  ['Approcher A', 'Glissez la locomotive vers le wagon A, resté à gauche.'],
+  ['Ressortir du garage', `Glissez la locomotive seule ${engineSide}. Le wagon B reste au fond du garage.`],
+  ['Approcher A', `Glissez la locomotive vers le wagon A, resté ${wagonsSide}.`],
   ['Atteler A', 'Cliquez sur le point creux au contact de A pour l’atteler à la locomotive.'],
-  ['Revenir à droite', 'Glissez la locomotive et A vers la droite pour libérer l’aiguillage.'],
+  ['Rebrousser', `Glissez la locomotive et A ${towardsEngine} pour libérer l’aiguillage.`],
   ['Rejoindre B', 'Glissez le convoi vers le garage et relâchez quand A vient au contact de B.'],
   ['Atteler A et B', 'Cliquez sur le point creux entre les wagons. La locomotive peut maintenant déplacer les deux ensemble.'],
-  ['Sortir les deux wagons', 'Glissez le convoi entier vers la droite. Le garage et l’aiguillage se libèrent.'],
-  ['Garer B puis A à gauche', 'Glissez le convoi jusqu’au butoir gauche. Les wagons sont maintenant dans l’ordre B, A.'],
+  ['Sortir les deux wagons', `Glissez le convoi entier ${towardsEngine}. Le garage et l’aiguillage se libèrent.`],
+  ['Garer B puis A', `Glissez le convoi jusqu’au butoir ${wagonsSide}. Les wagons sont maintenant dans l’ordre B, A.`],
   ['Dételer la locomotive', 'Cliquez sur le point entre A et la locomotive. Les deux wagons restent attelés entre eux.'],
-  ['Ramener la locomotive', 'Glissez la locomotive seule jusqu’au butoir droit.']
+  ['Ramener la locomotive', `Glissez la locomotive seule jusqu’au butoir ${engineSide}.`]
 ];
 
 export function startTutorial(steps, view) {
@@ -23,17 +23,26 @@ export function startTutorial(steps, view) {
   const [outline, leader, tip] = arrow.children;
   const byId = id => document.getElementById(`tutorial-${id}`);
   const previous = byId('previous'), next = byId('next'), play = byId('play');
-  const cards = [
-    { title: 'Lire l’objectif', text: 'Les wagons A et B sont attelés à gauche. Il faut les ranger dans l’ordre B, A et ramener la locomotive à droite.', target: '.puzzle-objective' },
-    { title: 'Voir l’arrivée', text: 'Survolez « Voir l’objectif » ou touchez ce bouton pour afficher la disposition à atteindre.', target: '.objective-preview-button' },
-    { title: 'Annuler ou rétablir', text: 'Dans une partie, ces flèches reviennent sur la dernière action ou la rétablissent. Ici, avancez et reculez avec les boutons de cette carte.', target: '.board-history' },
-    { title: 'Sélectionner un convoi', text: 'Il suffit de cliquer ou de toucher un véhicule pour sélectionner son convoi. Son contour devient doré.', vehicle: 'L' },
-    { title: 'Choisir dans la liste', text: 'Vous pouvez aussi survoler une position numérotée, puis cliquer pour y aller. Sur téléphone, touchez le numéro puis « Déplacer ici ».', previewStep: steps[0], target: '#destinations .previewing' },
-    ...steps.map((step, index) => ({ title: instructions[index][0], text: instructions[index][1], step })),
-    { title: 'Prêt à jouer', text: 'B et A sont attelés à gauche, et la locomotive est revenue à droite.' }
-  ];
+  const cards = portrait => {
+    const directions = portrait ? { towardsWagons: 'vers le haut', towardsEngine: 'vers le bas', wagonsSide: 'en haut', engineSide: 'en bas' } :
+      { towardsWagons: 'vers la gauche', towardsEngine: 'vers la droite', wagonsSide: 'à gauche', engineSide: 'à droite' };
+    const { wagonsSide, engineSide } = directions;
+    const moves = instructions(directions);
+    return [
+      { title: 'Lire l’objectif', text: `Les wagons A et B sont attelés ${wagonsSide}. Il faut les ranger dans l’ordre B, A et ramener la locomotive ${engineSide}.`, target: '.puzzle-objective' },
+      { title: 'Voir l’arrivée', text: portrait ? 'Touchez « Voir l’objectif » pour afficher la disposition à atteindre.' :
+        'Survolez « Voir l’objectif » ou touchez ce bouton pour afficher la disposition à atteindre.', target: '.objective-preview-button' },
+      { title: 'Annuler ou rétablir', text: 'Dans une partie, ces flèches reviennent sur la dernière action ou la rétablissent. Ici, avancez et reculez avec les boutons de cette carte.', target: '.board-history' },
+      { title: 'Sélectionner un convoi', text: 'Il suffit de cliquer ou de toucher un véhicule pour sélectionner son convoi. Son contour devient doré.', vehicle: 'L' },
+      { title: 'Choisir dans la liste', text: portrait ? 'Avec un convoi sélectionné, ouvrez « Destinations ». Touchez un numéro pour voir le fantôme, puis touchez le même numéro pour y aller.' :
+        'Vous pouvez aussi survoler une position numérotée, puis cliquer pour y aller. Sur écran tactile, touchez le numéro puis « Déplacer ici ».', previewStep: steps[0], target: '#destinations .previewing' },
+      ...steps.map((step, index) => ({ title: moves[index][0], text: moves[index][1], step })),
+      { title: 'Prêt à jouer', text: `B et A sont attelés ${wagonsSide}, et la locomotive est revenue ${engineSide}.` }
+    ];
+  };
+  let activeCards = cards(view.inPortrait());
   let index = 0, target, moving = false, revision = 0;
-  const isLast = () => index === cards.length - 1;
+  const isLast = () => index === activeCards.length - 1;
 
   function pointToTarget() {
     const element = target && game.querySelector(target);
@@ -64,17 +73,17 @@ export function startTutorial(steps, view) {
   }
 
   function render() {
-    const card = cards[index];
+    const card = activeCards[index];
     byId('title').textContent = card.title;
     byId('detail').textContent = card.text;
-    byId('step').textContent = `${index + 1} / ${cards.length}`;
+    byId('step').textContent = `${index + 1} / ${activeCards.length}`;
     target = view.present(card);
     controls();
     pointToTarget();
   }
 
   async function advance() {
-    const { step } = cards[index];
+    const { step } = activeCards[index];
     if (step) {
       const current = revision;
       moving = true;
@@ -92,7 +101,7 @@ export function startTutorial(steps, view) {
   next.addEventListener('click', () => { if (!moving && !isLast()) advance(); });
   previous.addEventListener('click', () => {
     if (!index || moving) return;
-    if (cards[--index].step) view.undo();
+    if (activeCards[--index].step) view.undo();
     render();
   });
   byId('restart').addEventListener('click', () => {
@@ -105,4 +114,10 @@ export function startTutorial(steps, view) {
   new ResizeObserver(pointToTarget).observe(game);
   window.addEventListener('resize', pointToTarget);
   render();
+  return {
+    refresh() {
+      activeCards = cards(view.inPortrait());
+      if (!moving) render();
+    }
+  };
 }

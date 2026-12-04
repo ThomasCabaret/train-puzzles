@@ -82,6 +82,19 @@ export function drawingFor(puzzle) {
   return { 'low-bridge': bridgeDrawing, 'school-y': schoolYDrawing, 'school-triangle': schoolTriangleDrawing,
     ...campaignDrawings }[puzzle.id];
 }
+
+export function portraitDrawing(drawing) {
+  const junction = drawing.tracks.east[0];
+  const tracks = Object.fromEntries(Object.entries(drawing.tracks).map(([id, points]) => [id,
+    points.map(({ x, y }) => p(junction.y - y, x - junction.x))]));
+  const points = Object.values(tracks).flat();
+  const left = Math.min(...points.map(point => point.x)) - 58;
+  const right = Math.max(...points.map(point => point.x)) + 46;
+  const top = tracks.west[0].y - 28;
+  const bottom = tracks.east.at(-1).y + 28;
+  return { ...drawing, tracks, viewBox: [left, top, right - left, bottom - top],
+    labelOffsets: { west: [79, 0], east: [70, 0], siding: [0, -22], lead: [77, 26] } };
+}
 const blue = '#7ba6cf', red = '#cf7d80';
 export const stockStyle = {
   LA: { label: 'Locomotive A', mark: 'A', color: blue },

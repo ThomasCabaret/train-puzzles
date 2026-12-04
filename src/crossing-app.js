@@ -1,7 +1,7 @@
 import { gridCatalog } from '../model/grid-catalog.js';
 import { GridSession } from '../presentation/grid-session.js';
 import { prepareGridSolution } from '../presentation/grid-solution.js';
-import { scene as makeScene, animationScene as makeAnimationScene, drawingFor, formationPoints, gripFraction, stockDrawing, stockStyle as defaultStockStyle, vehicleReference } from '../presentation/scene.js';
+import { scene as makeScene, animationScene as makeAnimationScene, drawingFor, portraitDrawing, formationPoints, gripFraction, stockDrawing, stockStyle as defaultStockStyle, vehicleReference } from '../presentation/scene.js';
 import { dropSelector } from '../presentation/drag-destinations.js';
 import { atDistance, railEdges, railMark } from '../presentation/rail-geometry.js';
 import { evaluateGoal } from '../model/state.js';
@@ -9,6 +9,7 @@ import { bodyCollisions, validateDrawing } from '../presentation/safety.js';
 import { boardGestures } from './board-gestures.js';
 import { objectivePreview } from './objective-preview.js';
 import { startTutorial } from './tutorial.js';
+import { setupPortrait } from './portrait-layout.js';
 
 const $ = id => document.getElementById(id);
 const escape = text => String(text).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -18,13 +19,18 @@ const puzzle = gridCatalog[mode];
 const isTutorial = mode === 'tutorial';
 const isCampaign = Boolean(puzzle.labels);
 const lengthOf = id => puzzle.definition.segments.find(s => s.id === id).length;
-const drawing = drawingFor(puzzle);
+const desktopDrawing = drawingFor(puzzle);
+const portraitMedia = isTutorial || mode === 'crossing-one' ? matchMedia('(max-width: 700px) and (orientation: portrait)') : null;
+const inPortrait = () => portraitMedia?.matches === true;
+const mobileDrawing = portraitMedia && portraitDrawing(desktopDrawing);
+let drawing = inPortrait() ? mobileDrawing : desktopDrawing;
 const stockStyle = drawing.stockStyle || defaultStockStyle;
 const scene = (logical, placement) => makeScene(logical, placement, drawing);
 const animationScene = (leg, fraction) => makeAnimationScene(leg, fraction, drawing);
 const storageKey = `les-aiguilleurs:${puzzle.id}:grid:${mode === 'crossing-three' ? 'v2' : 'v1'}`;
 const oldKey = isSchool ? `les-aiguilleurs:${puzzle.id}:mouse:v1` : isBridge ? 'les-aiguilleurs:bridge-mouse:v1' : null;
 const names = puzzle.labels || { west: 'Voie de gauche', east: 'Voie de droite', siding: 'Petit garage', lead: 'Zone de dégagement', main: 'Voie principale', left: 'Arc gauche', right: 'Arc droit', bridge: 'Sous le pont' };
+const portraitNames = { west: 'Tiroir du haut', east: 'Voie du bas', siding: 'Garage', lead: 'Dégagement' };
 if (isSchool) Object.assign(names, { west: 'Tiroir gauche', east: 'Tiroir droit', base: 'Voie principale', left: 'Bras gauche', right: 'Bras droit', north: 'Garage supérieur' });
 const touchScreen = matchMedia('(hover: none)');
 const dismissedVictories = new WeakSet();
@@ -45,6 +51,7 @@ function status(message, warning = false) {
   $('status').textContent = message;
   $('status-mark').textContent = warning ? '!' : 'i';
   $('board-status').hidden = !message;
+  $('board-status').classList.toggle('warning', warning);
 }
 function buildBoard() {
   validateDrawing(session.model, drawing);
@@ -58,11 +65,11 @@ function buildBoard() {
     : isBridge
       ? { main: [0, 34], left: [-78, 0], right: [78, 0], bridge: [0, -54] }
       : { west: [0, 38], east: [0, 38], lead: [-110, 0], siding: lengthOf('siding') > 3 ? [0, -23] : [128, -15] });
-  const namesOnBoard = { ...names };
+  const namesOnBoard = inPortrait() ? { ...portraitNames } : { ...names };
   if (isSchool) namesOnBoard.base = 'Voie de départ';
   if (puzzle.wagons) {
-    namesOnBoard.west = 'Départ A · Arrivée B';
-    namesOnBoard.east = 'Départ B · Arrivée A';
+    namesOnBoard.west = inPortrait() ? 'Départ A' : 'Départ A · Arrivée B';
+    namesOnBoard.east = inPortrait() ? 'Départ B' : 'Départ B · Arrivée A';
   }
   for (const segment of session.model.definition.segments) {
     const points = drawing.tracks[segment.id];
@@ -141,7 +148,7 @@ function choiceLabel(choice, logical = session.logical) {
     const ids = choice.logical.groups.get(other.group).members.map(m => stockStyle[m.vehicle].mark).join(' · ');
     return `Au contact de ${ids}`;
   }
-  if (choice.segment) return `${names[choice.segment]} · repère ${choice.repere}`;
+  if (choice.segment) return `${(inPortrait() ? portraitNames : names)[choice.segment]} · repère ${choice.repere}`;
   const g = choice.logical.groups.get(choice.group), cuts = g.cuts.filter(c => c.kind === 'coupling');
   const junctionName = index => {
     const step = g.path[index], segment = logical.model.segmentById[step.segment], node = step.direction === 1 ? segment.to.junction : segment.from.junction;
@@ -164,7 +171,7 @@ function setPreview(index, input = null) {
     button.classList.toggle('previewing', Number(button.dataset.destination) === index);
   });
   $('confirm-destination').hidden = !choice || input !== 'touch';
-  if (choice && input === 'touch') {
+  if (choice && input === 'touch' && !inPortrait()) {
     const wrap = document.querySelector('.board-wrap'), bounds = wrap.getBoundingClientRect();
     const board = $('board'), matrix = board.getScreenCTM();
     const vehicle = vehicles.find(v => v.id === selected);
@@ -274,6 +281,7 @@ function render(preserveStock = false) {
     occupiedPoints.length > 1 ? 'Aiguillages occupés · traversées bloquées' : 'Aiguillage occupé · traversée bloquée';
   $('board-scale').textContent = busy ? 'Manœuvre en cours' : '';
   $('selection-panel').hidden = !group || (isTutorial && !tutorialShowsDestinations);
+  portrait?.update(Boolean(group && !busy && !demonstration && (!isTutorial || tutorialShowsDestinations)), choices.length);
   $('selection-title').textContent = group ? `${stockStyle[selected].label} · ${group.members.length > 1 ? `convoi de ${group.members.length} véhicules` : 'véhicule seul'}` : '';
   $('selected-stock').innerHTML = group ? group.members.map(m => `<button data-select="${m.vehicle}" style="--stock:${stockStyle[m.vehicle].color}" class="${m.vehicle === selected ? 'focused' : ''}" aria-pressed="${m.vehicle === selected}">${stockStyle[m.vehicle].label}</button>`).join('') : '';
   destinationHelp();
@@ -290,7 +298,7 @@ function destinationHelp() {
   const instruction = touchInput ? 'Touchez un numéro pour voir la destination, puis Déplacer ici.' :
     'Survolez un numéro pour voir la destination. Cliquez pour y aller.';
   $('selection-help').textContent = busy || demonstration || !selected ? '' :
-    choices.length ? `${choices.length} position${plural} accessible${plural}. ${instruction}` :
+    choices.length ? (inPortrait() ? 'Un toucher pour voir, un autre pour déplacer.' : `${choices.length} position${plural} accessible${plural}. ${instruction}`) :
     powered ? 'Aucune destination disponible.' : 'Attelez une locomotive pour déplacer ce wagon.';
 }
 function select(id, preserveStock = false) {
@@ -319,7 +327,7 @@ async function animate(choice, { demonstrating = false, guided = false, revealBo
   const serial = ++animationId; planningId++; busy = true; render();
   status(guided ? '' : demonstrating ? `Solution · ${demonstration.index} / ${demonstration.total} · ${demonstration.label}` : choice.legs.length > 1 ? 'Le convoi dégage l’aiguillage puis repart vers sa destination.' : 'Le convoi rejoint sa destination.');
   const wrap = document.querySelector('.board-wrap'), bounds = wrap.getBoundingClientRect();
-  if (revealBoard && (bounds.top < 0 || bounds.bottom > innerHeight)) {
+  if (revealBoard && !inPortrait() && (bounds.top < 0 || bounds.bottom > innerHeight)) {
     wrap.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
   }
   try {
@@ -467,12 +475,18 @@ function activate(event) {
   const railControl = event.target.closest('[data-vehicle],[data-coupling]');
   if (event.target.closest('.board-wrap') && !railControl && dismissVictory()) return;
   if (busy || demonstration) return;
+  if (event.target.closest('.board-wrap') && portrait?.close() && !railControl) return;
   const coupling = event.target.closest('[data-coupling]');
   if (coupling) { toggle(Number(coupling.dataset.coupling)); return; }
   const destination = event.target.closest('[data-destination]');
   if (destination) {
     const index = Number(destination.dataset.destination);
     if (!choices[index]) return;
+    if (inPortrait()) {
+      if (preview === index && previewInput === 'touch') animate(choices[index]);
+      else setPreview(index, 'touch');
+      return;
+    }
     touchInput = event.pointerType ? ['touch', 'pen'].includes(event.pointerType) : event.detail > 0 && touchScreen.matches;
     if (touchInput) { destinationHelp(); setPreview(index, 'touch'); }
     else animate(choices[index]);
@@ -488,7 +502,10 @@ function dismissVictory() {
   const message = $('victory');
   if (message.hidden) return false;
   dismissedVictories.add(session);
-  if (message.contains(document.activeElement)) $('reset').focus({ preventScroll: true });
+  if (message.contains(document.activeElement)) {
+    const control = inPortrait() ? document.querySelector('.portrait-level-button') : $('reset');
+    control.focus({ preventScroll: true });
+  }
   message.hidden = true;
   return true;
 }
@@ -497,7 +514,7 @@ function clearSelection() {
   planningId++; selected = null; choices = []; render(); status('');
 }
 function previewDestination(event, input, leaving = false) {
-  if (busy || demonstration || previewInput === 'drag') return;
+  if (inPortrait() || busy || demonstration || previewInput === 'drag') return;
   const control = event.target.closest('[data-destination]');
   if (!control || (event.relatedTarget instanceof Node && control.contains(event.relatedTarget))) return;
   if (leaving) {
@@ -510,6 +527,8 @@ function previewDestination(event, input, leaving = false) {
 }
 function dialog(kind) {
   const turnoutRule = '<p>Une extrémité pile sur une graduation d’aiguillage bloque la traversée. Un autre convoi peut venir au contact par une branche compatible pour s’y atteler.</p>';
+  const helpDestinations = inPortrait() ? 'Ouvrez « Destinations » et touchez un numéro pour afficher le fantôme. Touchez de nouveau le même numéro pour y aller.' :
+    'Survolez un numéro pour voir la destination. Sur écran tactile, touchez un numéro pour l’afficher, puis appuyez sur « Déplacer ici ».';
   if (isCampaign && kind === 'rules') {
     const bridgeRule = drawing.tracks.bridge ? '<p>Seule la locomotive est admise sous le pont.</p>' : '';
     const note = isTutorial ? 'Les cartes guident chaque manœuvre. Le premier puzzle jouable vous attend à la fin.' :
@@ -525,7 +544,7 @@ function dialog(kind) {
     $('dialog-content').innerHTML = `<h2>Le pont bas · Low Bridge</h2><p>Échangez les wagons bleu et rouge entre les deux arcs, puis ramenez la locomotive sur la voie principale. Seule la locomotive peut passer sous le pont ; les wagons ne peuvent jamais y entrer, même pendant une manœuvre.</p><p>Au raccord du bas, la voie principale continue vers l’arc gauche. L’arc droit rejoint aussi l’arc gauche : il n’existe pas de virage direct entre la principale et l’arc droit.</p><p>Les attelages sont possibles aux deux bouts. Un wagon ne se déplace qu’avec la locomotive attelée. Chaque destination déplace uniquement le convoi sélectionné. Les positions près de l’aiguillage, au milieu et près du pont sont des étapes explicites ; aucun wagon détaché ne se recale automatiquement.</p>${turnoutRule}<p class="source-note"><a href="${puzzle.source}" target="_blank" rel="noopener">Énoncé Transum</a> · <a href="https://www.transum.org/software/shunting/Shunting2.png" target="_blank" rel="noopener">Schéma original</a>. La page publique donne l’énoncé et le dessin, sans solution détaillée pour ce puzzle. La démonstration a été trouvée et rejouée par notre moteur logique.</p><p class="source-note">Cotes d’adaptation : chaque véhicule mesure 1, chaque arc 5, le pont 1, la principale 10. Elles ne sont pas cotées dans l’original. Poussée et traction également décrites par <a href="https://statmath.wu.ac.at/~boehm/topics.pdf#page=20" target="_blank" rel="noopener">Walter Böhm, p.20–21</a>.</p>`;
     $('info-dialog').showModal(); return;
   }
-  $('dialog-content').innerHTML = kind === 'rules' ? `<h2>Le croisement · Passing Trains</h2><p>Chaque locomotive retrouve ${puzzle.wagons === 1 ? 'son wagon' : 'ses wagons, dans le même ordre,'} puis repart de l’autre côté. On peut pousser ou tirer des véhicules attelés, par l’avant ou l’arrière.</p><p>Le garage accueille une locomotive et un wagon. Deux wagons immobilisés ensemble occupent aussi l’approche et bloquent le passage principal. Un aiguillage occupé doit être dégagé avant de prendre l’autre branche.</p>${turnoutRule}<p class="source-note">Énoncé du croisement à deux wagons : <a href="${puzzle.source}" target="_blank" rel="noopener">Transum, Classic Shunting Puzzles</a> · <a href="https://www.transum.org/software/shunting/Shunting1.png" target="_blank" rel="noopener">Dessin original</a>.<br><a href="${puzzle.clarification}" target="_blank" rel="noopener">Précision de l’auteur</a> : ne pas supposer que deux wagons tiennent dans le garage ; restituer les rames à l’identique.</p><p class="source-note">Longueurs choisies pour l’adaptation : locomotive 1, wagon 2, garage ${lengthOf('siding')} ; voies de gauche et de droite ${lengthOf('west')} et ${lengthOf('east')}. Le schéma d’origine ne cote pas ces longueurs. Les véhicules ne roulent qu’avec une locomotive attelée.</p>` : '<h2>Tout se joue sur les rails.</h2><ol><li><strong>Sélectionnez.</strong> Cliquez sur une locomotive ou un wagon : toute sa composante attelée est entourée.</li><li><strong>Composez.</strong> Les petits points pleins entre véhicules sont leurs liaisons. Cliquez pour dételer. Au contact, un point creux permet de ratteler.</li><li><strong>Choisissez une destination.</strong> La rangée du bas affiche toutes les positions atteignables du convoi. Survolez un numéro pour voir la destination. Sur écran tactile, touchez un numéro pour l’afficher, puis appuyez sur « Déplacer ici ». Vous pouvez aussi faire glisser le convoi sur le plateau et le lâcher quand son fantôme indique la destination voulue.</li><li><strong>Laissez manœuvrer.</strong> Le convoi suit les rails, règle les aiguillages et recule si nécessaire. Les autres véhicules restent en place.</li></ol><p>Un wagon détaché ne peut pas se déplacer seul. Sélectionnez une locomotive, amenez-la au contact puis cliquez sur le point d’attelage. Chaque marche continue dans un sens compte pour une manœuvre. Les attelages et les dételages ne sont pas comptés. Annuler revient sur le dernier clic.</p>';
+  $('dialog-content').innerHTML = kind === 'rules' ? `<h2>Le croisement · Passing Trains</h2><p>Chaque locomotive retrouve ${puzzle.wagons === 1 ? 'son wagon' : 'ses wagons, dans le même ordre,'} puis repart de l’autre côté. On peut pousser ou tirer des véhicules attelés, par l’avant ou l’arrière.</p><p>Le garage accueille une locomotive et un wagon. Deux wagons immobilisés ensemble occupent aussi l’approche et bloquent le passage principal. Un aiguillage occupé doit être dégagé avant de prendre l’autre branche.</p>${turnoutRule}<p class="source-note">Énoncé du croisement à deux wagons : <a href="${puzzle.source}" target="_blank" rel="noopener">Transum, Classic Shunting Puzzles</a> · <a href="https://www.transum.org/software/shunting/Shunting1.png" target="_blank" rel="noopener">Dessin original</a>.<br><a href="${puzzle.clarification}" target="_blank" rel="noopener">Précision de l’auteur</a> : ne pas supposer que deux wagons tiennent dans le garage ; restituer les rames à l’identique.</p><p class="source-note">Longueurs choisies pour l’adaptation : locomotive 1, wagon 2, garage ${lengthOf('siding')} ; voies de gauche et de droite ${lengthOf('west')} et ${lengthOf('east')}. Le schéma d’origine ne cote pas ces longueurs. Les véhicules ne roulent qu’avec une locomotive attelée.</p>` : `<h2>Tout se joue sur les rails.</h2><ol><li><strong>Sélectionnez.</strong> Cliquez sur une locomotive ou un wagon : toute sa composante attelée est entourée.</li><li><strong>Composez.</strong> Les petits points pleins entre véhicules sont leurs liaisons. Cliquez pour dételer. Au contact, un point creux permet de ratteler.</li><li><strong>Choisissez une destination.</strong> ${helpDestinations} Vous pouvez aussi faire glisser le convoi sur le plateau et le lâcher quand son fantôme indique la destination voulue.</li><li><strong>Laissez manœuvrer.</strong> Le convoi suit les rails, règle les aiguillages et recule si nécessaire. Les autres véhicules restent en place.</li></ol><p>Un wagon détaché ne peut pas se déplacer seul. Sélectionnez une locomotive, amenez-la au contact puis cliquez sur le point d’attelage. Chaque marche continue dans un sens compte pour une manœuvre. Les attelages et les dételages ne sont pas comptés. Annuler revient sur le dernier clic.</p>`;
   if (kind === 'rules') $('dialog-content').insertAdjacentHTML('beforeend', '<h3>Conventions de cette partie</h3><p>Notre adaptation autorise aussi l’attelage entre locomotives et le déplacement d’une rame contenant une autre locomotive. Ce sont des choix de cette version ; le texte de Transum ne les précise pas explicitement.</p><h3>D’autres versions du classique</h3><p class="source-note"><a href="https://www.carendt.com/small-layout-scrapbook/page-45-january-2006/" target="_blank" rel="noopener">Carl Arendt</a> propose un garage pour un seul véhicule et interdit l’attelage à l’avant, tout en permettant de pousser. Un <a href="https://cs.nyu.edu/~shasha/papers/thought/222book.pdf#page=75" target="_blank" rel="noopener">exercice hébergé à NYU, p.65</a> étend une variante de Sam Loyd à n wagons et à n / n−1 wagons. Ces règles ne sont pas automatiquement celles de notre partie.</p>');
   $('info-dialog').showModal();
   if (kind === 'rules') $('dialog-content').insertAdjacentHTML('beforeend', '<p>Le passage direct entre la gauche et la droite reste bloqué tant que l’approche du garage est occupée. La zone et l’aiguillage sont alors signalés en orange.</p>');
@@ -563,10 +582,12 @@ const goalView = objectivePreview(objectiveButton, document.querySelector('.boar
 const gestures = boardGestures($('board'), {
   canDrag: () => !isTutorial && !busy && !demonstration,
   tap(vehicle) {
+    portrait?.close();
     touchInput = true;
     select(vehicle);
   },
   prepare(vehicle, pointer) {
+    portrait?.close();
     select(vehicle, true);
     if (!choices.length) return null;
     const grip = gripFraction(session.logical, session.placement, vehicle, pointer, drawing);
@@ -579,6 +600,19 @@ const gestures = boardGestures($('board'), {
   preview: index => setPreview(index, index === null ? null : 'drag'),
   drop(index) {
     if (choices[index]) animate(choices[index], { revealBoard: false });
+  }
+});
+let tutorialView;
+const portrait = portraitMedia && setupPortrait(portraitMedia, {
+  tutorial: isTutorial,
+  clearPreview: () => setPreview(null),
+  onChange() {
+    gestures.cancel();
+    goalView.hide();
+    drawing = inPortrait() ? mobileDrawing : desktopDrawing;
+    buildBoard();
+    render();
+    tutorialView?.refresh();
   }
 });
 function highlightRail(event, entering) {
@@ -634,14 +668,15 @@ document.addEventListener('keydown', event => {
     event.preventDefault();
     restoreAction(key === 'y' || event.shiftKey ? 'redo' : 'undo');
   }
-  if (event.key === 'Escape' && !goalView.hide() && !isTutorial && !gestures.cancel() && !dismissVictory() && !busy && !demonstration) clearSelection();
+  if (event.key === 'Escape' && !goalView.hide() && !isTutorial && !gestures.cancel() && !dismissVictory() && !portrait?.close() && !busy && !demonstration) clearSelection();
 });
 window.addEventListener('pagehide', save);
 buildBoard(); render(); save();
 if (isTutorial) {
   $('selection-panel').inert = true;
   status('');
-  startTutorial(preparedSolution().steps, {
+  tutorialView = startTutorial(preparedSolution().steps, {
+    inPortrait,
     present(card) {
       goalView.hide();
       const { step, previewStep } = card;

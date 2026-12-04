@@ -9,7 +9,7 @@ import { graduationGrid } from '../model/grid.js';
 import { buffer, turnout, compileNetwork } from '../model/network.js';
 import { prepareGridSolution } from '../presentation/grid-solution.js';
 import { gridSolutions } from '../model/grid-solutions.js';
-import { animationScene, scene, drawingFor, stockDrawing, bridgeDrawing } from '../presentation/scene.js';
+import { animationScene, scene, drawingFor, portraitDrawing, stockDrawing, bridgeDrawing } from '../presentation/scene.js';
 import { atDistance, railEdges } from '../presentation/rail-geometry.js';
 import { validateDrawing, bodyCollisions } from '../presentation/safety.js';
 
@@ -93,6 +93,27 @@ for (const [mode, puzzle] of Object.entries(gridCatalog)) {
     for (const step of steps.filter(step => step.parking)) s.undo();
     s.undo();
     assert(!s.solved);
+  });
+}
+
+for (const mode of ['tutorial', 'crossing-one']) {
+  test(`${mode} · le cadrage portrait contient le circuit et préserve le rejeu`, () => {
+    const puzzle = gridCatalog[mode], session = new GridSession(puzzle);
+    const drawing = portraitDrawing(drawingFor(puzzle));
+    assert(validateDrawing(session.model, drawing));
+    assertTurnoutRails(session.model.definition, drawing);
+    const [left, top, width, height] = drawing.viewBox;
+    const contains = ({ x, y }) => x > left + stockDrawing.outlineWidth && x < left + width - stockDrawing.outlineWidth &&
+      y > top + stockDrawing.outlineWidth && y < top + height - stockDrawing.outlineWidth;
+    assert(Object.values(drawing.tracks).flat().every(contains));
+    for (const step of prepareGridSolution(mode).steps) {
+      if (step.type !== 'move') continue;
+      for (const leg of step.choice.legs) for (let frame = 0; frame <= 48; frame++) {
+        const vehicles = animationScene(leg, frame / 48, drawing);
+        assert(vehicles.every(vehicle => vehicle.points.every(contains)));
+        assert.deepEqual(bodyCollisions(vehicles, stockDrawing.outlineWidth + .01), []);
+      }
+    }
   });
 }
 

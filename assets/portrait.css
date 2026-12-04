@@ -1,0 +1,172 @@
+.portrait-control, .portrait-objective { display: none; }
+
+[data-portrait-game] { --section-gutter: 12px; min-height: 100svh; }
+[data-portrait-game] .game {
+  display: grid;
+  grid-template-rows: auto auto minmax(0, 1fr) auto;
+  height: 100svh;
+  min-height: 530px;
+  position: relative;
+}
+[data-portrait-game] :is(.topbar, .desktop-level-title, .desktop-objective, .puzzle-sequence, .mouse-legend, #goals,
+  .board-actions #reset, .objective-tools a, .selection-details, #confirm-destination,
+  .puzzle-notes:not(:has(.solution-menu:not([hidden]))), .board-status:not(.warning), #tutorial-restart) {
+  display: none;
+}
+[data-portrait-game] .puzzle-heading {
+  position: relative;
+  z-index: 4;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0 8px;
+  padding: 3px var(--section-gutter) 6px;
+  background: #262626;
+}
+[data-portrait-game] .puzzle-objective { display: block; grid-column: 1 / -1; grid-row: 2; }
+[data-portrait-game] .portrait-objective { display: inline; }
+[data-portrait-game] .puzzle-objective p {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) max-content;
+  align-items: center;
+  gap: 7px;
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.4;
+}
+[data-portrait-game] .objective-tools { margin: 0; }
+[data-portrait-game] .objective-preview-button { min-height: 40px; }
+[data-portrait-game] .portrait-control:not([hidden]) { display: inline-flex; }
+[data-portrait-game] .portrait-level-button {
+  min-height: 47px;
+  align-items: center;
+  gap: 10px;
+  padding: 0 4px 0 0;
+  border: 0;
+  background: transparent;
+  color: #fff;
+  font-size: clamp(18px, 5vw, 23px);
+  font-weight: 650;
+  text-align: left;
+  letter-spacing: -.3px;
+}
+.portrait-level-button::after {
+  content: '';
+  flex: 0 0 7px;
+  height: 7px;
+  margin-bottom: 4px;
+  border-right: 1.5px solid;
+  border-bottom: 1.5px solid;
+  transform: rotate(45deg);
+}
+[data-portrait-game] .portrait-options-button {
+  grid-column: 2;
+  grid-row: 1;
+  width: 44px;
+  height: 44px;
+  justify-content: center;
+  align-items: center;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: #eee;
+  font-size: 26px;
+}
+[data-portrait-game] .portrait-popover:not([hidden]) {
+  display: grid;
+  gap: 2px;
+  position: absolute;
+  inset: 49px var(--section-gutter) auto auto;
+  border: 1px solid #6f6f6f;
+  border-radius: 8px;
+  background: #252525;
+  box-shadow: 0 6px 25px #0008;
+  max-height: 65svh;
+  overflow: auto;
+  padding: 5px;
+}
+[data-portrait-game] #portrait-levels { left: var(--section-gutter); right: auto; }
+.portrait-popover :is(a, button) {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 6px 13px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: #f5f5f5;
+  text-decoration: none;
+  text-align: left;
+}
+.portrait-popover [aria-current] { background: #414141; }
+
+[data-portrait-game] .board-toolbar { grid-template-columns: minmax(0, 1fr) auto; min-height: 29px; height: auto; padding-block: 3px; }
+[data-portrait-game] .switch-status { font-size: 11px; }
+[data-portrait-game] .board-stage {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) 76px;
+  min-height: 0;
+  background: var(--rail-field);
+}
+[data-portrait-game] .board-wrap { grid-row: 1; overflow: hidden; }
+.crossing-app[data-portrait-game] #board { width: 100%; min-width: 0; height: 100%; }
+[data-portrait-game] .rail-label { font-size: 15px; }
+[data-portrait-game] .board-history { inset: 8px var(--section-gutter) auto auto; }
+[data-portrait-game] .board-history button { width: 44px; height: 44px; }
+[data-portrait-game] .board-status.warning {
+  position: absolute;
+  z-index: 2;
+  inset: auto var(--section-gutter) 77px;
+  min-height: 0;
+  padding: 8px;
+  border-radius: 6px;
+}
+[data-portrait-game] .portrait-destinations {
+  position: absolute;
+  inset: auto var(--section-gutter) 12px auto;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 13px;
+  border: 1px solid #aaa;
+  border-radius: 6px;
+  background: #2c2c2c;
+  color: white;
+}
+[data-portrait-game] .destinations-open .portrait-destinations,
+[data-portrait-game] .board-stage:not(.destinations-open) .selection-panel { display: none; }
+[data-portrait-game] .selection-panel {
+  position: absolute;
+  z-index: 2;
+  inset: auto 0 0;
+  gap: 0;
+  padding: 0 var(--section-gutter) 3px;
+  background: #292929;
+  border-color: #606060;
+}
+[data-portrait-game] .selection-panel p { min-height: 28px; padding: 5px 44px 2px 0; font-size: 12px; }
+[data-portrait-game] .destinations { padding: 0 2px 3px; margin-right: 42px; }
+[data-portrait-game] .destination-button { flex-basis: 44px; height: 44px; touch-action: manipulation; }
+[data-portrait-game] .portrait-close-destinations {
+  position: absolute;
+  inset: auto 5px 4px auto;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  background: transparent;
+  color: white;
+  font-size: 23px;
+}
+[data-portrait-game][data-puzzle=tutorial] .board-stage { grid-template-rows: minmax(0, 1fr) 52px; }
+[data-portrait-game][data-puzzle=tutorial] :is(.selection-panel p, .portrait-close-destinations) { display: none; }
+[data-portrait-game][data-puzzle=tutorial] .destinations { margin-inline-end: 0; }
+[data-portrait-game][data-puzzle=tutorial] .tutorial-guide {
+  margin: 0;
+  padding: 9px var(--section-gutter) 8px;
+  border-width: 1px 0 0;
+  border-radius: 0;
+}
+[data-portrait-game] .tutorial-guide h2 { font-size: 17px; margin-bottom: 5px; }
+[data-portrait-game] .tutorial-guide #tutorial-detail { font-size: 13px; margin-bottom: 6px; min-height: 3lh; }
+[data-portrait-game] .tutorial-controls .drive-button { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; font-size: 13px; }
+[data-portrait-game] #tutorial-play { margin-inline-start: auto; }

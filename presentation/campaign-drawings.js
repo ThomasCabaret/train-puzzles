@@ -46,8 +46,8 @@ const siding = (joint, direction, length) => [joint, advance(joint, direction, l
 
 function compactTriangle(through) {
   const k = p(0, 0), towardCenter = p(.6, .8);
-  const short = (joint, direction) => cubic(k, p(0, .34), advance(joint, direction, .36), joint);
-  const west = fitLength(1, y => short(p(-.52, y), towardCenter), .35, 1);
+  const short = (joint, direction) => cubic(k, p(0, .22), advance(joint, direction, .36), joint);
+  const west = fitLength(1, y => short(p(-.60, y), towardCenter), .35, 1);
   const knee = west.at(-1), m = reflect(knee);
   const stem = through ? p(.8, -.6) : towardCenter;
   const jk = through ? fitLength(1, x => short(p(-x, knee.y), stem), .52, 1.1) : west;
@@ -56,7 +56,7 @@ function compactTriangle(through) {
   const lower = fitLength(3, depth => {
     const bottom = p((j.x + m.x) / 2, knee.y + depth);
     return continueCurve(
-      cubic(j, advance(j, inward, .44), p(bottom.x - .66, bottom.y), bottom),
+      cubic(j, advance(j, inward, .29), p(bottom.x - .66, bottom.y), bottom),
       cubic(bottom, p(bottom.x + .65, bottom.y), advance(m, reflect(towardCenter), .49), m)
     );
   }, .45, 2);
@@ -80,7 +80,7 @@ function longTriangle() {
     const middle = p(-1.23, depth * .47), m = p(0, depth);
     return continueCurve(
       cubic(j, advance(j, inward, .5), p(middle.x, middle.y - .56), middle),
-      cubic(middle, p(middle.x, middle.y + .68), p(0, depth - .69), m)
+      cubic(middle, p(middle.x, middle.y + .68), p(0, depth - .62), m)
     );
   }, 2, 4);
   const m = side.at(-1);

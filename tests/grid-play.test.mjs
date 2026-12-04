@@ -195,8 +195,25 @@ test('Annuler et rétablir restaurent les positions, les attelages et le compteu
   assert(restored.undo());
   restored.reset();
   assert.equal(restored.redo(), false);
+  assert.equal(restored.undo(), false);
+  assert.deepEqual(restored.snapshot(), start);
+});
+
+test('Un ancien redémarrage ne relie pas deux tentatives dans une sauvegarde', () => {
+  const puzzle = gridCatalog['crossing-one'], session = new GridSession(puzzle);
+  const start = session.snapshot();
+  session.commit(session.plan('LA').choices[0]);
+  const previousAttempt = session.snapshot();
+  session.reset();
+  session.commit(session.plan('LB').choices[0]);
+  const nextAttempt = session.snapshot();
+  const restored = new GridSession(puzzle, { ...session.serialize(), version: 3, history: [start, previousAttempt, start] });
+  assert.deepEqual(restored.snapshot(), nextAttempt);
   assert(restored.undo());
-  assert.deepEqual(restored.snapshot(), moved);
+  assert.deepEqual(restored.snapshot(), start);
+  assert.equal(restored.undo(), false);
+  assert(restored.redo());
+  assert.deepEqual(restored.snapshot(), nextAttempt);
 });
 
 test('Le premier repère du garage est accessible et réserve le passage principal', () => {

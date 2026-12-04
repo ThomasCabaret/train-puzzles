@@ -13,6 +13,7 @@
 #include <queue>
 #include <string_view>
 #include <unordered_map>
+#include <unordered_set>
 #include <vector>
 
 using Key = std::uint64_t;
@@ -234,9 +235,69 @@ int solveWithColors(const Problem &puzzle, Key start, const Side &end) {
     return 0;
 }
 
+std::size_t countLayouts(const Problem &puzzle, Key start) {
+    std::vector<int> wagons;
+    for (int i = 0; i < puzzle.count; ++i) if (puzzle.length[i] == 2) wagons.push_back(i);
+    const int size = int(wagons.size());
+    using Perm = std::array<unsigned, N>;
+    const auto offset = [](Key key, int index) { return unsigned((key >> (6 * index)) & 63); };
+    const auto quotient = [&](Key key) {
+        Perm positions{};
+        for (int i = 0; i < size; ++i) {
+            positions[i] = offset(key, wagons[i]);
+            key &= ~(Key(63) << (6 * wagons[i]));
+        }
+        std::sort(positions.begin(), positions.begin() + size);
+        for (int i = 0; i < size; ++i) key |= Key(positions[i]) << (6 * wagons[i]);
+        return key;
+    };
+    const auto encode = [&](const Perm &perm) {
+        unsigned value = 0;
+        for (int i = 0; i < size; ++i) value = value * N + perm[i];
+        return value;
+    };
+    const auto permutation = [&](Key representative, Key other) {
+        Perm result{};
+        std::array<unsigned, Max> indices{};
+        for (int i = 0; i < size; ++i) indices[offset(representative, wagons[i])] = i;
+        for (int i = 0; i < size; ++i) result[i] = indices[offset(other, wagons[i])];
+        return result;
+    };
+    Perm identity{};
+    std::size_t full = 1;
+    for (int i = 0; i < size; ++i) { identity[i] = i; full *= i + 1; }
+    std::vector<Perm> generators, permutations{identity};
+    std::unordered_set<unsigned> subgroup{encode(identity)};
+    const auto addGenerator = [&](const Perm &generator) {
+        if (subgroup.contains(encode(generator))) return;
+        generators.push_back(generator);
+        for (std::size_t cursor = 0; cursor < permutations.size(); ++cursor) {
+            const auto prior = permutations[cursor];
+            for (const auto &step : generators) {
+                Perm product{};
+                for (int i = 0; i < size; ++i) product[i] = prior[step[i]];
+                if (subgroup.insert(encode(product)).second) permutations.push_back(product);
+            }
+        }
+    };
+    // Enumerate occupied positions with the identical wagons unlabelled.
+    // Cycles in this quotient induce wagon permutations. Because moves are
+    // reversible, each quotient layout has exactly |subgroup| labelled lifts.
+    std::unordered_map<Key, Key> seen{{quotient(start), start}};
+    std::vector<Key> queue{start};
+    for (std::size_t cursor = 0; cursor < queue.size(); ++cursor) {
+        Problem::Layout(puzzle, queue[cursor]).neighbors([&](Key candidate) {
+            auto [entry, added] = seen.emplace(quotient(candidate), candidate);
+            if (added) queue.push_back(candidate);
+            else if (permutations.size() < full) addGenerator(permutation(entry->second, candidate));
+        });
+    }
+    return seen.size() * permutations.size();
+}
+
 int main(int argc, char **argv) {
     if (argc != 7 && (argc != 8 || std::string_view(argv[7]) != "clear")) {
-        std::cerr << "Usage: solve-crossings wagons west east approach bfs|colors siding [clear]\n";
+        std::cerr << "Usage: solve-crossings wagons west east approach bfs|colors|count siding [clear]\n";
         return 2;
     }
     const int wagons = std::atoi(argv[1]), west = std::atoi(argv[2]), east = std::atoi(argv[3]);
@@ -249,6 +310,10 @@ int main(int argc, char **argv) {
     const Problem puzzle(wagons, west, east, approach, siding, 2);
     Side begin, end;
     Key start = puzzle.train(0, 0) | puzzle.train(puzzle.wagons+1, puzzle.west+puzzle.east-puzzle.size);
+    if (std::string_view(argv[5]) == "count") {
+        std::cout << countLayouts(puzzle, start) << '\n';
+        return 0;
+    }
     begin.start(start);
     const int clearance = argc == 8 ? 1 : 0;
     for (int w = 0; w <= puzzle.west - puzzle.size - clearance; ++w) for (int e = clearance; e <= puzzle.east-puzzle.size; ++e)

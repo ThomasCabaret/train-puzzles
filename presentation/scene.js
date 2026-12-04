@@ -101,13 +101,13 @@ function quarterTurn(radius) {
   return cubic(p(0, 0), p(handle, 0), p(radius, radius - handle), p(radius, radius));
 }
 
-function downwardSiding(length) {
-  const radius = Math.min(.72, length / 2), turn = quarterTurn(radius);
+function downwardSiding(length, maximumRadius = .72) {
+  const radius = Math.min(maximumRadius, length / 2), turn = quarterTurn(radius);
   return [...turn, p(radius, radius + length - lengthsAlong(turn).at(-1))];
 }
 
 function bridgePortraitSiding(length) {
-  const radius = .72, turn = quarterTurn(radius), knee = 4.2;
+  const radius = .34, turn = quarterTurn(radius), knee = 4.2;
   const route = [...turn, ...turn.map(({ x, y }) => p(radius - y, knee + x))];
   return [...route, p(lengthsAlong(route).at(-1) - length, knee + radius)];
 }
@@ -129,7 +129,7 @@ export function portraitDrawing(puzzle, drawing = drawingFor(puzzle)) {
   const place = (points, origin, direction) => points.map(({ x, y }) => p(origin.x + direction * x * unit, origin.y + y * unit));
   if (tracks.bridge) {
     const main = tracks.main ? 'main' : 'base';
-    const siding = tracks.main ? bridgePortraitSiding(length(main)) : downwardSiding(length(main));
+    const siding = tracks.main ? bridgePortraitSiding(length(main)) : downwardSiding(length(main), .35);
     const branch = place(siding, tracks[main][0], 1);
     return fitPortrait(drawing, { ...tracks, [main]: branch }, [77, 71, 108, 25], {
       [main]: [70, 0], left: [-58, 0], right: [58, 0], bridge: [0, -53]
@@ -219,7 +219,7 @@ function strokeOnWalk(model, walk, start, end, drawing) {
   }
   points.push(onWalk(model, walk, end, drawing)); return points;
 }
-function stockOnPath(model, members, path, q, id, drawing) {
+export function stockOnPath(model, members, path, q, id, drawing) {
   const paint = stockDrawing;
   const result = []; let prefix = 0;
   for (const member of members) {

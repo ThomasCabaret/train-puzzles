@@ -45,6 +45,30 @@ function actionFor(grid, turn) {
     b: { group: idOf(grid, turn.y), side: turn.e === 1 ? 'start' : 'end' } };
 }
 
+function* reachableMoves(grid, start, actor) {
+  const queue = [{ state: start, leader: actor, path: [] }], seen = new Set([start.key]);
+  for (const node of queue) for (const turn of grid.moves(node.state, node.leader)) {
+    if (seen.has(turn.state.key)) continue;
+    seen.add(turn.state.key);
+    const position = { state: turn.state, leader: turn.moved, path: [...node.path, turn] };
+    queue.push(position);
+    yield position;
+  }
+}
+
+function consecutive(grid, from, to) {
+  const moves = to.count - from.count;
+  if (moves < 0 || from.current.key === to.current.key) return false;
+  if (!moves) return [...grid.couplings(from.current)].some(turn => turn.state.key === to.current.key);
+  const changed = from.current.groups.filter(group => !to.current.groups.some(next => next.key === group.key));
+  if (changed.length !== 1 || !changed[0].powered) return false;
+  for (const position of reachableMoves(grid, from.current, changed[0])) {
+    if (position.path.length > moves) return false;
+    if (position.state.key === to.current.key) return position.path.length === moves;
+  }
+  return false;
+}
+
 export class GridSession {
   constructor(puzzle, saved) {
     this.puzzle = puzzle;
@@ -57,7 +81,7 @@ export class GridSession {
     this.future = [];
     this.projections = new WeakMap();
     if (saved) {
-      if (![2, 3].includes(saved.version) || saved.signature !== this.model.signature) throw Error('Sauvegarde incompatible.');
+      if (![2, 3, 4].includes(saved.version) || saved.signature !== this.model.signature) throw Error('Sauvegarde incompatible.');
       const load = snapshot => {
         const logical = compileState(this.model, snapshot.logical);
         if (!logical.zone.accepts(snapshot.placement) || !Number.isSafeInteger(snapshot.count) || snapshot.count < 0) throw Error('Sauvegarde invalide.');
@@ -65,9 +89,18 @@ export class GridSession {
       };
       Object.assign(this, load(saved.current));
       for (const [source, stack] of [[saved.history, this.history], [saved.future, this.future]]) {
-        for (const item of (source || []).slice(-100).toReversed()) {
-          try { stack.unshift(load(item)); } catch { break; }
+        let neighbor = this;
+        for (const item of (Array.isArray(source) ? source : []).toReversed()) {
+          try {
+            const snapshot = load(item);
+            const [from, to] = stack === this.history ? [snapshot, neighbor] : [neighbor, snapshot];
+            if (saved.version < 4 && to.count === 0 && to.current.key === this.initial.key) break;
+            if (!consecutive(this.grid, from, to)) break;
+            stack.push(snapshot);
+            neighbor = snapshot;
+          } catch { break; }
         }
+        stack.reverse();
       }
     }
     this.updateProjection();
@@ -82,7 +115,7 @@ export class GridSession {
     return { logical: logical.state, placement, count };
   }
   serialize() {
-    return { version: 3, signature: this.model.signature, current: this.snapshot(),
+    return { version: 4, signature: this.model.signature, current: this.snapshot(),
       history: this.history.map(item => this.snapshot(item)), future: this.future.map(item => this.snapshot(item)) };
   }
   groupOf(vehicle) { return this.logical.vehicles.get(vehicle)?.group; }
@@ -104,7 +137,6 @@ export class GridSession {
   }
   remember() {
     this.history.push({ current: this.current, count: this.count });
-    if (this.history.length > 100) this.history.shift();
     this.future.length = 0;
   }
   toggle(action) {
@@ -118,7 +150,6 @@ export class GridSession {
     const snapshot = source.pop();
     if (!snapshot) return false;
     destination.push({ current: this.current, count: this.count });
-    if (destination.length > 100) destination.shift();
     Object.assign(this, snapshot);
     this.updateProjection();
     return true;
@@ -126,7 +157,8 @@ export class GridSession {
   undo() { return this.restoreFrom(this.history, this.future); }
   redo() { return this.restoreFrom(this.future, this.history); }
   reset() {
-    this.remember();
+    this.history.length = 0;
+    this.future.length = 0;
     this.current = this.initial;
     this.count = 0;
     this.updateProjection();
@@ -136,14 +168,7 @@ export class GridSession {
   plan(vehicle) {
     const index = this.grid.stockIndex[vehicle], actor = this.current.groups.find(g => g.members.some(m => abs(m) === index));
     if (!actor?.powered) return { choices: [] };
-    const start = this.current;
-    const positions = [{ state: start, leader: actor, path: [] }], seen = new Set([start.key]);
-    for (const node of positions) for (const turn of this.grid.moves(node.state, node.leader)) {
-      if (seen.has(turn.state.key)) continue;
-      seen.add(turn.state.key);
-      positions.push({ state: turn.state, leader: turn.moved, path: [...node.path, turn] });
-    }
-    return { choices: positions.slice(1).map(node => this.choice(node.path, vehicle)) };
+    return { choices: Array.from(reachableMoves(this.grid, this.current, actor), node => this.choice(node.path, vehicle)) };
   }
   choice(turns, vehicle) {
     let from = this, lead = this.current, distance = 0;

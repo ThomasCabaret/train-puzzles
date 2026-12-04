@@ -1,0 +1,38 @@
+import { gridSolutions } from './grid-solutions.js';
+
+// Counts of reachable physical layouts, with zero-cost coupling changes
+// factored out, measured by scripts/measure-levels.mjs and solve-crossings.
+const layoutCounts = {
+  'crossing-one': 6_616,
+  'crossing-two': 7_117_632,
+  'crossing-three': 51_701_621_760,
+  bridge: 6_840,
+  'school-y': 10_820,
+  'school-triangle': 4_722,
+  'petit-evitement': 276,
+  'pont-trois-wagons': 3_066,
+  'tiroirs-decales': 488,
+  'grand-evitement': 4_200,
+  'tiroirs-en-chaine': 1_086,
+  'triangle-rebroussement': 4_536,
+  'triangle-compact': 121_632,
+  'triangle-deux-wagons': 2_652
+};
+
+const score = id => gridSolutions[id].maneuvers + .5 * Math.log2(layoutCounts[id]);
+const harder = (a, b) => score(a) - score(b);
+const ranked = Object.keys(layoutCounts).sort(harder);
+export const levelDifficulty = Object.fromEntries(ranked.map((id, rank) => [id, 1 + Math.round(5 * rank / (ranked.length - 1))]));
+
+const paths = { 'crossing-two': 'crossing', 'school-y': 'school' };
+const crossing = ['crossing-one', 'crossing-two', 'crossing-three'];
+const families = [
+  ['bridge', 'pont-trois-wagons'],
+  ['school-y', 'school-triangle'],
+  ['petit-evitement', 'grand-evitement'],
+  ['triangle-rebroussement', 'triangle-compact', 'triangle-deux-wagons']
+];
+const otherLevels = ranked.filter(id => !crossing.includes(id) && !families.some(family => family.includes(id)));
+const ordered = [...families.map(family => family.toSorted(harder)), ...otherLevels.map(id => [id])]
+  .sort(([a], [b]) => harder(a, b)).flat();
+export const puzzlePaths = [...crossing, ...ordered].map(id => `./${paths[id] || id}.html`);

@@ -4,17 +4,36 @@ export const probeSlots = 256;
 export const probeInterval = 4000;
 
 // Inlined into the HTML so even an old, cached page can check its revision.
-export function initializePageVersion({ revision, builtAt, page, released, slots, interval }) {
+export function initializePageVersion({ revision, builtAt, page, released, slots, interval, languageKey }) {
   const original = new URL(location.href);
-  const root = new URL(released ? '../../' : './', original);
-  const pagePath = page === 'index.html' && original.pathname.endsWith('/') ? './' : page;
+  const localePath = page.includes('/') ? page.split('/')[0] + '/' : '';
+  const root = new URL('../'.repeat((released ? 2 : 0) + (localePath ? 1 : 0)) || './', original);
+  const pagePath = page.endsWith('index.html') && original.pathname.endsWith('/') ? localePath || './' : page;
+  const withLocation = path => {
+    const url = new URL(path, root);
+    url.search = original.search;
+    url.hash = original.hash;
+    return url;
+  };
   if (released) {
     // Keep relative links rooted at the site, and bookmarks at the stable URL.
-    document.querySelector('base').href = root.href;
-    const canonical = new URL(pagePath, root);
-    canonical.search = original.search;
-    canonical.hash = original.hash;
-    history.replaceState(history.state, '', canonical);
+    document.querySelector('base').href = new URL(localePath, root).href;
+    history.replaceState(history.state, '', withLocation(pagePath));
+  }
+
+  // A language in the path is explicit. Otherwise use the saved choice,
+  // followed by the browser's ordered list of preferred languages.
+  if (!localePath && languageKey) {
+    let preference;
+    try { preference = localStorage.getItem(languageKey); } catch { /* Storage can be disabled. */ }
+    if (!['fr', 'en'].includes(preference)) {
+      preference = (navigator.languages?.length ? navigator.languages : [navigator.language])
+        .map(tag => tag?.toLowerCase().split('-')[0]).find(language => language === 'fr' || language === 'en');
+    }
+    if (preference === 'en') {
+      location.replace(withLocation(`en/${pagePath === './' ? '' : pagePath}`));
+      return;
+    }
   }
 
   let pending = false;

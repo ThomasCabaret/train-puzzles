@@ -49,6 +49,10 @@
   text-align: left;
   letter-spacing: -.3px;
 }
+[data-portrait-game] .puzzle-title-row { flex-wrap: nowrap; gap: 5px; }
+[data-portrait-game] .puzzle-title-row h1 { min-width: 0; }
+[data-portrait-game] .difficulty-wheels { gap: 2px; }
+[data-portrait-game] .difficulty-wheels i { width: 9px; height: 9px; }
 .portrait-level-button::after {
   content: '';
   flex: 0 0 7px;

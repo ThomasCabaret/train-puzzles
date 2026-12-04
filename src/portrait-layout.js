@@ -1,3 +1,4 @@
+import { t, msg, languageButton } from './i18n.js';
 export function setupPortrait(media, { onChange, clearPreview, tutorial, unit, framing, focusPoint }) {
   const heading = document.querySelector('.puzzle-heading');
   const title = heading.querySelector('h1');
@@ -21,13 +22,13 @@ export function setupPortrait(media, { onChange, clearPreview, tutorial, unit, f
     return control;
   }
 
-  const levelButton = button(tutorial ? 'Tutoriel' : titleText.textContent, 'portrait-control portrait-level-button');
+  const levelButton = button(tutorial ? t('Tutoriel') : titleText.textContent, 'portrait-control portrait-level-button');
   const optionsButton = button('⋯', 'portrait-control portrait-options-button');
-  optionsButton.setAttribute('aria-label', 'Options');
-  const destinationButton = button('Destinations', 'portrait-control portrait-destinations');
-  const closeDestinations = button('×', 'portrait-control portrait-close-destinations');
-  const zoomButton = button('Agrandir', 'portrait-control portrait-zoom');
-  closeDestinations.setAttribute('aria-label', 'Fermer les destinations');
+  optionsButton.setAttribute('aria-label', t('Options'));
+  const destinationButton = button(t('Destinations'), 'portrait-control portrait-destinations');
+  const closeDestinations = button(t('×'), 'portrait-control portrait-close-destinations');
+  const zoomButton = button(t('Agrandir'), 'portrait-control portrait-zoom');
+  closeDestinations.setAttribute('aria-label', t('Fermer les destinations'));
   destinationButton.setAttribute('aria-controls', panel.id);
   destinationButton.setAttribute('aria-expanded', 'false');
   title.replaceChildren(titleText, levelButton);
@@ -39,21 +40,22 @@ export function setupPortrait(media, { onChange, clearPreview, tutorial, unit, f
 
   levels.id = 'portrait-levels';
   levels.className = 'portrait-control portrait-popover';
-  levels.prepend(Object.assign(document.createElement('a'), { href: './index.html', textContent: 'Tutoriel' }));
+  levels.prepend(Object.assign(document.createElement('a'), { href: './index.html', textContent: t('Tutoriel') }));
   if (tutorial) levels.firstElementChild.setAttribute('aria-current', 'page');
   options.id = 'portrait-options';
   options.className = 'portrait-control portrait-popover';
-  if (!tutorial) options.append(Object.assign(document.createElement('a'), { href: './index.html', textContent: 'Voir le tutoriel' }));
-  const actions = [['Règles et sources', 'rules-button'], ['Comment jouer', 'help-button'], ['Signaler un bug', 'report-button']];
+  if (!tutorial) options.append(Object.assign(document.createElement('a'), { href: './index.html', textContent: t('Voir le tutoriel') }));
+  const actions = [[t('Règles et sources'), 'rules-button'], ['Comment jouer', 'help-button'], ['Signaler un bug', 'report-button']];
   if (tutorial) actions.push(['Recommencer le tutoriel', 'tutorial-restart']);
   for (const [label, target] of actions) {
-    const action = button(label, '');
+    const action = button(t(label), '');
     action.addEventListener('click', () => {
       setPopover(null);
       document.getElementById(target).click();
     });
     options.append(action);
   }
+  options.append(languageButton());
   heading.append(levels, options);
 
   const popovers = [[levels, levelButton], [options, optionsButton]];
@@ -89,7 +91,7 @@ export function setupPortrait(media, { onChange, clearPreview, tutorial, unit, f
   function setZoom(scale) {
     zoomed = scale > 0;
     framing.setZoom(scale);
-    zoomButton.textContent = zoomed ? 'Vue d’ensemble' : 'Agrandir';
+    zoomButton.textContent = zoomed ? t('Vue d’ensemble') : t('Agrandir');
     if (!zoomed) wrap.scrollTo(0, 0);
   }
   function reveal(point, center = false) {
@@ -143,7 +145,7 @@ export function setupPortrait(media, { onChange, clearPreview, tutorial, unit, f
     reveal,
     update(active, count) {
       destinationButton.hidden = tutorial || !active;
-      destinationButton.textContent = count ? `Destinations · ${count}` : 'Destinations';
+      destinationButton.textContent = count ? msg`Destinations · ${count}` : t('Destinations');
       if (tutorial || !active) setDestinations(media.matches && tutorial && active);
     }
   };

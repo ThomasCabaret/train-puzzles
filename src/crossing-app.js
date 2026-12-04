@@ -187,6 +187,7 @@ function render(preserveStock = false) {
   }
   $('move-count').textContent = session.count;
   $('undo').disabled = !demonstration && !busy && !session.history.length;
+  $('redo').disabled = Boolean(demonstration || busy || !session.future.length);
   $('play-again').hidden = Boolean(demonstration && !demonstration.done);
   $('show-solution').disabled = Boolean(demonstration && !demonstration.done);
   $('show-solution').textContent = demonstration?.done ? 'Revoir la solution' : 'Voir la solution';
@@ -332,15 +333,17 @@ function toggle(index) {
     else status(action.type === 'split' ? 'Liaison détachée. Cliquez sur un véhicule pour sélectionner son nouveau convoi.' : 'Véhicules attelés. Cliquez sur le convoi pour le déplacer.');
   } catch (error) { status(error.message, true); }
 }
-function undo() {
+function restoreAction(direction) {
+  const undoing = direction === 'undo';
+  if (demonstration) { if (undoing) stopSolution(); return; }
+  if (busy && !undoing) return;
   gestures.cancel();
-  if (demonstration) { stopSolution(); return; }
-  planningId++;
   if (busy) { animationId++; busy = false; }
-  else session.undo();
+  else if (!session[direction]()) return;
+  planningId++;
   choices = []; showRoute(null); save(); render();
   if (selected && session.groupOf(selected)) select(selected);
-  status('Dernier déplacement ou attelage annulé.');
+  status(undoing ? 'Dernière action annulée.' : 'Dernière action rétablie.');
 }
 function reset() { gestures.cancel(); if (demonstration) stopSolution(); animationId++; planningId++; busy = false; session.reset(); selected = null; choices = []; showRoute(null); save(); render(); status('Trains remis en place. Cliquez sur un véhicule pour jouer.'); }
 
@@ -530,13 +533,19 @@ $('confirm-destination').addEventListener('click', () => {
 });
 $('board').addEventListener('keydown', event => { if (['Enter', ' '].includes(event.key) && event.target.closest('[role="button"]')) { event.preventDefault(); activate(event); } });
 $('close-victory').addEventListener('click', dismissVictory);
-$('undo').addEventListener('click', undo); $('reset').addEventListener('click', reset); $('play-again').addEventListener('click', reset);
+$('undo').addEventListener('click', () => restoreAction('undo'));
+$('redo').addEventListener('click', () => restoreAction('redo'));
+$('reset').addEventListener('click', reset); $('play-again').addEventListener('click', reset);
 $('show-solution').addEventListener('click', showSolution); $('solution-return').addEventListener('click', stopSolution);
 $('help-button').addEventListener('click', () => dialog('help')); $('rules-button').addEventListener('click', () => dialog('rules'));
 $('close-dialog').addEventListener('click', () => $('info-dialog').close()); $('dialog-done').addEventListener('click', () => $('info-dialog').close());
 document.addEventListener('keydown', event => {
   if ($('info-dialog').open) return;
-  if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'z') { event.preventDefault(); undo(); }
+  const key = event.key.toLowerCase();
+  if ((event.ctrlKey || event.metaKey) && (key === 'z' || key === 'y')) {
+    event.preventDefault();
+    restoreAction(key === 'y' || event.shiftKey ? 'redo' : 'undo');
+  }
   if (event.key === 'Escape' && !gestures.cancel() && !dismissVictory() && !busy && !demonstration) clearSelection();
 });
 window.addEventListener('pagehide', save);

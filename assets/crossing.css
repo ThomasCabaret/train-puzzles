@@ -103,6 +103,9 @@
 .rail-stock.animating{pointer-events:none}
 .crossing-app .game.is-moving .coupler-toggle{pointer-events:none;opacity:.3}
 .board-stage{position:relative}
+.board-history{position:absolute;inset:12px auto auto var(--section-gutter);z-index:1;display:flex;gap:7px}
+.board-history button{display:grid;place-items:center;width:42px;height:42px;padding:0;border:1px solid #b0b0b0;border-radius:6px;background:#303030;color:#f5f5f5}
+.board-history button:hover:not(:disabled){background:#454545}
 .crossing-app .victory{position:absolute;inset:12px auto auto 50%;transform:translateX(-50%);z-index:1;width:max-content;max-width:calc(100% - 32px);margin:0;padding:14px 50px 14px 18px;color:var(--ink);box-shadow:0 8px 26px #091c2373;animation:signal-arrival .45s ease-out both;background:#252525;border-color:#aaa}
 .victory-close{display:grid;place-items:center;position:absolute;inset:6px 6px auto auto;width:36px;height:36px;border:0;border-radius:4px;background:transparent;color:inherit;font-size:23px;line-height:1}
 .victory-close:hover,.victory-close:focus-visible{background:#444}

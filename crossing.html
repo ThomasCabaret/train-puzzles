@@ -24,8 +24,9 @@
             <div id="goals" role="list" aria-label="Progression"></div>
           </section>
         </header>
-        <div class="board-toolbar"><div class="board-state"><span id="board-scale">Aucun véhicule sélectionné</span><span class="switch-status" id="switch-status" hidden>Garage engagé · passage principal bloqué</span></div><div class="board-actions"><div class="move-counter"><strong id="move-count">0</strong><span>manœuvres</span></div><button id="undo" title="Annuler (Ctrl Z)">Annuler</button><button id="reset">Recommencer</button></div></div>
+        <div class="board-toolbar"><div class="board-state"><span id="board-scale">Aucun véhicule sélectionné</span><span class="switch-status" id="switch-status" hidden>Garage engagé · passage principal bloqué</span></div><div class="board-actions"><div class="move-counter"><strong id="move-count">0</strong><span>manœuvres</span></div><button id="reset">Recommencer</button></div></div>
         <div class="board-stage">
+          <div class="board-history" role="group" aria-label="Historique"><button type="button" id="undo" aria-label="Annuler" title="Annuler (Ctrl ou Cmd + Z)" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5 4 10l5 5M4 10h10a5 5 0 0 1 0 10"/></svg></button><button type="button" id="redo" aria-label="Rétablir" title="Rétablir (Ctrl ou Cmd + Maj + Z)" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5 5 5-5 5m5-5H10a5 5 0 0 0 0 10"/></svg></button></div>
           <div class="board-wrap"><svg id="board" viewBox="0 45 1100 410" role="group" aria-label="Réseau ferroviaire : sélectionnez ou faites glisser un convoi"></svg></div>
           <div class="victory" id="victory" hidden><button type="button" class="victory-close" id="close-victory" aria-label="Fermer le message de victoire">×</button><div><span class="eyebrow">LA VOIE EST LIBRE</span><h2>Les trains se sont croisés !</h2><p>Chaque rame repart de l’autre côté avec sa locomotive en tête.</p></div><button class="drive-button primary" id="play-again">Rejouer</button></div>
         </div>

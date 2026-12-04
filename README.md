@@ -14,7 +14,7 @@ Les [autres versions du classique](docs/CROSSING_VARIANTS.md) précisent des rè
 2. Glisser un véhicule de son convoi et le lâcher sur un aperçu fantôme. Quand deux destinations se superposent, leurs numéros sont mis en évidence sous le plateau. Cette rangée contient toutes les positions atteignables. Sur écran tactile, toucher un numéro ouvre l’aperçu à confirmer.
 3. Le convoi suit les rails, règle les aiguillages libres et change de sens si nécessaire. Les autres véhicules restent immobiles.
 4. Cliquer sur un point plein entre deux véhicules pour dételer ; un point creux au contact permet de ratteler. Un wagon sans moteur doit être attelé avant de bouger.
-5. Chaque marche continue dans un sens compte pour une manœuvre. Un trajet avec une marche arrière compte donc pour deux. Les attelages et les dételages sont gratuits. **Annuler** ou Ctrl/Cmd Z revient sur le dernier clic. La partie se sauvegarde sur cet appareil.
+5. Chaque marche continue dans un sens compte pour une manœuvre. Un trajet avec une marche arrière compte donc pour deux. Les attelages et les dételages sont gratuits. Les flèches sur le plateau annulent ou rétablissent la dernière action. Les raccourcis sont Ctrl/Cmd Z et Ctrl/Cmd Maj Z. La partie se sauvegarde sur cet appareil.
 
 Sur téléphone, le plateau défile horizontalement pour conserver des véhicules lisibles.
 

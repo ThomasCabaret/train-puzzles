@@ -54,6 +54,7 @@ export class GridSession {
     this.current = this.initial;
     this.count = 0;
     this.history = [];
+    this.future = [];
     this.projections = new WeakMap();
     if (saved) {
       if (![2, 3].includes(saved.version) || saved.signature !== this.model.signature) throw Error('Sauvegarde incompatible.');
@@ -63,8 +64,10 @@ export class GridSession {
         return { current: this.grid.fromPlacement(logical, snapshot.placement), count: snapshot.count };
       };
       Object.assign(this, load(saved.current));
-      for (const item of (saved.history || []).slice(-100).toReversed()) {
-        try { this.history.unshift(load(item)); } catch { break; }
+      for (const [source, stack] of [[saved.history, this.history], [saved.future, this.future]]) {
+        for (const item of (source || []).slice(-100).toReversed()) {
+          try { stack.unshift(load(item)); } catch { break; }
+        }
       }
     }
     this.updateProjection();
@@ -79,7 +82,8 @@ export class GridSession {
     return { logical: logical.state, placement, count };
   }
   serialize() {
-    return { version: 3, signature: this.model.signature, current: this.snapshot(), history: this.history.map(item => this.snapshot(item)) };
+    return { version: 3, signature: this.model.signature, current: this.snapshot(),
+      history: this.history.map(item => this.snapshot(item)), future: this.future.map(item => this.snapshot(item)) };
   }
   groupOf(vehicle) { return this.logical.vehicles.get(vehicle)?.group; }
   get couplings() {
@@ -100,6 +104,7 @@ export class GridSession {
   remember() {
     this.history.push({ current: this.current, count: this.count });
     if (this.history.length > 100) this.history.shift();
+    this.future.length = 0;
   }
   toggle(action) {
     const match = [...this.grid.couplings(this.current)].find(t => JSON.stringify(actionFor(this.grid, t)) === JSON.stringify(action));
@@ -108,12 +113,17 @@ export class GridSession {
     this.current = match.state;
     this.updateProjection();
   }
-  undo() {
-    const previous = this.history.pop();
-    if (!previous) return;
-    Object.assign(this, previous);
+  restoreFrom(source, destination) {
+    const snapshot = source.pop();
+    if (!snapshot) return false;
+    destination.push({ current: this.current, count: this.count });
+    if (destination.length > 100) destination.shift();
+    Object.assign(this, snapshot);
     this.updateProjection();
+    return true;
   }
+  undo() { return this.restoreFrom(this.history, this.future); }
+  redo() { return this.restoreFrom(this.future, this.history); }
   reset() {
     this.remember();
     this.current = this.initial;

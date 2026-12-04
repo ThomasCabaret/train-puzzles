@@ -136,6 +136,32 @@ test('La liste de destinations inclut les déplacements locaux et les attelages 
   }
 });
 
+test('Annuler et rétablir restaurent les positions, les attelages et le compteur après rechargement', () => {
+  const puzzle = gridCatalog['crossing-two'];
+  const session = new GridSession(puzzle), start = session.snapshot();
+  session.commit(session.plan('LA').choices[0]);
+  const moved = session.snapshot();
+  const split = [...session.grid.couplings(session.current)].find(turn => turn.type === 'split');
+  session.toggle(session.actionFor(split));
+  const detached = session.snapshot();
+
+  assert(session.undo());
+  assert.deepEqual(session.snapshot(), moved);
+  assert(session.undo());
+  assert.deepEqual(session.snapshot(), start);
+  const restored = new GridSession(puzzle, session.serialize());
+  assert(restored.redo());
+  assert.deepEqual(restored.snapshot(), moved);
+  assert(restored.redo());
+  assert.deepEqual(restored.snapshot(), detached);
+  assert.equal(restored.redo(), false);
+  assert(restored.undo());
+  restored.reset();
+  assert.equal(restored.redo(), false);
+  assert(restored.undo());
+  assert.deepEqual(restored.snapshot(), moved);
+});
+
 test('Le premier repère du garage est accessible et réserve le passage principal', () => {
   const s = new GridSession(gridCatalog['crossing-two']);
   const { grid } = s, { LA, A1, A2, LB, B1, B2 } = grid.stockIndex;

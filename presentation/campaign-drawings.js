@@ -39,6 +39,60 @@ function curvedSiding(x, direction, side, length) {
   return [...curve, p(radius, depth)].map(point => p(x + direction * point.x, side * point.y));
 }
 
+const advance = (point, direction, distance) => p(point.x + direction.x * distance, point.y + direction.y * distance);
+const reflect = ({ x, y }) => p(-x, y);
+const continueCurve = (first, second) => [...first, ...second.slice(1)];
+const siding = (joint, direction, length) => [joint, advance(joint, direction, length)];
+
+function compactTriangle(through) {
+  const k = p(0, 0), towardCenter = p(.6, .8);
+  const short = (joint, direction) => cubic(k, p(0, .34), advance(joint, direction, .36), joint);
+  const west = fitLength(1, y => short(p(-.52, y), towardCenter), .35, 1);
+  const knee = west.at(-1), m = reflect(knee);
+  const stem = through ? p(.8, -.6) : towardCenter;
+  const jk = through ? fitLength(1, x => short(p(-x, knee.y), stem), .52, 1.1) : west;
+  const j = jk.at(-1);
+  const inward = through ? p(-stem.x, -stem.y) : stem;
+  const lower = fitLength(3, depth => {
+    const bottom = p((j.x + m.x) / 2, knee.y + depth);
+    return continueCurve(
+      cubic(j, advance(j, inward, .44), p(bottom.x - .66, bottom.y), bottom),
+      cubic(bottom, p(bottom.x + .65, bottom.y), advance(m, reflect(towardCenter), .49), m)
+    );
+  }, .45, 2);
+  return boardGeometry({
+    jk: jk.toReversed(), km: west.map(reflect), mj: lower.toReversed(),
+    a: siding(j, through ? inward : p(-stem.x, -stem.y), through ? 2 : 3),
+    b: [k, p(0, -1)], c: siding(m, p(.6, -.8), 3)
+  }, p(231, 173), [0, 0, 462, 328], {
+    labelOffsets: { jk: [-56, 1], km: [57, 0], mj: [0, 27], a: [-56, through ? -10 : 7], b: [0, -42], c: [55, -13] }
+  });
+}
+
+function longTriangle() {
+  const inward = p(.6, .8);
+  const jk = fitLength(1, width => {
+    const j = p(-width, 0), k = reflect(j);
+    return cubic(j, advance(j, inward, .38), advance(k, reflect(inward), .38), k);
+  }, .23, .6);
+  const j = jk[0], k = jk.at(-1);
+  const side = fitLength(4, depth => {
+    const middle = p(-1.23, depth * .47), m = p(0, depth);
+    return continueCurve(
+      cubic(j, advance(j, inward, .5), p(middle.x, middle.y - .56), middle),
+      cubic(middle, p(middle.x, middle.y + .68), p(0, depth - .69), m)
+    );
+  }, 2, 4);
+  const m = side.at(-1);
+  return boardGeometry({
+    jk, km: side.map(reflect), mj: side.toReversed(),
+    a: siding(j, p(-.6, -.8), 2), b: siding(k, p(.6, -.8), 1),
+    c: [m, p(m.x, m.y + 1)]
+  }, p(216, 129), [0, 0, 432, 429], {
+    labelOffsets: { jk: [0, 55], km: [68, 0], mj: [-68, 0], a: [-49, 0], b: [60, 0], c: [65, 1] }
+  });
+}
+
 export const campaignDrawings = {
   'petit-evitement': passingLoop(1, 2, 1, 4),
   'pont-trois-wagons': boardGeometry({
@@ -60,5 +114,16 @@ export const campaignDrawings = {
     junctionAngles: { J: 0, K: 0 },
     labelOffsets: { middle: [72, -43], a: [0, 29], b: [-67, 0], c: [13, 30], d: [72, 0] }
   }),
-  'grand-evitement': passingLoop(2, 2, 3, 5)
+  'grand-evitement': passingLoop(2, 2, 3, 5),
+  'tiroirs-en-chaine': boardGeometry({
+    west: [p(0, 0), p(1, 0)], east: [p(1, 0), p(2, 0)],
+    a: [p(0, 0), p(-2, 0)], b: curvedSiding(0, 1, -1, 2),
+    c: curvedSiding(1, 1, -1, 3), d: curvedSiding(2, -1, 1, 2),
+    e: [p(2, 0), p(4, 0)]
+  }, p(183, 197), [0, 0, 552, 337], {
+    labelOffsets: { west: [0, 48], east: [64, -31], a: [-18, 30], b: [-67, 0], c: [67, 0], d: [70, 12], e: [6, 31] }
+  }),
+  'triangle-rebroussement': compactTriangle(true),
+  'triangle-compact': compactTriangle(false),
+  'triangle-deux-wagons': longTriangle()
 };

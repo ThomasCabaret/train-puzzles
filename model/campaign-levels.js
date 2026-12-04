@@ -37,6 +37,24 @@ function passingLoop(lengths) {
   };
 }
 
+function triangle(lengths, through = false) {
+  const [jk, km, mj, a, b, c] = lengths;
+  return {
+    labels: { jk: 'Arc JK', km: 'Arc KM', mj: 'Arc MJ', a: 'Tiroir A', b: 'Tiroir B', c: 'Tiroir C' },
+    junctions: [
+      through ? turnout('J', 'jk', ['a', 'mj']) : turnout('J', 'a', ['jk', 'mj']),
+      turnout('K', 'b', ['jk', 'km']), turnout('M', 'c', ['km', 'mj']), ...['A', 'B', 'C'].map(buffer)
+    ],
+    segments: [
+      track('jk', port('J', 'jk'), port('K', 'jk'), jk),
+      track('km', port('K', 'km'), port('M', 'km'), km),
+      track('mj', port('M', 'mj'), port('J', 'mj'), mj),
+      track('a', port('J', 'a'), port('A'), a), track('b', port('K', 'b'), port('B'), b),
+      track('c', port('M', 'c'), port('C'), c)
+    ]
+  };
+}
+
 export const campaignLevels = {
   'petit-evitement': level({
     id: 'petit-evitement', title: 'Le petit évitement', ...passingLoop([1, 2, 1, 4]), engine: 1,
@@ -71,5 +89,40 @@ export const campaignLevels = {
     id: 'grand-evitement', title: 'Le grand évitement', ...passingLoop([2, 2, 3, 5]), engine: 2,
     start: [['lower', 1], ['right', 1], ['lower', 3], ['upper', 1]], touch: { lower: ['L', 'W2'] },
     finish: ['lower', 'upper', 'lower', 'left']
+  }),
+  'tiroirs-en-chaine': level({
+    id: 'tiroirs-en-chaine', title: 'Les tiroirs en chaîne',
+    labels: { west: 'Liaison ouest', east: 'Liaison est', a: 'Tiroir A', b: 'Tiroir B', c: 'Tiroir C', d: 'Tiroir D', e: 'Tiroir E' },
+    junctions: [
+      turnout('J', 'a', ['b', 'west']), turnout('K', 'west', ['east', 'c']), turnout('M', 'e', ['d', 'east']),
+      ...['A', 'B', 'C', 'D', 'E'].map(buffer)
+    ],
+    segments: [
+      track('west', port('J', 'west'), port('K', 'west'), 1),
+      track('east', port('K', 'east'), port('M', 'east'), 1),
+      track('a', port('J', 'a'), port('A'), 2), track('b', port('J', 'b'), port('B'), 2),
+      track('c', port('K', 'c'), port('C'), 3), track('d', port('M', 'd'), port('D'), 2),
+      track('e', port('M', 'e'), port('E'), 2)
+    ],
+    engine: 1, start: [['b', 1], ['c', 1], ['e', 1], ['a', 1]],
+    finish: ['b', 'e', 'east', 'a'], allowedFinalEnds: ['K', 'M']
+  }),
+  'triangle-rebroussement': level({
+    id: 'triangle-rebroussement', title: 'Le triangle à rebroussement',
+    ...triangle([1, 1, 3, 2, 1, 3], true),
+    engine: 1, start: [['c', 1], ['mj', 1], ['a', 1], ['c', 2]], touch: { c: ['L', 'W3'] },
+    finish: ['mj', 'b', 'c', 'a'], allowedFinalEnds: ['K']
+  }),
+  'triangle-compact': level({
+    id: 'triangle-compact', title: 'Le triangle compact',
+    ...triangle([1, 1, 3, 3, 1, 3]),
+    engine: 1, start: [['mj', 1], ['a', 1], ['c', 1], ['a', 2]], touch: { a: ['W1', 'W3'] },
+    finish: ['b', 'km', 'a', 'c'], allowedFinalEnds: ['K', 'M']
+  }),
+  'triangle-deux-wagons': level({
+    id: 'triangle-deux-wagons', title: 'Le triangle à deux wagons',
+    ...triangle([1, 4, 4, 2, 1, 1]),
+    engine: 1, start: [['km', 2], ['mj', 1], ['km', 1]], touch: { km: ['W2', 'L'] },
+    finish: ['c', 'b', 'mj'], allowedFinalEnds: ['K', 'M']
   })
 };

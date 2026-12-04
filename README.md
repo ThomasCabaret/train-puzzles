@@ -2,7 +2,7 @@
 
 Un atelier de casse-têtes ferroviaires jouable dans un navigateur. Application statique en français, sans compte, sans serveur applicatif, sans dépendance de production et sans ressource externe à charger.
 
-Le catalogue jouable propose les croisements à un, deux et trois wagons, le pont bas, les deux versions du Y et quatre niveaux issus de la campagne locale. Les dix puzzles partagent une grille logique, les mêmes commandes à la souris et une démonstration minimale en nombre de manœuvres. Les autres énoncés sont inventoriés dans [docs/SOURCES.md](docs/SOURCES.md) et [docs/transum-inventory.json](docs/transum-inventory.json).
+Le catalogue jouable propose les croisements à un, deux et trois wagons, le pont bas, les deux versions du Y et huit niveaux issus de la recherche locale. Les quatorze puzzles partagent une grille logique, les mêmes commandes à la souris et une démonstration minimale en nombre de manœuvres. Les autres énoncés sont inventoriés dans [docs/SOURCES.md](docs/SOURCES.md) et [docs/transum-inventory.json](docs/transum-inventory.json).
 
 Le croisement à deux wagons vient de [Passing Trains, Transum](https://www.transum.org/software/shunting/Puzzles.asp). La [précision de l’auteur](https://www.transum.org/Software/SW/Starter_of_the_day/starter_January9.ASP) exige de restituer les rames et de ne pas supposer que deux wagons tiennent dans le garage. Dans notre adaptation, la locomotive mesure une unité, le wagon deux et le garage utile trois. Toute occupation de l’approche d’une unité bloque le passage principal. La variante à trois wagons utilise un garage de sept unités et une voie droite trop courte pour les deux rames.
 

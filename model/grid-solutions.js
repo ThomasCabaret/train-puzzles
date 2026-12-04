@@ -1,3 +1,5 @@
+import { extendedCampaignSolutions } from './extended-campaign-solutions.js';
+
 export const gridSolutions = {
   "crossing-one": { maneuvers: 15, actions: [
     {"type":"split","group":"LA","at":1},
@@ -429,5 +431,6 @@ export const gridSolutions = {
     {"type":"split","group":"L","at":1},
     {"type":"move","vehicle":"L","cells":[3,4],"direction":1},
     {"type":"move","vehicle":"L","cells":[10,11],"direction":-1}
-  ] }
+  ] },
+  ...extendedCampaignSolutions
 };

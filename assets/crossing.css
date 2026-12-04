@@ -49,7 +49,6 @@
 .rail-home{stroke:#202020;stroke-width:2}
 .rail-label{fill:#fff;font-size:16px;text-anchor:middle;paint-order:stroke;stroke:#4a4a4a;stroke-width:3px;stroke-linejoin:round}
 .rail-capacity{fill:#fff;font-weight:700}
-.stock-units{pointer-events:none;fill:none;stroke:#202631;stroke-width:1.7;opacity:.8}
 .mouse-legend i{width:16px;height:12px;display:inline-block}
 .legend-selected{border:2px solid #f5f5f5;border-radius:4px}
 .legend-ghost{border:2px dashed #dedede;border-radius:4px;opacity:.65}
@@ -74,7 +73,6 @@
 .destinations:empty{display:none}
 .destination-button{display:grid;place-items:center;flex:0 0 42px;height:42px;padding:0;border:1px solid #8a8a8a;border-radius:50%;background:#353535;color:#f5f5f5;font:inherit;font-size:15px;font-variant-numeric:tabular-nums}
 .destination-button:focus-visible,.destination-button.previewing{border-color:#fff;background:#c7dcf3;color:#171b21}
-.destination-button.drop-candidate{border-color:#c5def5;box-shadow:inset 0 0 0 1px #c5def5}
 .rail-stock,.coupler-toggle{cursor:pointer;outline:none}
 .rail-stock,.rail-stock *{touch-action:none}
 .rail-stock[data-draggable]{cursor:grab}
@@ -87,11 +85,11 @@
 .vehicle-hooks circle{fill:#2c2c2c;stroke:#fff;stroke-width:2}
 .ghost-hooks path,.ghost-hooks circle{stroke:#fff;opacity:.7}
 .ghost-hooks circle{fill:none}
-.crossing-app .stock-label{font-size:13px;fill:#161b23;font-weight:800;pointer-events:none;text-anchor:middle;dominant-baseline:central}
+.crossing-app .stock-label{font-size:12px;fill:#161b23;font-weight:800;pointer-events:none;text-anchor:middle;dominant-baseline:central}
 .ghost-preview{pointer-events:none;opacity:.38}
 .ghost-outline{fill:none;stroke:#fff;stroke-linecap:round;stroke-dasharray:3 4;pointer-events:none}
 .ghost-fill{fill:none;stroke-linecap:round;opacity:.4;pointer-events:none}
-.ghost-stock-label{fill:#fff;font-size:12px;font-weight:700;text-anchor:middle;dominant-baseline:central;pointer-events:none;paint-order:stroke;stroke:#262626;stroke-width:2px}
+.ghost-stock-label{fill:#fff;font-size:11px;font-weight:700;text-anchor:middle;dominant-baseline:central;pointer-events:none;paint-order:stroke;stroke:#262626;stroke-width:1px}
 .coupler-toggle .hit{fill:transparent;pointer-events:all}
 .coupler-toggle .ring{fill:#242424;stroke:#fff;stroke-width:2}
 .coupler-toggle.attached .ring{fill:#f5f5f5}

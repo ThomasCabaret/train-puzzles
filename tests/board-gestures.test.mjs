@@ -1,45 +1,45 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { boardGestures, formationCenter, nearbyDrops, nearestDrop } from '../src/board-gestures.js';
+import { boardGestures, nearestDrop } from '../src/board-gestures.js';
+import { formationPoints } from '../presentation/scene.js';
 
-test('Le glisser-déposer choisit une destination accessible à proximité', () => {
-  const origin = { x: 0, y: 0 };
-  const targets = [{ x: 40, y: 0 }, { x: 40, y: 38 }, { x: 84, y: 0 }];
-  assert.equal(nearestDrop({ x: 44, y: 32 }, origin, targets, 28), 1);
-  assert.equal(nearestDrop({ x: 81, y: 5 }, origin, targets, 28), 2);
-  assert.equal(nearestDrop({ x: 54, y: 80 }, origin, targets, 28), null);
+const point = (x, y) => ({ x, y });
+const formation = (x, y) => [point(x - 20, y), point(x, y), point(x + 20, y)];
+
+test('Un glissement propose une destination même loin des voies', () => {
+  const targets = [formation(50, 0), formation(50, 38), formation(140, 0)];
+  assert.equal(nearestDrop(point(50, 320), targets, 56), 1);
+  assert.equal(nearestDrop(point(310, 5), targets, 56), 2);
+  assert.equal(nearestDrop(point(0, 0), targets, 56), 0);
+  assert.equal(nearestDrop(point(0, 0), [], 56), null);
 });
 
-test('Ramener la prise au départ annule le déplacement et les destinations à égalité restent stables', () => {
-  const origin = { x: 0, y: 0 };
-  const targets = [{ x: 40, y: 0 }, { x: 40, y: 0 }];
-  assert.equal(nearestDrop({ x: 7, y: 4 }, origin, targets, 30), null);
-  assert.equal(nearestDrop({ x: 20, y: 0 }, origin, targets, 30), null);
-  assert.equal(nearestDrop({ x: 40, y: 0 }, origin, targets, 30), 0);
+test('Une extrémité proche compte autant que le milieu', () => {
+  const targets = [formation(100, 0), formation(80, 14)];
+  assert.equal(nearestDrop(point(80, 0), targets, 56), 0);
 });
 
-test('Deux positions avec la même locomotive restent distinctes quand les wagons changent de branche', () => {
-  const convoy = (a, b) => formationCenter([{ id: 'L', units: [a] }, { id: 'W', units: [b] }]);
-  const origin = convoy({ x: 0, y: 0 }, { x: -40, y: 0 });
-  const targets = [
-    convoy({ x: 70, y: 0 }, { x: 30, y: -30 }),
-    convoy({ x: 70, y: 0 }, { x: 30, y: 30 })
-  ];
-  assert.equal(nearestDrop({ x: 50, y: -10 }, origin, targets, 28), 0);
-  assert.equal(nearestDrop({ x: 50, y: 10 }, origin, targets, 28), 1);
+test('Les autres points départagent les branches qui partagent le même point le plus proche', () => {
+  for (const middle of [1, 20]) {
+    const targets = [
+      [point(0, 0), point(20, -middle), point(40, -30)],
+      [point(0, 0), point(20, middle), point(40, 30)]
+    ];
+    assert.equal(nearestDrop(point(1, -2), targets, 56), 0);
+    assert.equal(nearestDrop(point(1, 2), targets, 56), 1);
+    assert.equal(nearestDrop(point(1, 0), targets, 56), 0);
+    assert.equal(nearestDrop(point(1, 0), targets.map(target => target.toReversed()), 56), 0);
+  }
+  const sameMidpoint = [[point(0, 0), point(20, 0), point(40, -20)], [point(0, 0), point(20, 0), point(40, 20)]];
+  assert.equal(nearestDrop(point(1, 2), sameMidpoint, 56), 1);
 });
 
-test('En cas de centres confondus, la forme de départ départage l’aperçu et les deux choix restent proposés', () => {
-  const convoy = (a, b) => formationCenter([{ id: 'L', units: [a] }, { id: 'W', units: [b] }]);
-  const origin = convoy({ x: 0, y: 0 }, { x: -40, y: 0 });
-  const targets = [
-    convoy({ x: 40, y: -20 }, { x: 40, y: 20 }),
-    convoy({ x: 60, y: 0 }, { x: 20, y: 0 })
-  ];
-  assert.equal(nearestDrop({ x: 40, y: 0 }, origin, targets, 28), 1);
-  assert.deepEqual(nearbyDrops(targets, 1, 6), [0, 1]);
-  assert.equal(nearestDrop({ x: -20, y: 0 }, origin, [origin], 28, 8), null);
-  assert.equal(nearestDrop({ x: -8, y: 0 }, origin, [origin], 28, 8), 0);
+test('Le milieu d’un convoi suit les voies qu’il occupe', () => {
+  const drawing = { unit: 56, tracks: { a: [point(0, 0), point(112, 0)], b: [point(112, 0), point(112, 112)] } };
+  const model = { segmentById: { a: { length: 2 }, b: { length: 2 } } };
+  const path = [{ segment: 'a', direction: 1 }, { segment: 'b', direction: 1 }];
+  const logical = { model, groups: new Map([['L', { path, total: 2 }]]) };
+  assert.deepEqual(formationPoints(logical, { L: 1 }, 'L', drawing), [point(56, 0), point(112, 0), point(112, 56)]);
 });
 
 test('Le toucher sur un véhicule réserve le geste et conserve le défilement sur le fond', t => {
@@ -68,13 +68,13 @@ test('Le toucher sur un véhicule réserve le geste et conserve le défilement s
   boardGestures(board, 56, {
     canDrag: () => true,
     tap: vehicle => activity.push(['tap', vehicle]),
-    prepare: () => ({ origin: { x: 45, y: 50 }, targets: [{ x: 95, y: 50 }] }),
+    prepare: () => [formation(95, 50)],
     preview: index => activity.push(['preview', index]),
-    drop: (index, alternatives, touch) => activity.push(['drop', index, alternatives, touch])
+    drop: index => activity.push(['drop', index])
   });
-  const fire = (type, x, overStock) => {
+  const fire = (type, x, overStock, y = 50) => {
     let prevented = false;
-    const touch = { identifier: 4, clientX: x, clientY: 50 };
+    const touch = { identifier: 4, clientX: x, clientY: y };
     const target = { closest: selector => overStock && selector === '[data-vehicle]' ? { dataset: { vehicle: 'L' } } : null };
     handlers[type].handler({
       target, touches: type === 'touchend' ? [] : [touch], changedTouches: [touch],
@@ -85,9 +85,14 @@ test('Le toucher sur un véhicule réserve le geste et conserve le défilement s
   assert.equal(handlers.touchstart.options.passive, false);
   assert.equal(fire('touchstart', 45, false), false);
   assert.equal(fire('touchstart', 45, true), true);
-  assert.equal(fire('touchmove', 95, true), true);
-  fire('touchend', 95, true);
-  assert.deepEqual(activity, [['preview', 0], ['preview', null], ['drop', 0, [0], true]]);
+  assert.equal(fire('touchmove', 195, true, 195), true);
+  assert.deepEqual(activity, [['preview', 0]]);
+  fire('touchmove', 205, true, 195);
+  assert.deepEqual(activity.at(-1), ['preview', null]);
+  fire('touchmove', 195, true, 195);
+  assert.deepEqual(activity.at(-1), ['preview', 0]);
+  fire('touchend', 195, true, 195);
+  assert.deepEqual(activity.slice(-2), [['preview', null], ['drop', 0]]);
   fire('touchstart', 45, true);
   fire('touchend', 45, true);
   assert.deepEqual(activity.at(-1), ['tap', 'L']);

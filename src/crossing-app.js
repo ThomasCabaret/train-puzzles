@@ -1,11 +1,11 @@
 import { gridCatalog } from '../model/grid-catalog.js';
 import { GridSession } from '../presentation/grid-session.js';
 import { buildGridSolution } from '../presentation/grid-solution.js';
-import { scene as makeScene, animationScene as makeAnimationScene, drawingFor, stockDrawing, stockStyle as defaultStockStyle } from '../presentation/scene.js';
+import { scene as makeScene, animationScene as makeAnimationScene, drawingFor, formationPoints, stockDrawing, stockStyle as defaultStockStyle } from '../presentation/scene.js';
 import { atDistance, railEdges, railMark } from '../presentation/rail-geometry.js';
 import { evaluateGoal } from '../model/state.js';
 import { bodyCollisions, validateDrawing } from '../presentation/safety.js';
-import { boardGestures, formationCenter } from './board-gestures.js';
+import { boardGestures } from './board-gestures.js';
 
 const $ = id => document.getElementById(id);
 const escape = text => String(text).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -24,7 +24,7 @@ const names = puzzle.labels || { west: 'Voie de gauche', east: 'Voie de droite',
 if (isSchool) Object.assign(names, { west: 'Tiroir gauche', east: 'Tiroir droit', base: 'Voie principale', left: 'Bras gauche', right: 'Bras droit', north: 'Garage supérieur' });
 const touchScreen = matchMedia('(hover: none)');
 const dismissedVictories = new WeakSet();
-let session, selected = null, choices = [], preview = null, previewInput = null, touchInput = touchScreen.matches, nearby = [];
+let session, selected = null, choices = [], preview = null, previewInput = null, touchInput = touchScreen.matches;
 let busy = false, animationId = 0, coupledButtons = [], planningId = 0, demonstration = null;
 try {
   const saved = localStorage.getItem(storageKey) || (oldKey && localStorage.getItem(oldKey));
@@ -120,11 +120,10 @@ function stockMarkup(v, ghost = false) {
   let angle = v.center.angle;
   if (angle > 90 || angle < -90) angle += 180;
   const hooks = `<g class="vehicle-hooks ${ghost ? 'ghost-hooks' : ''}" aria-hidden="true">${v.hooks.map(h => `<path d="${path(h.points)}"/><circle cx="${h.tip.x}" cy="${h.tip.y}" r="${stockDrawing.hookRadius}"/>`).join('')}</g>`;
-  const arrow = `<path transform="translate(${v.center.x},${v.center.y}) rotate(${v.heading})" d="M-3 -5 3 0 -3 5" stroke="${ghost ? '#fff' : '#222'}" stroke-width="3" fill="none"/>`;
+  const arrow = `<path class="engine-chevron" aria-hidden="true" transform="translate(${v.center.x},${v.center.y}) rotate(${v.heading})" d="M-5 -3 -1.5 0 -5 3 M1 -3 4.5 0 1 3" stroke="${ghost ? '#fff' : '#222'}" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>`;
   if (ghost) return `${hooks}<path class="ghost-outline" stroke-width="${stockDrawing.outlineWidth}" d="${path(v.points)}"/><path class="ghost-fill" stroke-width="${stockDrawing.bodyWidth}" d="${path(v.points)}" stroke="${v.color}"/>${v.engine ? arrow : `<text class="ghost-stock-label" transform="translate(${v.center.x},${v.center.y}) rotate(${angle})">${style.mark}</text>`}`;
   const group = selected ? session.groupOf(selected) : null;
-  const marks = `<g class="stock-units" aria-hidden="true">${v.units.map(unit => `<path d="M0 3V7" transform="${markTransform(unit)}"/>`).join('')}</g>`;
-  return `<g class="rail-stock ${v.group === group ? 'selected' : ''} ${v.id === selected ? 'focused' : ''} ${busy ? 'animating' : ''}" data-vehicle="${v.id}"${session.logical.poweredGroups.includes(v.group) && !demonstration && !busy ? ' data-draggable' : ''} tabindex="${busy ? -1 : 0}" role="button" aria-pressed="${v.group === group}" aria-label="Sélectionner ${escape(style.label)} et son convoi"><title>${escape(style.label)} · ${v.units.length} u · sélectionner le convoi</title><path class="stock-hit" d="${path(v.points)}" stroke="transparent" stroke-width="44" stroke-linecap="round" fill="none" pointer-events="stroke"/>${hooks}<path class="stock-body-outline" stroke-width="${stockDrawing.outlineWidth}" d="${path(v.points)}"/><path class="stock-body" stroke-width="${stockDrawing.bodyWidth}" d="${path(v.points)}" stroke="${v.color}"/>${v.engine ? arrow : `<text class="stock-label" transform="translate(${v.center.x},${v.center.y}) rotate(${angle})">${style.mark}</text>`}${v.engine ? `<text class="board-note" x="${v.center.x}" y="${v.center.y - 24}">${style.mark}</text>` : ''}${marks}</g>`;
+  return `<g class="rail-stock ${v.group === group ? 'selected' : ''} ${v.id === selected ? 'focused' : ''} ${busy ? 'animating' : ''}" data-vehicle="${v.id}"${session.logical.poweredGroups.includes(v.group) && !demonstration && !busy ? ' data-draggable' : ''} tabindex="${busy ? -1 : 0}" role="button" aria-pressed="${v.group === group}" aria-label="Sélectionner ${escape(style.label)} et son convoi"><title>${escape(style.label)} · ${v.units.length} u · sélectionner le convoi</title><path class="stock-hit" d="${path(v.points)}" stroke="transparent" stroke-width="44" stroke-linecap="round" fill="none" pointer-events="stroke"/>${hooks}<path class="stock-body-outline" stroke-width="${stockDrawing.outlineWidth}" d="${path(v.points)}"/><path class="stock-body" stroke-width="${stockDrawing.bodyWidth}" d="${path(v.points)}" stroke="${v.color}"/>${v.engine ? arrow : `<text class="stock-label" transform="translate(${v.center.x},${v.center.y}) rotate(${angle})">${style.mark}</text>`}${v.engine ? `<text class="board-note" x="${v.center.x}" y="${v.center.y - 24}">${style.mark}</text>` : ''}</g>`;
 }
 function choiceLabel(choice, logical = session.logical) {
   if (choice.kind === 'contact' && choice.contact) {
@@ -255,7 +254,6 @@ function render(preserveStock = false) {
   $('selection-panel').hidden = !group;
   $('selection-title').textContent = group ? `${stockStyle[selected].label} · ${group.members.length > 1 ? `convoi de ${group.members.length} véhicules` : 'véhicule seul'}` : '';
   $('selected-stock').innerHTML = group ? group.members.map(m => `<button data-select="${m.vehicle}" style="--stock:${stockStyle[m.vehicle].color}" class="${m.vehicle === selected ? 'focused' : ''}" aria-pressed="${m.vehicle === selected}">${stockStyle[m.vehicle].label}</button>`).join('') : '';
-  nearby = [];
   destinationHelp();
   $('destinations').innerHTML = busy ? '' : choices.map((c, i) => {
     const label = `${i + 1}. ${choiceLabel(c)} · ${c.legs.length} manœuvre${c.legs.length > 1 ? 's' : ''}`;
@@ -267,8 +265,7 @@ function render(preserveStock = false) {
 function destinationHelp() {
   const powered = selected && session.logical.poweredGroups.includes(session.groupOf(selected));
   const plural = choices.length === 1 ? '' : 's';
-  const instruction = nearby.length ? `Positions proches ${nearby.map(i => i + 1).join(', ')}. Choisissez un numéro${touchInput ? ' puis confirmez' : ''}.` :
-    touchInput ? 'Touchez un numéro pour voir la destination, puis Déplacer ici.' :
+  const instruction = touchInput ? 'Touchez un numéro pour voir la destination, puis Déplacer ici.' :
     'Survolez un numéro pour voir la destination. Cliquez pour y aller.';
   $('selection-help').textContent = busy || demonstration || !selected ? '' :
     choices.length ? `${choices.length} position${plural} accessible${plural}. ${instruction}` :
@@ -460,12 +457,7 @@ function activate(event) {
   const vehicle = event.target.closest('[data-vehicle],[data-select]');
   if (vehicle) { select(vehicle.dataset.vehicle || vehicle.dataset.select); return; }
   if (event.target.closest('button,a,input,label,summary,[role="button"]')) return;
-  if (preview !== null || nearby.length) {
-    nearby = [];
-    for (const button of $('destinations').querySelectorAll('.drop-candidate')) button.classList.remove('drop-candidate');
-    destinationHelp();
-    setPreview(null);
-  }
+  if (preview !== null) setPreview(null);
   else clearSelection();
 }
 function dismissVictory() {
@@ -520,24 +512,12 @@ const gestures = boardGestures($('board'), drawing.unit, {
     select(vehicle);
   },
   prepare(vehicle) {
-    const group = session.groupOf(vehicle);
-    const origin = formationCenter(scene(session.logical, session.placement).filter(v => v.group === group));
     select(vehicle, true);
-    const targets = choices.map(choice => formationCenter(scene(choice.logical, choice.placement).filter(v => v.group === choice.group)));
-    return { origin, targets };
+    return choices.map(choice => formationPoints(choice.logical, choice.placement, choice.group, drawing));
   },
   preview: index => setPreview(index, index === null ? null : 'drag'),
-  drop(index, alternatives, touch) {
-    if (!choices[index]) return;
-    if (alternatives.length === 1) { animate(choices[index], { revealBoard: false }); return; }
-    nearby = alternatives;
-    touchInput = touch;
-    const row = $('destinations');
-    for (const i of alternatives) row.children[i].classList.add('drop-candidate');
-    const button = row.children[index].getBoundingClientRect(), bounds = row.getBoundingClientRect();
-    if (button.left < bounds.left || button.right > bounds.right) row.scrollLeft += button.left - bounds.left;
-    destinationHelp();
-    setPreview(index, touch ? 'touch' : 'drop');
+  drop(index) {
+    if (choices[index]) animate(choices[index], { revealBoard: false });
   }
 });
 game.addEventListener('click', activate);

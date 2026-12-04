@@ -104,6 +104,13 @@ export function onWalk(model, walk, distance, drawing = crossingDrawing) {
     d -= length;
   }
 }
+
+export function formationPoints(logical, placement, id, drawing) {
+  const { path, total } = logical.groups.get(id);
+  const start = placement[id];
+  return [start, start + total / 2, start + total].map(distance => onWalk(logical.model, path, distance, drawing));
+}
+
 function strokeOnWalk(model, walk, start, end, drawing) {
   const points = [onWalk(model, walk, start, drawing)]; let prefix = 0;
   for (const step of walk) {

@@ -2,43 +2,19 @@ const distanceSquared = (a, b) => (a.x - b.x) ** 2 + (a.y - b.y) ** 2;
 const pointOf = event => ({ x: event.clientX, y: event.clientY });
 const vehicleAt = target => target.closest('[data-vehicle]')?.dataset.vehicle;
 
-export function formationCenter(vehicles) {
-  const units = vehicles.toSorted((a, b) => a.id.localeCompare(b.id)).flatMap(vehicle => vehicle.units);
-  return {
-    x: units.reduce((sum, unit) => sum + unit.x, 0) / units.length,
-    y: units.reduce((sum, unit) => sum + unit.y, 0) / units.length,
-    units
-  };
-}
-
-function changeOfShape(origin, target) {
-  const dx = target.x - origin.x, dy = target.y - origin.y;
-  return origin.units?.reduce((sum, unit, i) =>
-    sum + distanceSquared({ x: unit.x + dx, y: unit.y + dy }, target.units[i]), 0) ?? 0;
-}
-
-export function nearestDrop(point, origin, targets, radius, cancelRadius = 0) {
-  const distanceToOrigin = distanceSquared(point, origin);
-  if (distanceToOrigin <= cancelRadius ** 2) return null;
-  let best = radius ** 2, destination = null;
+export function nearestDrop(point, targets, unit) {
+  // Soften close calls without letting distant anchors outweigh a clear lead.
+  const tieWeight = gap => gap / (1 + gap / unit);
+  let best = Infinity, destination = null;
   for (const [index, target] of targets.entries()) {
-    const distance = distanceSquared(point, target);
-    const sameOrigin = distanceSquared(target, origin) < 1e-8;
-    if (!sameOrigin && distance + 1e-8 >= distanceToOrigin) continue;
-    // Equal centers can describe different formations. Prefer the one
-    // closest to the original shape after translation and offer both on drop.
-    const sameDistance = destination !== null && Math.abs(distance - best) < 1e-8;
-    if (distance + 1e-8 < best ||
-        (sameDistance && changeOfShape(origin, target) < changeOfShape(origin, targets[destination]))) {
-      best = distance;
+    const [first, second, third] = target.map(anchor => Math.hypot(point.x - anchor.x, point.y - anchor.y)).sort((a, b) => a - b);
+    const score = first + tieWeight(second - first) / 8 + tieWeight(third - first) / 32;
+    if (score < best - 1e-8) {
+      best = score;
       destination = index;
     }
   }
   return destination;
-}
-
-export function nearbyDrops(targets, selected, radius) {
-  return targets.flatMap((target, i) => distanceSquared(target, targets[selected]) <= radius ** 2 ? [i] : []);
 }
 
 export function boardGestures(board, unit, { canDrag, tap, prepare, preview, drop }) {
@@ -51,19 +27,14 @@ export function boardGestures(board, unit, { canDrag, tap, prepare, preview, dro
   const toBoard = (point, matrix) => new DOMPoint(point.x, point.y).matrixTransform(matrix.inverse());
 
   function destination(current) {
-    const { point, offset, origin, targets, touch } = current;
-    if (!offset || !onBoard(point)) return { index: null };
+    const { point, targets } = current;
+    if (!targets?.length || !onBoard(point)) return null;
     const matrix = board.getScreenCTM();
-    if (!matrix) return { index: null };
-    const scale = Math.abs(matrix.a);
-    const position = toBoard(point, matrix);
-    const radius = Math.max(unit * .62, (touch ? 23 : 15) / scale);
-    const translated = { x: position.x - offset.x, y: position.y - offset.y };
-    return { index: nearestDrop(translated, origin, targets, radius, (touch ? 9 : 5) / scale), scale };
+    return matrix ? nearestDrop(toBoard(point, matrix), targets, unit) : null;
   }
 
   function showDestination() {
-    const { index: next } = destination(gesture);
+    const next = destination(gesture);
     if (gesture.destination === next) return;
     gesture.destination = next;
     preview(next);
@@ -109,14 +80,7 @@ export function boardGestures(board, unit, { canDrag, tap, prepare, preview, dro
       gesture.active = true;
       if (gesture.source === 'pointer') board.setPointerCapture(gesture.id);
       board.classList.add(gesture.vehicle ? 'dragging-stock' : 'panning-board');
-      if (gesture.vehicle) {
-        const { origin, targets } = prepare(gesture.vehicle);
-        const matrix = board.getScreenCTM();
-        if (origin && matrix) {
-          const grabbed = toBoard(gesture.start, matrix);
-          Object.assign(gesture, { origin, targets, offset: { x: grabbed.x - origin.x, y: grabbed.y - origin.y } });
-        }
-      }
+      if (gesture.vehicle) gesture.targets = prepare(gesture.vehicle);
     }
     if (gesture.source === 'pointer' && event.cancelable) event.preventDefault();
     if (gesture.vehicle) {
@@ -129,16 +93,16 @@ export function boardGestures(board, unit, { canDrag, tap, prepare, preview, dro
   }
 
   function end(point) {
-    const { active, vehicle, source, touch, targets } = gesture;
+    const { active, vehicle, source } = gesture;
     if (!active) {
       gesture = null;
       if (source === 'touch') tap(vehicle);
       return;
     }
     gesture.point = point;
-    const { index, scale } = vehicle ? destination(gesture) : { index: null };
+    const index = vehicle ? destination(gesture) : null;
     cancel();
-    if (index !== null) drop(index, nearbyDrops(targets, index, (touch ? 11 : 6) / scale), touch);
+    if (index !== null) drop(index);
   }
 
   board.addEventListener('pointerdown', event => {

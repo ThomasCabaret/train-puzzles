@@ -3,7 +3,7 @@ import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { campaignLevels } from '../model/campaign-levels.js';
 
-const pages = ['index.html', 'crossing.html', 'crossing-three.html', 'bridge.html', 'school.html', 'school-triangle.html',
+const pages = ['index.html', 'crossing-one.html', 'crossing.html', 'crossing-three.html', 'bridge.html', 'school.html', 'school-triangle.html',
   ...Object.keys(campaignLevels).map(id => `${id}.html`), 'classic.html'];
 const roots = ['assets', 'src', 'model', 'presentation'];
 const assets = (await Promise.all(roots.map(async root => {

@@ -1,8 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { GridSession, projectGrid } from '../presentation/grid-session.js';
-import { demonstrationEndsAllowed, gridCatalog, exchangeGoal } from '../model/grid-catalog.js';
+import { bridgeExactFinish, demonstrationEndsAllowed, gridCatalog, exchangeGoal } from '../model/grid-catalog.js';
 import { crossingFinish, crossingPuzzle } from '../model/crossings.js';
+import { tutorialFinish } from '../model/tutorial.js';
 import { shortestGridRoute } from '../model/grid-search.js';
 import { graduationGrid } from '../model/grid.js';
 import { buffer, turnout, compileNetwork } from '../model/network.js';
@@ -75,6 +76,17 @@ for (const [mode, puzzle] of Object.entries(gridCatalog)) {
     assert(s.solved);
     assert.deepEqual(target.logical.state, s.logical.state);
     assert.deepEqual(target.placement, s.placement);
+    if (puzzle.wagons) assert.equal(s.current.key, crossingFinish(s.grid, puzzle, { atBuffers: true })[0].key);
+    if (mode === 'bridge') assert.equal(s.current.key, bridgeExactFinish(s.grid, s.initial).key);
+    if (mode === 'tutorial') assert.equal(s.current.key, tutorialFinish(s.grid).key);
+    if (mode.startsWith('school')) {
+      const start = scene(s.project(s.initial).logical, s.project(s.initial).placement, drawing);
+      const end = scene(s.logical, s.placement, drawing);
+      for (const [from, to] of [['L', 'L'], ['X', 'Y'], ['Y', 'X']]) {
+        const a = start.find(vehicle => vehicle.id === from).center, b = end.find(vehicle => vehicle.id === to).center;
+        assert(Math.hypot(a.x - b.x, a.y - b.y) < 1e-6);
+      }
+    }
     assert(demonstrationEndsAllowed(s.grid, puzzle, s.current));
     assert.equal(s.count, gridSolutions[mode].maneuvers + steps.filter(step => step.parking && step.type === 'move').length);
     assert(new GridSession(puzzle, s.serialize()).solved);
@@ -121,7 +133,9 @@ test('Croisement d’introduction · longueurs principales minimales et solution
 for (const mode of Object.keys(gridCatalog).filter(mode => !gridCatalog[mode].wagons)) {
   test(`${mode} · optimalité sans utiliser la trace enregistrée`, () => {
     const s = new GridSession(gridCatalog[mode]), { grid } = s;
-    const result = shortestGridRoute(grid, s.initial, state => exchangeGoal(grid, s.puzzle, state));
+    const targets = mode === 'tutorial' ? [tutorialFinish(grid)] : [];
+    const goal = targets.length ? state => state.key === targets[0].key : state => exchangeGoal(grid, s.puzzle, state);
+    const result = shortestGridRoute(grid, s.initial, goal, { targets });
     assert.equal(result.status, 'solved');
     assert.equal(result.maneuvers, gridSolutions[mode].maneuvers);
   });

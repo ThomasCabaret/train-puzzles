@@ -8,12 +8,14 @@ import { evaluateGoal } from '../model/state.js';
 import { bodyCollisions, validateDrawing } from '../presentation/safety.js';
 import { boardGestures } from './board-gestures.js';
 import { objectivePreview } from './objective-preview.js';
+import { startTutorial } from './tutorial.js';
 
 const $ = id => document.getElementById(id);
 const escape = text => String(text).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const path = points => points.map((p, i) => `${i ? 'L' : 'M'}${p.x.toFixed(3)},${p.y.toFixed(3)}`).join(' ');
 const mode = document.body.dataset.puzzle, isBridge = mode === 'bridge', isSchool = mode?.startsWith('school'), secondSchool = mode === 'school-triangle';
 const puzzle = gridCatalog[mode];
+const isTutorial = mode === 'tutorial';
 const isCampaign = Boolean(puzzle.labels);
 const lengthOf = id => puzzle.definition.segments.find(s => s.id === id).length;
 const drawing = drawingFor(puzzle);
@@ -28,12 +30,14 @@ const touchScreen = matchMedia('(hover: none)');
 const dismissedVictories = new WeakSet();
 let session, selected = null, choices = [], preview = null, previewInput = null, touchInput = touchScreen.matches;
 let busy = false, animationId = 0, coupledButtons = [], planningId = 0, demonstration = null;
+let tutorialShowsDestinations = false;
 try {
-  const saved = localStorage.getItem(storageKey) || (oldKey && localStorage.getItem(oldKey));
+  const saved = !isTutorial && (localStorage.getItem(storageKey) || (oldKey && localStorage.getItem(oldKey)));
   session = new GridSession(puzzle, JSON.parse(saved || 'null'));
 } catch { session = new GridSession(puzzle); }
 
 function save() {
+  if (isTutorial) return;
   try { localStorage.setItem(storageKey, JSON.stringify((demonstration?.originalSession || session).serialize())); $('save-status').textContent = demonstration ? 'Votre partie est conservée' : 'Partie enregistrée'; }
   catch { $('save-status').textContent = 'Sauvegarde indisponible'; }
 }
@@ -62,7 +66,7 @@ function buildBoard() {
   }
   for (const segment of session.model.definition.segments) {
     const points = drawing.tracks[segment.id];
-    rails.push(...railEdges(points).map(edge => `<path class="rail-line" d="${path(edge)}"/>`));
+    rails.push(...railEdges(points).map(edge => `<path class="rail-line" data-rail="${segment.id}" d="${path(edge)}"/>`));
     for (let unit = 0; unit <= segment.length; unit++) {
       const junction = unit === 0 ? segment.from.junction : unit === segment.length ? segment.to.junction : null;
       if (junction && markedJunctions.has(junction)) continue;
@@ -74,7 +78,7 @@ function buildBoard() {
     }
     const p = atDistance(points, segment.length * drawing.unit / 2);
     const [dx, dy] = offsets[segment.id];
-    labels.push(`<text class="rail-label" x="${p.x + dx}" y="${p.y + dy}">${escape(namesOnBoard[segment.id])} <tspan class="rail-capacity">· ${segment.length} u</tspan></text>`);
+    labels.push(`<text class="rail-label" data-rail-label="${segment.id}" x="${p.x + dx}" y="${p.y + dy}">${escape(namesOnBoard[segment.id])} <tspan class="rail-capacity">· ${segment.length} u</tspan></text>`);
   }
   if (bridge) {
     const [dx, dy] = offsets.bridge;
@@ -126,7 +130,7 @@ function stockMarkup(v, display = 'play') {
   const hooks = `<g class="vehicle-hooks ${ghost ? 'ghost-hooks' : ''}" aria-hidden="true">${v.hooks.map(h => `<path d="${path(h.points)}"/><circle cx="${h.tip.x}" cy="${h.tip.y}" r="${stockDrawing.hookRadius}"/>`).join('')}</g>`;
   const arrow = `<path class="engine-chevron" aria-hidden="true" transform="translate(${v.center.x},${v.center.y}) rotate(${v.heading})" d="M-5 -3 -1.5 0 -5 3 M1 -3 4.5 0 1 3" stroke="${ghost ? '#fff' : '#222'}" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>`;
   if (ghost) return `${hooks}<path class="ghost-outline" stroke-width="${stockDrawing.outlineWidth}" d="${path(v.points)}"/><path class="ghost-fill" stroke-width="${stockDrawing.bodyWidth}" d="${path(v.points)}" stroke="${v.color}"/>${v.engine ? arrow : `<text class="ghost-stock-label" transform="translate(${v.center.x},${v.center.y}) rotate(${angle})">${style.mark}</text>`}`;
-  const art = `${hooks}<path class="stock-body-outline" stroke-width="${stockDrawing.outlineWidth}" d="${path(v.points)}"/><path class="stock-body" stroke-width="${stockDrawing.bodyWidth}" d="${path(v.points)}" stroke="${v.color}"/>${v.engine ? arrow : `<text class="stock-label" transform="translate(${v.center.x},${v.center.y}) rotate(${angle})">${style.mark}</text>`}${v.engine ? `<text class="board-note" x="${v.center.x}" y="${v.center.y - 24}">${style.mark}</text>` : ''}`;
+  const art = `${hooks}<path class="stock-body-outline" stroke-width="${stockDrawing.outlineWidth}" d="${path(v.points)}"/><path class="stock-body" stroke-width="${stockDrawing.bodyWidth}" d="${path(v.points)}" stroke="${v.color}"/>${v.engine ? arrow : `<text class="stock-label" transform="translate(${v.center.x},${v.center.y}) rotate(${angle})">${style.mark}</text>`}`;
   if (display === 'goal') return `<g class="rail-stock">${art}</g>`;
   const group = selected ? session.groupOf(selected) : null;
   return `<g class="rail-stock ${v.group === group ? 'selected' : ''} ${v.id === selected ? 'focused' : ''} ${busy ? 'animating' : ''}" data-vehicle="${v.id}"${session.logical.poweredGroups.includes(v.group) && !demonstration && !busy ? ' data-draggable' : ''} tabindex="${busy ? -1 : 0}" role="button" aria-pressed="${v.group === group}" aria-label="Sélectionner ${escape(style.label)} et son convoi"><title>${escape(style.label)} · ${v.units.length} u · sélectionner le convoi</title><path class="stock-hit" d="${path(v.points)}" stroke="transparent" stroke-width="44" stroke-linecap="round" fill="none" pointer-events="stroke"/>${art}</g>`;
@@ -222,19 +226,21 @@ function render(preserveStock = false) {
     $('coupler-layer').innerHTML = busy ? '' : couplingDots(vehicles);
   }
   $('move-count').textContent = session.count;
-  $('undo').disabled = !demonstration && !busy && !session.history.length;
-  $('redo').disabled = Boolean(demonstration || busy || !session.future.length);
+  $('undo').disabled = isTutorial || (!demonstration && !busy && !session.history.length);
+  $('redo').disabled = isTutorial || Boolean(demonstration || busy || !session.future.length);
   $('play-again').hidden = Boolean(demonstration && !demonstration.done);
   $('show-solution').disabled = Boolean(demonstration && !demonstration.done);
   $('show-solution').textContent = demonstration?.done ? 'Revoir la solution' : 'Voir la solution';
   $('solution-return').hidden = !demonstration;
   $('solution-progress').hidden = !demonstration;
   if (demonstration) $('solution-progress').textContent = demonstration.done ? 'Solution terminée. Vous pouvez revenir à votre partie.' : demonstration.total ? `Étape ${demonstration.index} / ${demonstration.total} · ${demonstration.label}` : 'Préparation de la solution…';
-  const solved = session.solved, won = solved && !busy && (!demonstration || demonstration.done);
+  const solved = session.solved, won = !isTutorial && solved && !busy && (!demonstration || demonstration.done);
   if (!solved) dismissedVictories.delete(session);
   $('victory').hidden = !won || dismissedVictories.has(session);
   document.querySelector('.board-stage').classList.toggle('is-solved', won);
-  const goalLabels = isCampaign
+  const goalLabels = isTutorial
+    ? [['B–A à gauche', 'Wagons B et A attelés dans le tiroir gauche'], ['Locomotive à droite', 'Locomotive revenue sur la voie de droite']]
+    : isCampaign
     ? puzzle.goal.goals.map(({ vehicle, segment }) => {
       const { label } = stockStyle[vehicle];
       const short = label.replace('Wagon ', '');
@@ -267,7 +273,7 @@ function render(preserveStock = false) {
   $('switch-status').textContent = reserved ? 'Garage engagé · passage principal bloqué' :
     occupiedPoints.length > 1 ? 'Aiguillages occupés · traversées bloquées' : 'Aiguillage occupé · traversée bloquée';
   $('board-scale').textContent = busy ? 'Manœuvre en cours' : '';
-  $('selection-panel').hidden = !group;
+  $('selection-panel').hidden = !group || (isTutorial && !tutorialShowsDestinations);
   $('selection-title').textContent = group ? `${stockStyle[selected].label} · ${group.members.length > 1 ? `convoi de ${group.members.length} véhicules` : 'véhicule seul'}` : '';
   $('selected-stock').innerHTML = group ? group.members.map(m => `<button data-select="${m.vehicle}" style="--stock:${stockStyle[m.vehicle].color}" class="${m.vehicle === selected ? 'focused' : ''}" aria-pressed="${m.vehicle === selected}">${stockStyle[m.vehicle].label}</button>`).join('') : '';
   destinationHelp();
@@ -288,7 +294,7 @@ function destinationHelp() {
     powered ? 'Aucune destination disponible.' : 'Attelez une locomotive pour déplacer ce wagon.';
 }
 function select(id, preserveStock = false) {
-  if (busy || demonstration) return;
+  if (isTutorial || busy || demonstration) return;
   selected = id; choices = []; status('');
   const revision = ++planningId;
   const refresh = () => render(preserveStock);
@@ -307,11 +313,11 @@ function select(id, preserveStock = false) {
 function showRoute(leg) {
   $('route-layer').innerHTML = leg ? leg.action.walk.flatMap(s => railEdges(drawing.tracks[s.segment]).map(edge => `<path class="route-highlight" d="${path(edge)}"/>`)).join('') : '';
 }
-async function animate(choice, { demonstrating = false, revealBoard = true } = {}) {
+async function animate(choice, { demonstrating = false, guided = false, revealBoard = true } = {}) {
   if (busy || (demonstration && !demonstrating)) return false;
   gestures.cancel();
   const serial = ++animationId; planningId++; busy = true; render();
-  status(demonstrating ? `Solution · ${demonstration.index} / ${demonstration.total} · ${demonstration.label}` : choice.legs.length > 1 ? 'Le convoi dégage l’aiguillage puis repart vers sa destination.' : 'Le convoi rejoint sa destination.');
+  status(guided ? '' : demonstrating ? `Solution · ${demonstration.index} / ${demonstration.total} · ${demonstration.label}` : choice.legs.length > 1 ? 'Le convoi dégage l’aiguillage puis repart vers sa destination.' : 'Le convoi rejoint sa destination.');
   const wrap = document.querySelector('.board-wrap'), bounds = wrap.getBoundingClientRect();
   if (revealBoard && (bounds.top < 0 || bounds.bottom > innerHeight)) {
     wrap.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
@@ -346,7 +352,7 @@ async function animate(choice, { demonstrating = false, revealBoard = true } = {
     }
     if (serial !== animationId) return false;
     session.commit(choice); busy = false; choices = []; showRoute(null); save(); render();
-    if (!demonstrating) {
+    if (!demonstrating && !guided) {
       if (session.solved) { status(`Puzzle résolu en ${session.count} manœuvres.`); selected = null; render(); }
       else select(selected);
     }
@@ -368,6 +374,7 @@ function toggle(index) {
   } catch (error) { status(error.message, true); }
 }
 function restoreAction(direction) {
+  if (isTutorial) return;
   const undoing = direction === 'undo';
   if (demonstration) { if (undoing) stopSolution(); return; }
   if (busy && !undoing) return;
@@ -379,7 +386,7 @@ function restoreAction(direction) {
   if (selected && session.groupOf(selected)) select(selected);
   status(undoing ? 'Dernière action annulée.' : 'Dernière action rétablie.');
 }
-function reset() { gestures.cancel(); if (demonstration) stopSolution(); animationId++; planningId++; busy = false; session.reset(); selected = null; choices = []; showRoute(null); save(); render(); status('Trains remis en place. Cliquez sur un véhicule pour jouer.'); }
+function reset() { if (isTutorial) return; gestures.cancel(); if (demonstration) stopSolution(); animationId++; planningId++; busy = false; session.reset(); selected = null; choices = []; showRoute(null); save(); render(); status('Trains remis en place. Cliquez sur un véhicule pour jouer.'); }
 
 const solutionSpeed = () => $('solution-fast').checked ? 4 : 1;
 let solutionCache;
@@ -448,7 +455,7 @@ async function showSolution() {
     }
     if (!session.solved) throw Error('Objectif final non atteint.');
     run.done = true; selected = null; render();
-    status(parkingMoves ? `Solution en ${session.count - parkingMoves} manœuvres, suivie de ${parkingMoves} déplacements de dégagement. Votre partie est conservée.` :
+    status(parkingMoves ? `Solution en ${session.count - parkingMoves} manœuvres, suivie de ${parkingMoves} déplacements pour la mise en butée. Votre partie est conservée.` :
       `Solution terminée en ${session.count} manœuvres. Votre partie est conservée.`);
   } catch (error) {
     if (demonstration !== run) return;
@@ -456,7 +463,7 @@ async function showSolution() {
   }
 }
 function activate(event) {
-  if (gestures.consumeClick(event)) return;
+  if (isTutorial || gestures.consumeClick(event)) return;
   const railControl = event.target.closest('[data-vehicle],[data-coupling]');
   if (event.target.closest('.board-wrap') && !railControl && dismissVictory()) return;
   if (busy || demonstration) return;
@@ -505,7 +512,9 @@ function dialog(kind) {
   const turnoutRule = '<p>Une extrémité pile sur une graduation d’aiguillage bloque la traversée. Un autre convoi peut venir au contact par une branche compatible pour s’y atteler.</p>';
   if (isCampaign && kind === 'rules') {
     const bridgeRule = drawing.tracks.bridge ? '<p>Seule la locomotive est admise sous le pont.</p>' : '';
-    $('dialog-content').innerHTML = `<h2>${escape(puzzle.title)}</h2><p>Chaque véhicule doit tenir entièrement sur sa voie d’arrivée. Les lettres sur les wagons accompagnent leur couleur.</p><p>Un convoi attelé peut être poussé ou tiré. À chaque aiguillage, la voie commune donne accès aux deux branches.</p>${bridgeRule}${turnoutRule}<p class="source-note">Niveau issu de la recherche de circuits des Aiguilleurs. La démonstration rejoue une solution minimale sur la grille.</p>`;
+    const note = isTutorial ? 'Les cartes guident chaque manœuvre. Le premier puzzle jouable vous attend à la fin.' :
+      'Niveau issu de la recherche de circuits des Aiguilleurs. La démonstration rejoue une solution minimale sur la grille.';
+    $('dialog-content').innerHTML = `<h2>${escape(puzzle.title)}</h2><p>Chaque véhicule doit tenir entièrement sur sa voie d’arrivée. Les lettres sur les wagons accompagnent leur couleur.</p><p>Un convoi attelé peut être poussé ou tiré. À chaque aiguillage, la voie commune donne accès aux deux branches.</p>${bridgeRule}${turnoutRule}<p class="source-note">${note}</p>`;
     $('info-dialog').showModal(); return;
   }
   if (isSchool && kind === 'rules') {
@@ -527,7 +536,17 @@ objectiveButton.type = 'button';
 objectiveButton.className = 'objective-preview-button';
 objectiveButton.textContent = 'Voir l’objectif';
 objectiveButton.setAttribute('aria-controls', 'objective-layer');
-document.querySelector('.puzzle-objective p').append(' ', objectiveButton);
+const objectiveTools = document.createElement('span');
+objectiveTools.className = 'objective-tools';
+objectiveTools.append(objectiveButton);
+if (!isTutorial) {
+  const tutorialLink = document.createElement('a');
+  tutorialLink.href = './index.html';
+  tutorialLink.className = 'objective-preview-button';
+  tutorialLink.textContent = 'Tutoriel';
+  objectiveTools.append(tutorialLink);
+}
+document.querySelector('.puzzle-objective p').append(' ', objectiveTools);
 const goalView = objectivePreview(objectiveButton, document.querySelector('.board-stage'), () => {
   const layer = $('objective-layer');
   if (layer.hasChildNodes()) return true;
@@ -542,7 +561,7 @@ const goalView = objectivePreview(objectiveButton, document.querySelector('.boar
   }
 });
 const gestures = boardGestures($('board'), {
-  canDrag: () => !busy && !demonstration,
+  canDrag: () => !isTutorial && !busy && !demonstration,
   tap(vehicle) {
     touchInput = true;
     select(vehicle);
@@ -562,6 +581,32 @@ const gestures = boardGestures($('board'), {
     if (choices[index]) animate(choices[index], { revealBoard: false });
   }
 });
+function highlightRail(event, entering) {
+  if (event.pointerType !== 'mouse') return;
+  const label = event.target.closest('[data-rail-label]');
+  if (!label || (event.relatedTarget instanceof Node && label.contains(event.relatedTarget))) return;
+  const id = label.dataset.railLabel;
+  label.classList.toggle('highlighted', entering);
+  $('board').querySelectorAll(`[data-rail="${id}"]`).forEach(rail => rail.classList.toggle('highlighted', entering));
+}
+$('board').addEventListener('pointerover', event => highlightRail(event, true));
+$('board').addEventListener('pointerout', event => highlightRail(event, false));
+
+if (!isTutorial) {
+  const title = document.querySelector('.puzzle-heading h1'), menu = $('solution-menu');
+  let taps = 0, lastTap = 0;
+  title.addEventListener('click', () => {
+    const now = performance.now();
+    if (now - lastTap > 800) taps = 0;
+    lastTap = now;
+    if (++taps < 5) return;
+    taps = 0;
+    menu.hidden = false;
+    menu.open = true;
+    menu.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
+  });
+}
+
 game.addEventListener('click', activate);
 game.addEventListener('pointerdown', event => {
   if (!['touch', 'pen'].includes(event.pointerType)) return;
@@ -589,7 +634,44 @@ document.addEventListener('keydown', event => {
     event.preventDefault();
     restoreAction(key === 'y' || event.shiftKey ? 'redo' : 'undo');
   }
-  if (event.key === 'Escape' && !goalView.hide() && !gestures.cancel() && !dismissVictory() && !busy && !demonstration) clearSelection();
+  if (event.key === 'Escape' && !goalView.hide() && !isTutorial && !gestures.cancel() && !dismissVictory() && !busy && !demonstration) clearSelection();
 });
 window.addEventListener('pagehide', save);
 buildBoard(); render(); save();
+if (isTutorial) {
+  $('selection-panel').inert = true;
+  status('');
+  startTutorial(preparedSolution().steps, {
+    present(card) {
+      goalView.hide();
+      const { step, previewStep } = card;
+      const move = previewStep || (step?.type === 'move' ? step : null);
+      selected = move?.vehicle || card.vehicle || null;
+      tutorialShowsDestinations = Boolean(previewStep);
+      choices = previewStep ? session.plan(previewStep.vehicle).choices : move ? [move.choice] : [];
+      render();
+      if (move) {
+        const index = choices.findIndex(choice => choice.endKey === move.choice.endKey);
+        if (index >= 0) {
+          setPreview(index, 'tutorial');
+          if (previewStep) {
+            const row = $('destinations'), button = row.children[index].getBoundingClientRect(), bounds = row.getBoundingClientRect();
+            if (button.left < bounds.left || button.right > bounds.right) row.scrollLeft += button.left - bounds.left;
+          }
+        }
+      }
+      if (step?.type === 'coupling') {
+        const index = coupledButtons.findIndex(action => JSON.stringify(action) === JSON.stringify(step.action));
+        return `[data-coupling="${index}"]`;
+      }
+      return card.target || (selected ? `[data-vehicle="${selected}"]` : null);
+    },
+    async execute(step) {
+      if (step.type === 'move') return animate(step.choice, { guided: true, revealBoard: false });
+      session.toggle(step.action);
+      return true;
+    },
+    undo() { session.undo(); },
+    restart() { session = new GridSession(puzzle); }
+  });
+}

@@ -1,6 +1,8 @@
 import { extendedCampaignSolutions } from './extended-campaign-solutions.js';
+import { tutorialSolution } from './tutorial.js';
 
 export const gridSolutions = {
+  tutorial: tutorialSolution,
   "crossing-one": { maneuvers: 15, actions: [
     {"type":"split","group":"LA","at":1},
     {"type":"move","vehicle":"LA","cells":[5],"direction":1},
@@ -28,7 +30,7 @@ export const gridSolutions = {
     {"type":"split","group":"LA","at":2},
     {"type":"couple","a":{"group":"LB","side":"start"},"b":{"group":"B1","side":"end"}}
   ], parking: [
-    {"type":"move","vehicle":"LA","cells":[-8,-7,-6],"direction":-1},
+    {"type":"move","vehicle":"LA","cells":[-9,-8,-7],"direction":-1},
     {"type":"move","vehicle":"LB","cells":[1,2,3],"direction":-1}
   ] },
   "crossing-two": { maneuvers: 18, actions: [
@@ -64,6 +66,9 @@ export const gridSolutions = {
     {"type":"move","vehicle":"LA","cells":[-9,18,19],"direction":1},
     {"type":"couple","a":{"group":"LA","side":"end"},"b":{"group":"A2","side":"end"}},
     {"type":"move","vehicle":"LA","cells":[-14,-13,-12,-11,-10],"direction":-1}
+  ], parking: [
+    {"type":"move","vehicle":"LA","cells":[-17,-16,-15,-14,-13],"direction":-1},
+    {"type":"move","vehicle":"LB","cells":[1,2,3,4,5],"direction":-1}
   ] },
   "bridge": { maneuvers: 18, actions: [
     {"type":"move","vehicle":"L","cells":[11],"direction":1},
@@ -90,10 +95,10 @@ export const gridSolutions = {
     {"type":"couple","a":{"group":"L","side":"start"},"b":{"group":"X","side":"end"}},
     {"type":"move","vehicle":"L","cells":[11,12,13],"direction":1},
     {"type":"split","group":"L","at":2},
-    {"type":"move","vehicle":"L","cells":[-21,-20],"direction":1},
+    {"type":"move","vehicle":"L","cells":[-20,-19],"direction":1},
     {"type":"split","group":"L","at":1},
     {"type":"move","vehicle":"L","cells":[11],"direction":1},
-    {"type":"move","vehicle":"L","cells":[-2],"direction":-1}
+    {"type":"move","vehicle":"L","cells":[-4],"direction":-1}
   ] },
   "school-y": { maneuvers: 20, actions: [
     {"type":"move","vehicle":"L","cells":[13,14],"direction":1},
@@ -193,6 +198,9 @@ export const gridSolutions = {
     {"type":"move","vehicle":"LA","cells":[-16,-15,-14,-13,29],"direction":1},
     {"type":"couple","a":{"group":"LA","side":"end"},"b":{"group":"A3","side":"end"}},
     {"type":"move","vehicle":"LA","cells":[-20,-19,-18,-17,-16,-15,-14],"direction":-1}
+  ], parking: [
+    {"type":"move","vehicle":"LA","cells":[-28,-27,-26,-25,-24,-23,-22],"direction":-1},
+    {"type":"move","vehicle":"LB","cells":[1,2,3,4,5,6,7],"direction":-1}
   ] },
   "petit-evitement": { maneuvers: 23, actions: [
     {"type":"move","vehicle":"L","cells":[2],"direction":1},

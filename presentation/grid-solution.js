@@ -32,7 +32,7 @@ export function prepareGridSolution(mode) {
       const choice = session.choice([turn], vehicle);
       const position = puzzle.labels ? `« ${puzzle.labels[choice.segment]} »` : positions[choice.segment];
       const destination = choice.segment ? `${position}, repère ${choice.repere}` : 'la position indiquée près de l’aiguillage';
-      steps.push({ type: 'move', vehicle, label: `${parking ? 'Dégagement final. ' : ''}Amener ${vehicleName(vehicle)} vers ${destination}.`, choice, parking });
+      steps.push({ type: 'move', vehicle, label: `${parking ? 'Mise en butée. ' : ''}Amener ${vehicleName(vehicle)} vers ${destination}.`, choice, parking });
       session.commit(choice);
     } else {
       const left = action.type === 'split' ? session.logical.groups.get(action.group).members[action.at - 1] :

@@ -1,11 +1,13 @@
 import { examples } from './examples.js';
 import { crossingPuzzle } from './crossings.js';
 import { campaignLevels } from './campaign-levels.js';
+import { tutorialPuzzle } from './tutorial.js';
 
 const example = (id, placement, engineHome) => ({ ...examples.find(item => item.id === id), placement, engineHome });
 const engineHome = { segment: 'base', start: 2, end: 4 };
 
 export const gridCatalog = {
+  tutorial: tutorialPuzzle,
   'crossing-one': crossingPuzzle(1, 4, 5),
   'crossing-two': crossingPuzzle(2, 8, 9),
   'crossing-three': crossingPuzzle(3, 12, 16),
@@ -18,6 +20,13 @@ export const gridCatalog = {
 export function demonstrationEndsAllowed(grid, puzzle, state) {
   const allowed = (puzzle.allowedFinalEnds || []).reduce((mask, id) => mask | grid.junctionBits[id], 0);
   return state.groups.every(group => !(group.endpoints & ~allowed));
+}
+
+export function bridgeExactFinish(grid, initial) {
+  const { L, X, Y } = grid.stockIndex;
+  const locomotive = initial.groups.find(g => g.rank === L);
+  const blue = initial.groups.find(g => g.rank === X), red = initial.groups.find(g => g.rank === Y);
+  return grid.state([locomotive, grid.group(blue.members, red.cells), grid.group(red.members, blue.cells)]);
 }
 
 /** Goal predicate for the single-engine puzzles, evaluated on the integer

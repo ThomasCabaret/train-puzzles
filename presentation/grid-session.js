@@ -99,7 +99,8 @@ export class GridSession {
     });
   }
   get solved() {
-    return this.puzzle.wagons ? evaluateGoal(this.logical, this.puzzle.goal) : exchangeGoal(this.grid, this.puzzle, this.current);
+    return this.puzzle.goal.goals.every(goal => goal.type === 'onSegment') ?
+      exchangeGoal(this.grid, this.puzzle, this.current) : evaluateGoal(this.logical, this.puzzle.goal);
   }
   remember() {
     this.history.push({ current: this.current, count: this.count });

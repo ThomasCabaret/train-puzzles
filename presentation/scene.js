@@ -70,6 +70,11 @@ function schoolDrawing(west, east, north) {
 export const schoolYDrawing = schoolDrawing(6, 6, 1);
 export const schoolTriangleDrawing = schoolDrawing(1, 3, 4);
 export function drawingFor(puzzle) {
+  if (puzzle.id === 'tutorial') {
+    const { tracks: { west, east, lead, siding }, unit } = drawCrossing(4, 4, 1, 1);
+    return { unit, viewBox: [-10, 168, 540, 232], tracks: { west, east, siding: [...lead, ...siding.slice(1)] },
+      labelOffsets: { west: [0, 30], east: [0, 30], siding: [71, 0] } };
+  }
   if (puzzle.wagons) {
     const lengths = ['west', 'east', 'lead', 'siding'].map(id => puzzle.definition.segments.find(segment => segment.id === id).length);
     return drawCrossing(...lengths);

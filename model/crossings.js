@@ -29,12 +29,14 @@ export function crossingPuzzle(wagons, west, east, approach = 1, garage = 3) {
   };
 }
 
-export function crossingFinish(grid, puzzle) {
+export function crossingFinish(grid, puzzle, { atBuffers = false } = {}) {
   const [a, b] = puzzle.initial.groups.map(g => g.members.map(m => (m.forward ? 1 : -1) * grid.stockIndex[m.vehicle]));
   const size = 1 + 2 * puzzle.wagons;
   const result = [];
-  for (let left = 0; left <= grid.lines.west.length - size; left++) {
-    for (let right = 0; right <= grid.lines.east.length - size; right++) {
+  const leftLimit = atBuffers ? 0 : grid.lines.west.length - size;
+  const rightLimit = grid.lines.east.length - size;
+  for (let left = 0; left <= leftLimit; left++) {
+    for (let right = atBuffers ? rightLimit : 0; right <= rightLimit; right++) {
       result.push(grid.state([grid.onTrack('west', 1, left, b), grid.onTrack('east', 1, right, a)]));
     }
   }

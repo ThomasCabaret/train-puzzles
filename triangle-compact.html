@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#101010"><meta name="description" content="Garez la locomotive au tiroir B, le bleu sur l’arc KM, le rouge au tiroir A et l’ocre au tiroir C.">
+  <meta name="theme-color" content="#101010"><meta name="description" content="Garez la locomotive au tiroir B, le bleu sur l’arc BC, le rouge au tiroir A et l’ocre au tiroir C.">
   <title>Le triangle compact · Les Aiguilleurs</title>
   <link rel="icon" href="./assets/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="./assets/style.css"><link rel="stylesheet" href="./assets/crossing.css">
@@ -11,7 +11,7 @@
 <body class="crossing-app" data-puzzle="triangle-compact" data-campaign>
   <header class="topbar">
     <a class="brand" href="./index.html"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="M8 28V4m7 24V4m2 13c6-1 7-6 7-13M17 24C28 22 30 13 30 4"/><path class="sleepers" d="M5 8h13M5 15h13M5 22h13"/></svg></span><span>LES AIGUILLEURS<span class="brand-sub">L’art de trouver le passage.</span></span></a>
-    <nav class="puzzle-nav" aria-label="Puzzles"><a href="./index.html">Croisement · 1 wagon</a><a href="./crossing.html">Croisement · 2 wagons</a><a href="./crossing-three.html">Croisement · 3 wagons</a><a href="./bridge.html">Le pont bas</a><a href="./school.html">Y · garage court</a><a href="./school-triangle.html">Y · tiroir gauche court</a><a href="./petit-evitement.html">Petit évitement</a><a href="./pont-trois-wagons.html">Pont · 3 wagons</a><a href="./tiroirs-decales.html">Tiroirs décalés</a><a href="./grand-evitement.html">Grand évitement</a><a href="./tiroirs-en-chaine.html">Tiroirs en chaîne</a><a href="./triangle-rebroussement.html">Triangle à rebroussement</a><a href="./triangle-compact.html" aria-current="page">Triangle compact</a><a href="./triangle-deux-wagons.html">Triangle · 2 wagons</a></nav>
+    <nav class="puzzle-nav" aria-label="Puzzles"><a href="./crossing-one.html">Croisement · 1 wagon</a><a href="./crossing.html">Croisement · 2 wagons</a><a href="./crossing-three.html">Croisement · 3 wagons</a><a href="./bridge.html">Le pont bas</a><a href="./school.html">Y · garage court</a><a href="./school-triangle.html">Y · tiroir gauche court</a><a href="./petit-evitement.html">Petit évitement</a><a href="./pont-trois-wagons.html">Pont · 3 wagons</a><a href="./tiroirs-decales.html">Tiroirs décalés</a><a href="./grand-evitement.html">Grand évitement</a><a href="./tiroirs-en-chaine.html">Tiroirs en chaîne</a><a href="./triangle-rebroussement.html">Triangle à rebroussement</a><a href="./triangle-compact.html" aria-current="page">Triangle compact</a><a href="./triangle-deux-wagons.html">Triangle · 2 wagons</a></nav>
     <div class="top-links"><button class="text-button" id="rules-button">Règles et sources</button><button class="text-button" id="help-button">Comment jouer <span class="help-circle">?</span></button></div>
   </header>
     <main id="main">
@@ -20,7 +20,7 @@
           <h1>Le triangle compact</h1>
           <nav class="puzzle-sequence" aria-label="Parcours des puzzles"><a rel="prev" href="./triangle-rebroussement.html" aria-label="Précédent · Triangle à rebroussement">Précédent</a><a rel="next" href="./triangle-deux-wagons.html" aria-label="Suivant · Triangle · 2 wagons">Suivant</a></nav>
           <section class="puzzle-objective" aria-label="Objectif du puzzle">
-            <p><strong>Objectif</strong> Garez la locomotive au tiroir B, le bleu sur l’arc KM, le rouge au tiroir A et l’ocre au tiroir C.</p>
+            <p><strong>Objectif</strong> Garez la locomotive au tiroir B, le bleu sur l’arc BC, le rouge au tiroir A et l’ocre au tiroir C.</p>
             <div id="goals" role="list" aria-label="Progression"></div>
           </section>
         </header>
@@ -40,7 +40,7 @@
         <div class="board-status" id="board-status" role="status" aria-live="polite"><span class="status-mark" id="status-mark">i</span><span id="status">Cliquez sur un véhicule ou faites glisser un convoi.</span></div>
       </section>
       <div class="puzzle-notes">
-      <details class="solution-menu" id="solution-menu">
+      <details class="solution-menu" id="solution-menu" hidden>
         <summary>Un petit coup de pouce…</summary>
         <div class="solution-content"><p>Voir la solution depuis le départ, avec les déplacements et les attelages. Votre partie est conservée.</p>
           <div class="solution-controls"><button class="text-button" id="show-solution">Voir la solution</button><label><input type="checkbox" id="solution-fast"> Lecture accélérée</label><button class="text-button" id="solution-return" hidden>Revenir à ma partie</button></div>

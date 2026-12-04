@@ -40,7 +40,7 @@ function passingLoop(lengths) {
 function triangle(lengths, through = false) {
   const [jk, km, mj, a, b, c] = lengths;
   return {
-    labels: { jk: 'Arc JK', km: 'Arc KM', mj: 'Arc MJ', a: 'Tiroir A', b: 'Tiroir B', c: 'Tiroir C' },
+    labels: { jk: 'Arc AB', km: 'Arc BC', mj: 'Arc AC', a: 'Tiroir A', b: 'Tiroir B', c: 'Tiroir C' },
     junctions: [
       through ? turnout('J', 'jk', ['a', 'mj']) : turnout('J', 'a', ['jk', 'mj']),
       turnout('K', 'b', ['jk', 'km']), turnout('M', 'c', ['km', 'mj']), ...['A', 'B', 'C'].map(buffer)

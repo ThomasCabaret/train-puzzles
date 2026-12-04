@@ -1,6 +1,7 @@
 import { writeFile, readFile } from 'node:fs/promises';
-import { demonstrationEndsAllowed, gridCatalog, exchangeGoal } from '../model/grid-catalog.js';
+import { bridgeExactFinish, demonstrationEndsAllowed, gridCatalog, exchangeGoal } from '../model/grid-catalog.js';
 import { crossingFinish } from '../model/crossings.js';
+import { tutorialFinish } from '../model/tutorial.js';
 import { shortestGridRoute, reconstructGridRoute } from '../model/grid-search.js';
 import { GridSession } from '../presentation/grid-session.js';
 
@@ -10,7 +11,9 @@ const clear = args.includes('--clear'), park = args.includes('--parking');
 const puzzle = gridCatalog[mode];
 if (!puzzle) throw Error('Indiquez un puzzle du catalogue.');
 const session = new GridSession(puzzle), { grid } = session;
-const targets = puzzle.wagons ? crossingFinish(grid, puzzle) : [];
+const targets = puzzle.wagons ? crossingFinish(grid, puzzle) :
+  mode === 'tutorial' ? [tutorialFinish(grid)] :
+  mode === 'bridge' ? [bridgeExactFinish(grid, session.initial)] : [];
 const goal = state => targets.length ? targets.some(t => t.key === state.key) : exchangeGoal(grid, puzzle, state);
 const clearTurnouts = state => demonstrationEndsAllowed(grid, puzzle, state);
 const finish = clear ? state => goal(state) && clearTurnouts(state) : goal;
@@ -44,8 +47,10 @@ const toAction = turn => turn.type ? session.actionFor(turn) : {
 const actions = result.steps.map(toAction);
 const final = result.steps.at(-1)?.state || session.initial;
 const parking = [];
-if (park && !clearTurnouts(final)) {
-  const parked = shortestGridRoute(grid, final, state => goal(state) && clearTurnouts(state), { targets: targets.filter(clearTurnouts) });
+const bufferTarget = puzzle.wagons && park ? crossingFinish(grid, puzzle, { atBuffers: true })[0] : null;
+if (park && (bufferTarget ? final.key !== bufferTarget.key : !clearTurnouts(final))) {
+  const parkingTargets = bufferTarget ? [bufferTarget] : targets.filter(clearTurnouts);
+  const parked = shortestGridRoute(grid, final, state => goal(state) && clearTurnouts(state), { targets: parkingTargets });
   if (parked.status !== 'solved' || parked.steps.some(step => !goal(step.state))) throw Error('Le dégagement doit conserver l’objectif atteint.');
   parking.push(...parked.steps.map(toAction));
 }

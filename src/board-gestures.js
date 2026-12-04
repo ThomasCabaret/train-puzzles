@@ -2,7 +2,7 @@ const distanceSquared = (a, b) => (a.x - b.x) ** 2 + (a.y - b.y) ** 2;
 const pointOf = event => ({ x: event.clientX, y: event.clientY });
 const vehicleAt = target => target.closest('[data-vehicle]')?.dataset.vehicle;
 
-export function boardGestures(board, { canDrag, tap, prepare, preview, drop }) {
+export function boardGestures(board, { canDrag, tap, prepare, preview, drop, panInBoard = () => false }) {
   const wrap = board.closest('.board-wrap');
   let gesture, frame = 0, skipClick = false;
   const onBoard = point => {
@@ -27,15 +27,15 @@ export function boardGestures(board, { canDrag, tap, prepare, preview, drop }) {
 
   function panAtEdge() {
     frame = 0;
-    if (!gesture?.active || !gesture.targetAt || !onBoard(gesture.point) || wrap.scrollWidth <= wrap.clientWidth) return;
-    const { left, right } = wrap.getBoundingClientRect();
-    const x = gesture.point.x;
+    if (!gesture?.active || !gesture.targetAt || !onBoard(gesture.point)) return;
+    const { left, right, top, bottom } = wrap.getBoundingClientRect();
+    const { x, y } = gesture.point;
     const margin = 35;
-    const speed = 13 * (Math.max(0, 1 - (right - x) / margin) - Math.max(0, 1 - (x - left) / margin));
-    if (!speed) return;
-    const before = wrap.scrollLeft;
-    wrap.scrollLeft += speed;
-    if (wrap.scrollLeft === before) return;
+    const speed = (point, start, end) => 13 * (Math.max(0, 1 - (end - point) / margin) - Math.max(0, 1 - (point - start) / margin));
+    const beforeX = wrap.scrollLeft, beforeY = wrap.scrollTop;
+    if (wrap.scrollWidth > wrap.clientWidth) wrap.scrollLeft += speed(x, left, right);
+    if (panInBoard() && wrap.scrollHeight > wrap.clientHeight) wrap.scrollTop += speed(y, top, bottom);
+    if (wrap.scrollLeft === beforeX && wrap.scrollTop === beforeY) return;
     showDestination();
     frame = requestAnimationFrame(panAtEdge);
   }
@@ -55,7 +55,7 @@ export function boardGestures(board, { canDrag, tap, prepare, preview, drop }) {
 
   function start(id, source, vehicle, point, touch) {
     gesture = { id, source, vehicle, start: point, active: false, touch,
-      scrollLeft: wrap.scrollLeft, scrollTop: window.scrollY, destination: null };
+      scrollLeft: wrap.scrollLeft, scrollTop: panInBoard() ? wrap.scrollTop : window.scrollY, destination: null };
   }
 
   function move(point, event) {
@@ -76,7 +76,9 @@ export function boardGestures(board, { canDrag, tap, prepare, preview, drop }) {
       if (!frame) frame = requestAnimationFrame(panAtEdge);
     } else {
       wrap.scrollLeft = gesture.scrollLeft + gesture.start.x - gesture.point.x;
-      window.scrollTo({ top: gesture.scrollTop + gesture.start.y - gesture.point.y, behavior: 'instant' });
+      const top = gesture.scrollTop + gesture.start.y - gesture.point.y;
+      if (panInBoard()) wrap.scrollTop = top;
+      else window.scrollTo({ top, behavior: 'instant' });
     }
   }
 

@@ -96,10 +96,10 @@ for (const [mode, puzzle] of Object.entries(gridCatalog)) {
   });
 }
 
-for (const mode of ['tutorial', 'crossing-one']) {
+for (const mode of Object.keys(gridCatalog)) {
   test(`${mode} · le cadrage portrait contient le circuit et préserve le rejeu`, () => {
     const puzzle = gridCatalog[mode], session = new GridSession(puzzle);
-    const drawing = portraitDrawing(drawingFor(puzzle));
+    const drawing = portraitDrawing(puzzle);
     assert(validateDrawing(session.model, drawing));
     assertTurnoutRails(session.model.definition, drawing);
     const [left, top, width, height] = drawing.viewBox;

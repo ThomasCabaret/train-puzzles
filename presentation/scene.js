@@ -83,7 +83,7 @@ export function drawingFor(puzzle) {
     ...campaignDrawings }[puzzle.id];
 }
 
-export function portraitDrawing(drawing) {
+function portraitCrossing(drawing) {
   const junction = drawing.tracks.east[0];
   const tracks = Object.fromEntries(Object.entries(drawing.tracks).map(([id, points]) => [id,
     points.map(({ x, y }) => p(junction.y - y, x - junction.x))]));
@@ -94,6 +94,55 @@ export function portraitDrawing(drawing) {
   const bottom = tracks.east.at(-1).y + 28;
   return { ...drawing, tracks, viewBox: [left, top, right - left, bottom - top],
     labelOffsets: { west: [79, 0], east: [70, 0], siding: [0, -22], lead: [77, 26] } };
+}
+
+function quarterTurn(radius) {
+  const handle = .55228475 * radius;
+  return cubic(p(0, 0), p(handle, 0), p(radius, radius - handle), p(radius, radius));
+}
+
+function downwardSiding(length) {
+  const radius = Math.min(.72, length / 2), turn = quarterTurn(radius);
+  return [...turn, p(radius, radius + length - lengthsAlong(turn).at(-1))];
+}
+
+function bridgePortraitSiding(length) {
+  const radius = .72, turn = quarterTurn(radius), knee = 4.2;
+  const route = [...turn, ...turn.map(({ x, y }) => p(radius - y, knee + x))];
+  return [...route, p(lengthsAlong(route).at(-1) - length, knee + radius)];
+}
+
+function fitPortrait(drawing, tracks, padding, labelOffsets = drawing.labelOffsets) {
+  const points = Object.values(tracks).flat();
+  const [left, top, right, bottom] = padding;
+  const minX = Math.min(...points.map(point => point.x)) - left;
+  const minY = Math.min(...points.map(point => point.y)) - top;
+  const maxX = Math.max(...points.map(point => point.x)) + right;
+  const maxY = Math.max(...points.map(point => point.y)) + bottom;
+  return { ...drawing, tracks, labelOffsets, viewBox: [minX, minY, maxX - minX, maxY - minY] };
+}
+
+export function portraitDrawing(puzzle, drawing = drawingFor(puzzle)) {
+  if (puzzle.wagons || puzzle.id === 'tutorial') return portraitCrossing(drawing);
+  const { tracks, unit } = drawing;
+  const length = id => puzzle.definition.segments.find(segment => segment.id === id).length;
+  const place = (points, origin, direction) => points.map(({ x, y }) => p(origin.x + direction * x * unit, origin.y + y * unit));
+  if (tracks.bridge) {
+    const main = tracks.main ? 'main' : 'base';
+    const siding = tracks.main ? bridgePortraitSiding(length(main)) : downwardSiding(length(main));
+    const branch = place(siding, tracks[main][0], 1);
+    return fitPortrait(drawing, { ...tracks, [main]: branch }, [77, 71, 108, 25], {
+      [main]: [70, 0], left: [-58, 0], right: [58, 0], bridge: [0, -53]
+    });
+  }
+  if (puzzle.id.startsWith('school-')) {
+    const west = place(downwardSiding(length('west')), tracks.west.at(-1), -1).toReversed();
+    const east = place(downwardSiding(length('east')), tracks.east[0], 1);
+    return fitPortrait(drawing, { ...tracks, west, east }, [54, 45, 54, 26], {
+      west: [65, 20], east: [-65, 20], left: [-38, -20], right: [48, -18], base: [0, 24], north: [82, 0]
+    });
+  }
+  return drawing;
 }
 const blue = '#7ba6cf', red = '#cf7d80';
 export const stockStyle = {

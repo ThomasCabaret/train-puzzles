@@ -89,7 +89,9 @@ test('Le milieu d’un convoi suit les voies qu’il occupe', () => {
 
 test('Le toucher sur un véhicule réserve le geste et conserve le défilement sur le fond', t => {
   const handlers = {}, activity = [];
-  const stage = { getBoundingClientRect: () => ({ left: 0, right: 200, top: 0, bottom: 200 }), scrollWidth: 200, clientWidth: 200 };
+  const stage = { getBoundingClientRect: () => ({ left: 0, right: 200, top: 0, bottom: 200 }),
+    scrollWidth: 200, clientWidth: 200, scrollHeight: 200, clientHeight: 200, scrollLeft: 0, scrollTop: 0 };
+  let nextFrame, zoomed = false;
   const board = {
     closest: () => stage,
     addEventListener(type, handler, options) { handlers[type] = { handler, options }; },
@@ -99,7 +101,7 @@ test('Le toucher sur un véhicule réserve le geste et conserve le défilement s
   const globals = {
     window: { addEventListener() {}, scrollY: 0 },
     DOMPoint: class { constructor(x, y) { this.x = x; this.y = y; } matrixTransform() { return this; } },
-    requestAnimationFrame: () => 1,
+    requestAnimationFrame: callback => { nextFrame = callback; return 1; },
     cancelAnimationFrame() {}
   };
   const previous = Object.fromEntries(Object.keys(globals).map(key => [key, globalThis[key]]));
@@ -112,6 +114,7 @@ test('Le toucher sur un véhicule réserve le geste et conserve le défilement s
   });
   boardGestures(board, {
     canDrag: () => true,
+    panInBoard: () => zoomed,
     tap: vehicle => activity.push(['tap', vehicle]),
     prepare(vehicle, pickup) {
       assert.equal(vehicle, 'L');
@@ -146,4 +149,13 @@ test('Le toucher sur un véhicule réserve le geste et conserve le défilement s
   fire('touchstart', 45, true);
   fire('touchend', 45, true);
   assert.deepEqual(activity.at(-1), ['tap', 'L']);
+  zoomed = true;
+  stage.scrollWidth = stage.scrollHeight = 400;
+  fire('touchstart', 45, true);
+  fire('touchmove', 195, true, 195);
+  nextFrame();
+  assert(stage.scrollLeft > 0);
+  assert(stage.scrollTop > 0);
+  fire('touchend', 195, true, 195);
+  assert.deepEqual(activity.at(-1), ['drop', 0]);
 });

@@ -20,21 +20,22 @@
 .crossing-app .game{margin:0;border-radius:0;box-shadow:none;color:#f5f5f5}
 .crossing-app .puzzle-heading{gap:10px 24px;align-items:center;margin:0;padding:16px var(--section-gutter);flex-wrap:wrap;background:var(--board-chrome);border-bottom:1px solid var(--board-line)}
 .crossing-app h1{font-size:clamp(25px,3vw,34px);letter-spacing:-.65px;margin:0;font-weight:600;color:#fff}
-.crossing-app .board-toolbar{display:grid;grid-template-columns:minmax(0,1fr) max-content;height:auto;min-height:50px;padding:4px var(--section-gutter);gap:0 16px;background:var(--board);border-color:var(--board-line)}
+.crossing-app .board-toolbar{display:grid;grid-template-columns:max-content max-content max-content minmax(0,1fr);height:auto;min-height:54px;padding:4px var(--section-gutter);gap:0 14px;background:var(--board);border-color:var(--board-line)}
 .crossing-app #board-scale{font-size:14px;color:#dedede}
-.board-state{display:grid;grid-template-columns:minmax(0,1fr);align-items:center;min-block-size:20px}
+.board-state{display:grid;grid-column:4;grid-template-columns:minmax(0,1fr);align-items:center;min-block-size:20px}
 .board-state>span{grid-area:1/1;line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .switch-status{font-size:13px;font-weight:600;color:#ffd69a}
 .reserved-rail{fill:none;stroke:#e4a957;stroke-width:3;stroke-opacity:.8}
 .reserved-point{fill:none;stroke:#ffd69a;stroke-width:2.5}
-.crossing-app .board-actions{align-items:center;flex-wrap:wrap;gap:0 22px;margin-left:auto}
+.crossing-app .board-actions{align-items:center;gap:0 18px;margin:0}
 .crossing-app .board-actions button{min-height:40px;font-size:14px;color:#e5e5e5}
 .crossing-app .move-counter{border:0;padding:0;margin:0;min-width:0;gap:7px;color:#f0f0f0}
 .crossing-app .move-counter strong{font-size:22px}
 .crossing-app .move-counter>span{font-size:12px;color:#d6d6d6}
+.crossing-app .move-counter.at-start{opacity:.5}
+#resumed-game{place-self:center start;padding:3px 7px;border:1px solid #767b80;border-radius:4px;color:#e5e9ef;font-size:12px;white-space:nowrap}
 .crossing-app .board-wrap{overflow-x:auto;background:var(--rail-field)}
 .rail-line{stroke:#121212;stroke-width:2.8}
-.rail-line.highlighted{stroke:#ffe09b;stroke-width:4;filter:drop-shadow(0 0 2px #443112)}
 .crossing-app #board{display:block;width:100%;min-width:800px;height:clamp(320px,calc(100svh - 365px),640px);min-height:0;max-height:none;aspect-ratio:auto}
 .crossing-app #board{user-select:none;cursor:grab}
 .crossing-app #board.dragging-stock,.crossing-app #board.panning-board,.crossing-app #board.dragging-stock .rail-stock{cursor:grabbing}
@@ -50,7 +51,7 @@
 .rail-home{stroke:#202020;stroke-width:2}
 .rail-label{fill:#fff;font-size:16px;text-anchor:middle;paint-order:stroke;stroke:#4a4a4a;stroke-width:3px;stroke-linejoin:round}
 .rail-capacity{fill:#fff;font-weight:700}
-.rail-label.highlighted,.rail-label.highlighted .rail-capacity{fill:#ffe09b}
+.rail-label.highlighted{filter:drop-shadow(0 0 3px #fff9)}
 .mouse-legend i{width:16px;height:12px;display:inline-block}
 .legend-selected{border:2px solid #ffe09b;border-radius:4px}
 .legend-ghost{border:2px dashed #dedede;border-radius:4px;opacity:.65}
@@ -80,11 +81,12 @@
 .rail-stock[data-draggable]{cursor:grab}
 .rail-stock .stock-body-outline{stroke:#fff;stroke-linecap:round;stroke-linejoin:round;fill:none}
 .rail-stock .stock-body{stroke-linecap:round;stroke-linejoin:round;fill:none}
-.rail-stock.selected .stock-body-outline{stroke:#ffe09b;filter:drop-shadow(0 0 2.5px #efba59)}
-.rail-stock.focused .stock-body-outline,.rail-stock:focus-visible .stock-body-outline{stroke:#ffe09b;filter:drop-shadow(0 0 3px #efba59) drop-shadow(0 0 1px #111)}
 .vehicle-hooks{pointer-events:none}
 .vehicle-hooks path{fill:none;stroke:#fff;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
 .vehicle-hooks circle{fill:#2c2c2c;stroke:#fff;stroke-width:2}
+.rail-stock:is(.selected,.focused,:focus-visible) :is(.stock-body-outline,.vehicle-hooks path,.vehicle-hooks circle){stroke:#ffe09b}
+.rail-stock.selected :is(.stock-body-outline,.vehicle-hooks){filter:drop-shadow(0 0 2.5px #efba59)}
+.rail-stock:is(.focused,:focus-visible) :is(.stock-body-outline,.vehicle-hooks){filter:drop-shadow(0 0 3px #efba59) drop-shadow(0 0 1px #111)}
 .ghost-hooks path,.ghost-hooks circle{stroke:#fff;opacity:.7}
 .ghost-hooks circle{fill:none}
 .crossing-app .stock-label{font-size:12px;fill:#161b23;font-weight:800;pointer-events:none;text-anchor:middle;dominant-baseline:central}
@@ -101,7 +103,7 @@
 .coupler-toggle:hover .hit{fill:#ffffff35}
 .coupler-toggle.solution-emphasis .ring{fill:#fff3ac;stroke:#fff;stroke-width:4;filter:drop-shadow(0 0 6px #f4d676)}
 .board-note{fill:#f9f9f9;font-size:13px;text-anchor:middle;paint-order:stroke;stroke:#4a4a4a;stroke-width:2.5px;stroke-linejoin:round}
-.route-highlight{stroke:#eef4fc;stroke-width:3;fill:none;opacity:.85}
+.route-highlight{stroke:#eef4fc;stroke-width:3;fill:none;opacity:.85;pointer-events:none}
 .rail-stock.animating{pointer-events:none}
 .crossing-app .game.is-moving .coupler-toggle{pointer-events:none;opacity:.3}
 .board-stage{position:relative}
@@ -109,7 +111,7 @@
 .crossing-app .showing-objective #board{min-width:0}
 .showing-objective #objective-layer{display:block}
 .showing-objective :is(#stock-layer,#coupler-layer,#preview-layer,#reservation-layer,#route-layer,.victory){visibility:hidden}
-.board-history{position:absolute;inset:12px auto auto var(--section-gutter);z-index:1;display:flex;gap:7px}
+.board-history{align-self:center;display:flex;gap:7px}
 .board-history button{display:grid;place-items:center;width:42px;height:42px;padding:0;border:1px solid #b0b0b0;border-radius:6px;background:#303030;color:#f5f5f5}
 .board-history button:hover:not(:disabled){background:#454545}
 .crossing-app .victory{position:absolute;inset:12px auto auto 50%;transform:translateX(-50%);z-index:1;width:max-content;max-width:calc(100% - 32px);margin:0;padding:14px 50px 14px 18px;color:var(--ink);box-shadow:0 8px 26px #091c2373;animation:signal-arrival .45s ease-out both;background:#252525;border-color:#aaa}
@@ -218,5 +220,7 @@
   .crossing-app[data-puzzle=tutorial] #board{height:clamp(150px,21svh,180px)}
 }
 @media(max-width:620px){
-  .crossing-app .board-toolbar{grid-template-columns:minmax(0,1fr)}
+  .crossing-app .board-toolbar{grid-template-columns:max-content minmax(0,1fr);gap:0 10px}
+  .board-state{grid-column:2;grid-row:2}
+  #resumed-game{grid-column:1;grid-row:2;font-size:10px;padding-block:1px}
 }

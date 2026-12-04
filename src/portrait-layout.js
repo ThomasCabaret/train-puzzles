@@ -1,7 +1,9 @@
-export function setupPortrait(media, { onChange, clearPreview, tutorial }) {
+export function setupPortrait(media, { onChange, clearPreview, tutorial, unit, focusPoint }) {
   const heading = document.querySelector('.puzzle-heading');
   const title = heading.querySelector('h1');
   const stage = document.querySelector('.board-stage');
+  const wrap = stage.querySelector('.board-wrap');
+  const board = wrap.querySelector('#board');
   const panel = document.getElementById('selection-panel');
   const panelParent = panel.parentElement;
   const panelNext = panel.nextElementSibling;
@@ -24,12 +26,15 @@ export function setupPortrait(media, { onChange, clearPreview, tutorial }) {
   optionsButton.setAttribute('aria-label', 'Options');
   const destinationButton = button('Destinations', 'portrait-control portrait-destinations');
   const closeDestinations = button('×', 'portrait-control portrait-close-destinations');
+  const zoomButton = button('Agrandir', 'portrait-control portrait-zoom');
   closeDestinations.setAttribute('aria-label', 'Fermer les destinations');
   destinationButton.setAttribute('aria-controls', panel.id);
   destinationButton.setAttribute('aria-expanded', 'false');
   title.replaceChildren(titleText, levelButton);
   heading.append(optionsButton);
-  stage.append(destinationButton);
+  stage.append(zoomButton, destinationButton);
+  zoomButton.hidden = tutorial;
+  zoomButton.setAttribute('aria-controls', 'board');
   panel.prepend(closeDestinations);
 
   levels.id = 'portrait-levels';
@@ -39,8 +44,9 @@ export function setupPortrait(media, { onChange, clearPreview, tutorial }) {
   options.id = 'portrait-options';
   options.className = 'portrait-control portrait-popover';
   if (!tutorial) options.append(Object.assign(document.createElement('a'), { href: './index.html', textContent: 'Voir le tutoriel' }));
-  for (const [label, target] of [['Règles et sources', 'rules-button'], ['Comment jouer', 'help-button'],
-    [tutorial ? 'Recommencer le tutoriel' : 'Recommencer', tutorial ? 'tutorial-restart' : 'reset']]) {
+  const actions = [['Règles et sources', 'rules-button'], ['Comment jouer', 'help-button']];
+  if (tutorial) actions.push(['Recommencer le tutoriel', 'tutorial-restart']);
+  for (const [label, target] of actions) {
     const action = button(label, '');
     action.addEventListener('click', () => {
       setPopover(null);
@@ -78,6 +84,37 @@ export function setupPortrait(media, { onChange, clearPreview, tutorial }) {
     if (event.detail === 0) closeDestinations.focus();
   });
   closeDestinations.addEventListener('click', () => { if (close()) destinationButton.focus(); });
+
+  let zoomed = false;
+  function setZoom(scale) {
+    zoomed = scale > 0;
+    const { width, height } = board.viewBox.baseVal;
+    wrap.style.setProperty('--board-width', `${width * scale}px`);
+    wrap.style.setProperty('--board-height', `${height * scale}px`);
+    zoomButton.textContent = zoomed ? 'Vue d’ensemble' : 'Agrandir';
+    if (!zoomed) wrap.scrollTo(0, 0);
+  }
+  function reveal(point, center = false) {
+    if (!media.matches || !zoomed || !point) return;
+    const matrix = board.getScreenCTM();
+    if (!matrix) return;
+    const { x, y } = new DOMPoint(point.x, point.y).matrixTransform(matrix);
+    const bounds = wrap.getBoundingClientRect();
+    const dx = center ? x - (bounds.left + bounds.right) / 2 : x - Math.max(bounds.left + 37, Math.min(bounds.right - 37, x));
+    const dy = center ? y - (bounds.top + bounds.bottom) / 2 : y - Math.max(bounds.top + 37, Math.min(bounds.bottom - 37, y));
+    if (dx) wrap.scrollLeft += dx;
+    if (dy) wrap.scrollTop += dy;
+  }
+  zoomButton.addEventListener('click', () => {
+    if (zoomed) { setZoom(0); return; }
+    const matrix = board.getScreenCTM();
+    if (!matrix) return;
+    const bounds = wrap.getBoundingClientRect();
+    const focus = focusPoint() || new DOMPoint((bounds.left + bounds.right) / 2, (bounds.top + bounds.bottom) / 2).matrixTransform(matrix.inverse());
+    setZoom(Math.min(3.8 * matrix.a, Math.max(1.5 * matrix.a, 44 / unit)));
+    reveal(focus, true);
+  });
+
   document.addEventListener('click', event => {
     if (!media.matches) return;
     if (!popovers.some(([menu, trigger]) => menu.contains(event.target) || trigger.contains(event.target))) setPopover(null);
@@ -94,6 +131,7 @@ export function setupPortrait(media, { onChange, clearPreview, tutorial }) {
   function sync() {
     setPopover(null);
     setDestinations(false);
+    setZoom(0);
     document.body.toggleAttribute('data-portrait-game', media.matches);
     if (media.matches) stage.append(panel);
     else panelParent.insertBefore(panel, panelNext);
@@ -102,6 +140,7 @@ export function setupPortrait(media, { onChange, clearPreview, tutorial }) {
   media.addEventListener('change', () => { sync(); onChange(); });
   return {
     close,
+    reveal,
     update(active, count) {
       destinationButton.hidden = tutorial || !active;
       destinationButton.textContent = count ? `Destinations · ${count}` : 'Destinations';

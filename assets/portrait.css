@@ -9,7 +9,7 @@
   position: relative;
 }
 [data-portrait-game] :is(.topbar, .desktop-level-title, .desktop-objective, .puzzle-sequence, .mouse-legend, #goals,
-  .board-actions #reset, .objective-tools a, .selection-details, #confirm-destination,
+  .objective-tools a, .selection-details, #confirm-destination,
   .puzzle-notes:not(:has(.solution-menu:not([hidden]))), .board-status:not(.warning), #tutorial-restart) {
   display: none;
 }
@@ -99,7 +99,10 @@
 }
 .portrait-popover [aria-current] { background: #414141; }
 
-[data-portrait-game] .board-toolbar { grid-template-columns: minmax(0, 1fr) auto; min-height: 29px; height: auto; padding-block: 3px; }
+[data-portrait-game] .board-toolbar { grid-template-columns: max-content minmax(0, 1fr); min-height: 0; gap: 0 12px; padding-block: 3px; }
+[data-portrait-game] .board-state { grid-column: 2; grid-row: 2; min-height: 18px; }
+[data-portrait-game] #resumed-game { grid-column: 1; grid-row: 2; font-size: 10px; padding-block: 1px; }
+[data-portrait-game] .board-actions { flex-wrap: nowrap; gap: 0 12px; }
 [data-portrait-game] .switch-status { font-size: 11px; }
 [data-portrait-game] .board-stage {
   display: grid;
@@ -107,10 +110,9 @@
   min-height: 0;
   background: var(--rail-field);
 }
-[data-portrait-game] .board-wrap { grid-row: 1; overflow: hidden; }
-.crossing-app[data-portrait-game] #board { width: 100%; min-width: 0; height: 100%; }
+[data-portrait-game] .board-wrap { grid-row: 1; overflow: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+.crossing-app[data-portrait-game] #board { width: max(100%, var(--board-width)); min-width: 0; height: max(100%, var(--board-height)); }
 [data-portrait-game] .rail-label { font-size: 15px; }
-[data-portrait-game] .board-history { inset: 8px var(--section-gutter) auto auto; }
 [data-portrait-game] .board-history button { width: 44px; height: 44px; }
 [data-portrait-game] .board-status.warning {
   position: absolute;
@@ -120,7 +122,7 @@
   padding: 8px;
   border-radius: 6px;
 }
-[data-portrait-game] .portrait-destinations {
+[data-portrait-game] :is(.portrait-destinations, .portrait-zoom) {
   position: absolute;
   inset: auto var(--section-gutter) 12px auto;
   align-items: center;
@@ -131,7 +133,9 @@
   background: #2c2c2c;
   color: white;
 }
+[data-portrait-game] .portrait-zoom { inset: auto auto 12px var(--section-gutter); }
 [data-portrait-game] .destinations-open .portrait-destinations,
+[data-portrait-game] .destinations-open .portrait-zoom,
 [data-portrait-game] .board-stage:not(.destinations-open) .selection-panel { display: none; }
 [data-portrait-game] .selection-panel {
   position: absolute;

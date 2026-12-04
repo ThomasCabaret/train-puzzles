@@ -1,7 +1,8 @@
 import { gridCatalog } from '../model/grid-catalog.js';
 import { GridSession } from '../presentation/grid-session.js';
 import { buildGridSolution } from '../presentation/grid-solution.js';
-import { scene as makeScene, animationScene as makeAnimationScene, drawingFor, formationPoints, stockDrawing, stockStyle as defaultStockStyle } from '../presentation/scene.js';
+import { scene as makeScene, animationScene as makeAnimationScene, drawingFor, formationPoints, gripFraction, stockDrawing, stockStyle as defaultStockStyle, vehicleReference } from '../presentation/scene.js';
+import { dropSelector } from '../presentation/drag-destinations.js';
 import { atDistance, railEdges, railMark } from '../presentation/rail-geometry.js';
 import { evaluateGoal } from '../model/state.js';
 import { bodyCollisions, validateDrawing } from '../presentation/safety.js';
@@ -87,7 +88,7 @@ function buildBoard() {
     <stop stop-color="#000" stop-opacity=".62"/><stop offset=".62" stop-color="#000" stop-opacity=".44"/>
     <stop offset="1" stop-color="#000" stop-opacity="0"/>
   </radialGradient>` : '';
-  const shadow = bridge ? `<circle class="bridge-shadow" cx="${bridge.x}" cy="${bridge.y}" r="17" fill="url(#bridge-shade)" aria-hidden="true"/>` : '';
+  const shadow = bridge ? `<circle class="bridge-shadow" cx="${bridge.x}" cy="${bridge.y}" r="20" fill="url(#bridge-shade)" aria-hidden="true"/>` : '';
   const deck = bridge ? `<g class="bridge-deck" transform="${markTransform(bridge)}" aria-hidden="true">
     <path d="M-17 -32 Q-9 0 -17 32 H17 Q9 0 17 -32 Z"/>
     <path class="bridge-edges" d="M-17 -32 Q-9 0 -17 32 M17 -32 Q9 0 17 32"/>
@@ -505,15 +506,21 @@ function dialog(kind) {
   if (kind === 'rules') $('dialog-content').insertAdjacentHTML('beforeend', '<p>Le passage direct entre la gauche et la droite reste bloqué tant que l’approche du garage est occupée. La zone et l’aiguillage sont alors signalés en orange.</p>');
 }
 const game = document.querySelector('.game');
-const gestures = boardGestures($('board'), drawing.unit, {
+const gestures = boardGestures($('board'), {
   canDrag: () => !busy && !demonstration,
   tap(vehicle) {
     touchInput = true;
     select(vehicle);
   },
-  prepare(vehicle) {
+  prepare(vehicle, pointer) {
     select(vehicle, true);
-    return choices.map(choice => formationPoints(choice.logical, choice.placement, choice.group, drawing));
+    if (!choices.length) return null;
+    const grip = gripFraction(session.logical, session.placement, vehicle, pointer, drawing);
+    const targets = choices.map(({ logical, placement, group }) => ({
+      ...vehicleReference(logical, placement, vehicle, grip),
+      anchors: formationPoints(logical, placement, group, drawing)
+    }));
+    return dropSelector(targets, drawing, session.model.definition.segments);
   },
   preview: index => setPreview(index, index === null ? null : 'drag'),
   drop(index) {

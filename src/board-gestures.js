@@ -2,22 +2,7 @@ const distanceSquared = (a, b) => (a.x - b.x) ** 2 + (a.y - b.y) ** 2;
 const pointOf = event => ({ x: event.clientX, y: event.clientY });
 const vehicleAt = target => target.closest('[data-vehicle]')?.dataset.vehicle;
 
-export function nearestDrop(point, targets, unit) {
-  // Soften close calls without letting distant anchors outweigh a clear lead.
-  const tieWeight = gap => gap / (1 + gap / unit);
-  let best = Infinity, destination = null;
-  for (const [index, target] of targets.entries()) {
-    const [first, second, third] = target.map(anchor => Math.hypot(point.x - anchor.x, point.y - anchor.y)).sort((a, b) => a - b);
-    const score = first + tieWeight(second - first) / 8 + tieWeight(third - first) / 32;
-    if (score < best - 1e-8) {
-      best = score;
-      destination = index;
-    }
-  }
-  return destination;
-}
-
-export function boardGestures(board, unit, { canDrag, tap, prepare, preview, drop }) {
+export function boardGestures(board, { canDrag, tap, prepare, preview, drop }) {
   const wrap = board.closest('.board-wrap');
   let gesture, frame = 0, skipClick = false;
   const onBoard = point => {
@@ -27,10 +12,10 @@ export function boardGestures(board, unit, { canDrag, tap, prepare, preview, dro
   const toBoard = (point, matrix) => new DOMPoint(point.x, point.y).matrixTransform(matrix.inverse());
 
   function destination(current) {
-    const { point, targets } = current;
-    if (!targets?.length || !onBoard(point)) return null;
+    const { point, targetAt } = current;
+    if (!targetAt || !onBoard(point)) return null;
     const matrix = board.getScreenCTM();
-    return matrix ? nearestDrop(toBoard(point, matrix), targets, unit) : null;
+    return matrix ? targetAt(toBoard(point, matrix)) : null;
   }
 
   function showDestination() {
@@ -42,7 +27,7 @@ export function boardGestures(board, unit, { canDrag, tap, prepare, preview, dro
 
   function panAtEdge() {
     frame = 0;
-    if (!gesture?.active || !gesture.targets?.length || !onBoard(gesture.point) || wrap.scrollWidth <= wrap.clientWidth) return;
+    if (!gesture?.active || !gesture.targetAt || !onBoard(gesture.point) || wrap.scrollWidth <= wrap.clientWidth) return;
     const { left, right } = wrap.getBoundingClientRect();
     const x = gesture.point.x;
     const margin = 35;
@@ -80,7 +65,10 @@ export function boardGestures(board, unit, { canDrag, tap, prepare, preview, dro
       gesture.active = true;
       if (gesture.source === 'pointer') board.setPointerCapture(gesture.id);
       board.classList.add(gesture.vehicle ? 'dragging-stock' : 'panning-board');
-      if (gesture.vehicle) gesture.targets = prepare(gesture.vehicle);
+      if (gesture.vehicle) {
+        const matrix = board.getScreenCTM();
+        if (matrix) gesture.targetAt = prepare(gesture.vehicle, toBoard(gesture.start, matrix));
+      }
     }
     if (gesture.source === 'pointer' && event.cancelable) event.preventDefault();
     if (gesture.vehicle) {

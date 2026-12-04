@@ -1,6 +1,6 @@
 import { reverseGroup } from '../model/transitions.js';
 
-import { atDistance, boardGeometry, circularTrack, cubic, fitLength, lengthsAlong, measureRail, railMark, point as p } from './rail-geometry.js';
+import { atDistance, boardGeometry, circularTrack, cubic, fitLength, lengthsAlong, measureRail, projectRail, railMark, point as p } from './rail-geometry.js';
 import { campaignDrawings } from './campaign-drawings.js';
 
 export const stockDrawing = { bodyWidth: 11, outlineWidth: 15, bodyInset: 25, hookRadius: 5, hookStemInset: 19 };
@@ -94,21 +94,46 @@ export const stockStyle = {
   X: { label: 'Wagon bleu', mark: 'A', color: blue },
   Y: { label: 'Wagon rouge', mark: 'B', color: red }
 };
-export function onWalk(model, walk, distance, drawing = crossingDrawing) {
+function locateOnWalk(model, walk, distance) {
   let d = distance;
   for (let i = 0; i < walk.length; i++) {
     const step = walk[i], length = model.segmentById[step.segment].length;
     if (d <= length || i === walk.length - 1) {
-      return atDistance(drawing.tracks[step.segment], (step.direction === 1 ? d : length - d) * drawing.unit);
+      return { segment: step.segment, offset: step.direction === 1 ? d : length - d };
     }
     d -= length;
   }
+}
+
+export function onWalk(model, walk, distance, drawing = crossingDrawing) {
+  const { segment, offset } = locateOnWalk(model, walk, distance);
+  return atDistance(drawing.tracks[segment], offset * drawing.unit);
 }
 
 export function formationPoints(logical, placement, id, drawing) {
   const { path, total } = logical.groups.get(id);
   const start = placement[id];
   return [start, start + total / 2, start + total].map(distance => onWalk(logical.model, path, distance, drawing));
+}
+
+function vehicleWalk(logical, placement, vehicle) {
+  const { group, member } = logical.vehicles.get(vehicle);
+  const { path, prefix, members } = logical.groups.get(group);
+  const start = placement[group] + prefix[member], end = placement[group] + prefix[member + 1];
+  return { path, start, end, forward: members[member].forward };
+}
+
+export function gripFraction(logical, placement, vehicle, pointer, drawing) {
+  const { path, start, end, forward } = vehicleWalk(logical, placement, vehicle);
+  const points = strokeOnWalk(logical.model, path, start, end, drawing);
+  const fraction = projectRail(points, pointer).distance / measureRail(points).length;
+  return forward ? fraction : 1 - fraction;
+}
+
+export function vehicleReference(logical, placement, vehicle, fraction) {
+  const { path, start, end, forward } = vehicleWalk(logical, placement, vehicle);
+  const distance = start + (forward ? fraction : 1 - fraction) * (end - start);
+  return locateOnWalk(logical.model, path, distance);
 }
 
 function strokeOnWalk(model, walk, start, end, drawing) {

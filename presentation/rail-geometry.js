@@ -42,6 +42,26 @@ export function railMark(points, distance) {
   return { ...atDistance(points, distance), angle: Math.atan2(b.y - a.y, b.x - a.x) * 180 / Math.PI };
 }
 
+export function projectRail(points, point, from = 0, to = Infinity) {
+  const measure = measureRail(points);
+  const { distances, length } = measure;
+  const start = Math.min(from, length), end = Math.min(to, length);
+  const first = atDistance(points, start, measure);
+  let distance = start, gap = (point.x - first.x) ** 2 + (point.y - first.y) ** 2;
+  if (start === end) return { distance, gap };
+  for (let i = 1; i < points.length && distances[i - 1] < end; i++) {
+    const low = distances[i - 1], high = distances[i], span = high - low;
+    if (high <= start || !span) continue;
+    const a = points[i - 1], b = points[i];
+    const dx = (b.x - a.x) / span, dy = (b.y - a.y) / span;
+    const along = (point.x - a.x) * dx + (point.y - a.y) * dy;
+    const at = Math.max(Math.max(start, low), Math.min(high, end, low + along));
+    const squared = (point.x - a.x - (at - low) * dx) ** 2 + (point.y - a.y - (at - low) * dy) ** 2;
+    if (squared < gap) { gap = squared; distance = at; }
+  }
+  return { distance, gap };
+}
+
 export function railEdges(points, halfGauge = 3.7) {
   const directions = points.slice(1).map((p, i) => {
     const dx = p.x - points[i].x, dy = p.y - points[i].y;

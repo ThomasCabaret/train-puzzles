@@ -132,9 +132,7 @@ export class GridSession {
       seen.add(turn.state.key);
       positions.push({ state: turn.state, leader: turn.moved, path: [...node.path, turn] });
     }
-    const choices = positions.slice(1).map(node => this.choice(node.path, vehicle));
-    chooseSuggestions(choices, this.logical.groups.get(idOf(this.grid, actor)));
-    return { choices };
+    return { choices: positions.slice(1).map(node => this.choice(node.path, vehicle)) };
   }
   choice(turns, vehicle) {
     let from = this, lead = this.current, distance = 0;
@@ -177,26 +175,4 @@ export class GridSession {
     this.updateProjection();
   }
   actionFor(turn) { return actionFor(this.grid, turn); }
-}
-
-function chooseSuggestions(choices, original) {
-  const suggested = new Map(), originalTrack = original.path.length === 1 ? original.path[0].segment : null;
-  for (const choice of choices) {
-    const g = choice.logical.groups.get(choice.group);
-    let key;
-    if (choice.contact) {
-      const { a, b } = choice.contact;
-      key = `contact/${a.group}/${a.side}/${b.group}/${b.side}`;
-    } else if (choice.kind === 'junction') {
-      key = `junction/${g.path.map(s => s.segment)}/${g.cuts.map(c => c.after)}`;
-    } else if (choice.segment && choice.segment !== originalTrack && choice.segment !== 'lead') {
-      key = `park/${choice.segment}`;
-    }
-    if (!key) continue;
-    const existing = suggested.get(key);
-    if (!existing || choice.legs.length < existing.legs.length ||
-        (choice.legs.length === existing.legs.length && choice.distance < existing.distance)) suggested.set(key, choice);
-  }
-  for (const choice of choices) choice.suggested = false;
-  for (const choice of suggested.values()) choice.suggested = true;
 }

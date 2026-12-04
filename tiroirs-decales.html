@@ -26,8 +26,8 @@
         </header>
         <div class="board-toolbar"><div class="board-state"><span id="board-scale">Aucun véhicule sélectionné</span><span class="switch-status" id="switch-status" hidden>Garage engagé · passage principal bloqué</span></div><div class="board-actions"><div class="move-counter"><strong id="move-count">0</strong><span>manœuvres</span></div><button id="undo" title="Annuler (Ctrl Z)">Annuler</button><button id="reset">Recommencer</button></div></div>
         <div class="board-stage">
-          <div class="board-wrap"><svg id="board" viewBox="0 20 1100 450" role="group" aria-label="Réseau ferroviaire : cliquez sur un véhicule, une liaison ou une destination fantôme"></svg></div>
-          <div class="victory" id="victory" hidden><div><h2>Objectif atteint !</h2><p>Tous les véhicules ont rejoint leur voie d’arrivée.</p></div><button class="drive-button primary" id="play-again">Rejouer</button></div>
+          <div class="board-wrap"><svg id="board" viewBox="0 20 1100 450" role="group" aria-label="Réseau ferroviaire : sélectionnez ou faites glisser un convoi"></svg></div>
+          <div class="victory" id="victory" hidden><button type="button" class="victory-close" id="close-victory" aria-label="Fermer le message de victoire">×</button><div><h2>Objectif atteint !</h2><p>Tous les véhicules ont rejoint leur voie d’arrivée.</p></div><button class="drive-button primary" id="play-again">Rejouer</button></div>
         </div>
         <section class="selection-panel" id="selection-panel" aria-label="Sélection et destinations" hidden>
           <p id="selection-help" aria-live="polite"></p>
@@ -36,7 +36,7 @@
           <div class="selection-details"><h2 id="selection-title"></h2><div id="selected-stock" class="selected-stock"></div></div>
         </section>
         <div class="mouse-legend"><span id="length-legend" class="length-legend"></span><span><i class="legend-selected"></i>Convoi sélectionné</span><span><i class="legend-ghost"></i>Aperçu de la destination</span><span><i class="legend-coupler"></i>Liaison cliquable</span><span class="save-status" id="save-status"></span></div>
-        <div class="board-status" id="board-status" role="status" aria-live="polite"><span class="status-mark" id="status-mark">i</span><span id="status">Cliquez sur une locomotive ou un wagon.</span></div>
+        <div class="board-status" id="board-status" role="status" aria-live="polite"><span class="status-mark" id="status-mark">i</span><span id="status">Cliquez sur un véhicule ou faites glisser un convoi.</span></div>
       </section>
       <div class="puzzle-notes">
       <details class="solution-menu" id="solution-menu">

@@ -125,12 +125,11 @@ for (const mode of Object.keys(gridCatalog).filter(mode => !gridCatalog[mode].wa
   });
 }
 
-test('Le convoi initial peut bouger à gauche sans faire de chaque graduation une suggestion', () => {
+test('La liste de destinations inclut les déplacements locaux et les attelages possibles', () => {
   const s = new GridSession(gridCatalog['crossing-two']);
   const options = s.plan('LA').choices;
   assert(options.some(c => c.segment === 'west'));
-  assert(options.filter(c => c.segment === 'west').every(c => !c.suggested));
-  assert(options.some(c => c.suggested && c.kind === 'contact'));
+  assert(options.some(c => c.kind === 'contact'));
   for (const c of options) {
     assert(Object.values(c.placement).every(Number.isSafeInteger));
     assert(c.legs.every(l => Number.isSafeInteger(l.relation.targetOffset)));

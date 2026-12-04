@@ -111,7 +111,7 @@
   background: var(--rail-field);
 }
 [data-portrait-game] .board-wrap { grid-row: 1; overflow: auto; overscroll-behavior: contain; scrollbar-width: thin; }
-.crossing-app[data-portrait-game] #board { width: max(100%, var(--board-width)); min-width: 0; height: max(100%, var(--board-height)); }
+.crossing-app[data-portrait-game] #board { width: max(100%, var(--board-width, 0px)); min-width: 0; height: max(100%, var(--board-height, 0px)); }
 [data-portrait-game] .rail-label { font-size: 15px; }
 [data-portrait-game] .board-history button { width: 44px; height: 44px; }
 [data-portrait-game] .board-status.warning {
@@ -136,6 +136,7 @@
 [data-portrait-game] .portrait-zoom { inset: auto auto 12px var(--section-gutter); }
 [data-portrait-game] .destinations-open .portrait-destinations,
 [data-portrait-game] .destinations-open .portrait-zoom,
+[data-portrait-game] .board-wrap[data-zoom-limit] ~ .portrait-zoom,
 [data-portrait-game] .board-stage:not(.destinations-open) .selection-panel { display: none; }
 [data-portrait-game] .selection-panel {
   position: absolute;

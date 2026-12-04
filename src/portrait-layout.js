@@ -1,4 +1,4 @@
-export function setupPortrait(media, { onChange, clearPreview, tutorial, unit, focusPoint }) {
+export function setupPortrait(media, { onChange, clearPreview, tutorial, unit, framing, focusPoint }) {
   const heading = document.querySelector('.puzzle-heading');
   const title = heading.querySelector('h1');
   const stage = document.querySelector('.board-stage');
@@ -44,7 +44,7 @@ export function setupPortrait(media, { onChange, clearPreview, tutorial, unit, f
   options.id = 'portrait-options';
   options.className = 'portrait-control portrait-popover';
   if (!tutorial) options.append(Object.assign(document.createElement('a'), { href: './index.html', textContent: 'Voir le tutoriel' }));
-  const actions = [['Règles et sources', 'rules-button'], ['Comment jouer', 'help-button']];
+  const actions = [['Règles et sources', 'rules-button'], ['Comment jouer', 'help-button'], ['Signaler un bug', 'report-button']];
   if (tutorial) actions.push(['Recommencer le tutoriel', 'tutorial-restart']);
   for (const [label, target] of actions) {
     const action = button(label, '');
@@ -88,9 +88,7 @@ export function setupPortrait(media, { onChange, clearPreview, tutorial, unit, f
   let zoomed = false;
   function setZoom(scale) {
     zoomed = scale > 0;
-    const { width, height } = board.viewBox.baseVal;
-    wrap.style.setProperty('--board-width', `${width * scale}px`);
-    wrap.style.setProperty('--board-height', `${height * scale}px`);
+    framing.setZoom(scale);
     zoomButton.textContent = zoomed ? 'Vue d’ensemble' : 'Agrandir';
     if (!zoomed) wrap.scrollTo(0, 0);
   }
@@ -111,7 +109,9 @@ export function setupPortrait(media, { onChange, clearPreview, tutorial, unit, f
     if (!matrix) return;
     const bounds = wrap.getBoundingClientRect();
     const focus = focusPoint() || new DOMPoint((bounds.left + bounds.right) / 2, (bounds.top + bounds.bottom) / 2).matrixTransform(matrix.inverse());
-    setZoom(Math.min(3.8 * matrix.a, Math.max(1.5 * matrix.a, 44 / unit)));
+    const scale = Math.min(framing.maxScale, 3.8 * matrix.a, Math.max(1.5 * matrix.a, 44 / unit));
+    if (scale <= matrix.a + .005) return;
+    setZoom(scale);
     reveal(focus, true);
   });
 

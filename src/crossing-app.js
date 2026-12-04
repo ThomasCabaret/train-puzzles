@@ -10,6 +10,7 @@ import { boardGestures } from './board-gestures.js';
 import { objectivePreview } from './objective-preview.js';
 import { startTutorial } from './tutorial.js';
 import { setupPortrait } from './portrait-layout.js';
+import { setupBoardFrame } from './board-frame.js';
 
 const $ = id => document.getElementById(id);
 const escape = text => String(text).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -60,10 +61,8 @@ function status(message, warning = false) {
 function buildBoard() {
   validateDrawing(session.model, drawing);
   const board = $('board');
-  const [x, y, width, height] = drawing.viewBox;
-  board.setAttribute('viewBox', drawing.viewBox.join(' '));
   const bridge = drawing.tracks.bridge && railMark(drawing.tracks.bridge, drawing.unit / 2);
-  const rails = [], marks = [], labels = [], details = [], markedJunctions = new Set();
+  const rails = [], marks = [], labels = [], markedJunctions = new Set();
   const offsets = drawing.labelOffsets || (isSchool
     ? { base: [0, -32], west: [0, 29], east: [0, 29], left: [-88, -8], right: [92, -8], north: [90, 0] }
     : isBridge
@@ -95,11 +94,6 @@ function buildBoard() {
     const [dx, dy] = offsets.bridge;
     labels.push(`<text class="board-note" x="${bridge.x + dx}" y="${bridge.y + dy + 17}">Locomotive seule</text>`);
   }
-  if (isSchool) {
-    const start = railMark(drawing.tracks.base, 3 * drawing.unit);
-    details.push(`<path class="rail-home" d="M-16 20H16" transform="${markTransform(start)}"/>`);
-    labels.push(`<text class="board-note" x="${start.x}" y="${start.y + 42}">Repère de départ de la locomotive</text>`);
-  }
   const shadowGradient = bridge ? `<radialGradient id="bridge-shade">
     <stop stop-color="#000" stop-opacity=".62"/><stop offset=".62" stop-color="#000" stop-opacity=".44"/>
     <stop offset="1" stop-color="#000" stop-opacity="0"/>
@@ -115,20 +109,21 @@ function buildBoard() {
       <pattern id="survey-dots" width="28" height="28" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r=".65" fill="#272727" opacity=".14"/></pattern>
       ${shadowGradient}
     </defs>
-    <rect x="${x}" y="${y}" width="${width}" height="${height}" fill="url(#survey-dots)"/>
-    <g aria-hidden="true">${marks.join('')}${details.join('')}</g>
-    <g fill="none" stroke-linejoin="round" stroke-linecap="butt">${rails.join('')}</g>
+    <rect id="board-background" fill="url(#survey-dots)"/>
+    <g data-board-extent aria-hidden="true">${marks.join('')}</g>
+    <g data-board-extent fill="none" stroke-linejoin="round" stroke-linecap="butt">${rails.join('')}</g>
     <g id="route-layer"></g><g id="reservation-layer" aria-hidden="true"></g>
-    ${shadow}
-    <g>${labels.join('')}</g><g id="stock-layer"></g>
+    ${bridge ? `<g data-board-extent>${shadow}</g>` : ''}
+    <g data-board-extent>${labels.join('')}</g><g id="stock-layer"></g>
     <g id="preview-layer" class="ghost-preview" aria-hidden="true"></g><g id="coupler-layer"></g>
     <g id="objective-layer" role="img" aria-label="Disposition de l’objectif"></g>
-    ${deck}`;
+    ${bridge ? `<g data-board-extent>${deck}</g>` : ''}`;
   const engineLength = session.model.definition.stock.find(v => v.powered).length;
   const wagonLength = session.model.definition.stock.find(v => !v.powered).length;
   $('length-legend').textContent = `1 unité entre deux traits de voie · Locomotive ${engineLength} u · Wagon ${wagonLength} u`;
   hoveredRail = null;
   paintRailHighlights();
+  framing.refresh();
 }
 
 function markTransform({ x, y, angle }) {
@@ -267,7 +262,7 @@ function render(preserveStock = false) {
       return [short[0].toUpperCase() + short.slice(1), `${label} sur « ${names[segment]} »`];
     })
     : isSchool
-    ? [['Locomotive', 'Locomotive revenue au repère de départ'], ['Bleu', 'Wagon bleu sur le bras droit'], ['Rouge', 'Wagon rouge sur le bras gauche']]
+    ? [['Locomotive', 'Locomotive revenue à sa position initiale'], ['Bleu', 'Wagon bleu sur le bras droit'], ['Rouge', 'Wagon rouge sur le bras gauche']]
     : isBridge
       ? [['Locomotive', 'Locomotive sur la voie principale'], ['Bleu', 'Wagon bleu sur l’arc droit'], ['Rouge', 'Wagon rouge sur l’arc gauche']]
       : [['Train A', 'Train A à droite, locomotive en tête'], ['Train B', 'Train B à gauche, locomotive en tête']];
@@ -547,6 +542,16 @@ function previewDestination(event, input, leaving = false) {
   setPreview(Number(control.dataset.destination), input);
 }
 function dialog(kind) {
+  $('info-dialog').classList.toggle('report-dialog', kind === 'report');
+  $('dialog-done').textContent = kind === 'report' ? 'Fermer' : 'C’est parti';
+  if (kind === 'report') {
+    const issue = new URL('https://github.com/ThomasCabaret/train-puzzles/issues/new');
+    const level = document.querySelector('.desktop-level-title').textContent;
+    issue.searchParams.set('body', `Niveau : ${level}\n\nÉtapes pour reproduire le bug :\n\nRésultat observé :\n\nRésultat attendu :\n`);
+    $('dialog-content').innerHTML = `<h2>Signaler un bug</h2><p>Ouvrez un ticket sur GitHub et décrivez les étapes qui déclenchent le problème.</p><p><a href="${escape(issue.href)}" target="_blank" rel="noopener">Ouvrir un ticket sur GitHub</a></p>`;
+    $('info-dialog').showModal();
+    return;
+  }
   const turnoutRule = '<p>Une extrémité pile sur une graduation d’aiguillage bloque la traversée. Un autre convoi peut venir au contact par une branche compatible pour s’y atteler.</p>';
   const helpDestinations = inPortrait() ? 'Ouvrez « Destinations » et touchez un numéro pour afficher le fantôme. Touchez de nouveau le même numéro pour y aller.' :
     'Survolez un numéro pour voir la destination. Sur écran tactile, touchez un numéro pour l’afficher, puis appuyez sur « Déplacer ici ».';
@@ -558,7 +563,7 @@ function dialog(kind) {
     $('info-dialog').showModal(); return;
   }
   if (isSchool && kind === 'rules') {
-    $('dialog-content').innerHTML = `<h2>Le Y · ${secondSchool ? 'tiroir gauche court' : 'garage court'}</h2><p>Échangez les wagons bleu et rouge entre les deux bras, puis ramenez la locomotive seule au repère de départ sur la voie principale.</p><p>${secondSchool ? 'Le tiroir gauche contient un wagon, mais pas la locomotive. Le garage supérieur accueille ici la locomotive et les deux wagons.' : 'Le garage du haut contient un seul wagon. La locomotive est trop longue pour y entrer entièrement. Les tiroirs latéraux sont suffisamment longs pour les manœuvres.'}</p><p>Au sommet, chaque bras rejoint le garage supérieur. Les deux bras ne communiquent pas directement : un convoi doit dégager les points avant de changer de branche. Un véhicule peut s’engager partiellement sur un aiguillage, sans pour autant le libérer.</p><p>Les attelages fonctionnent aux deux bouts. Un wagon ne bouge qu’avec une locomotive attelée ; les autres véhicules restent immobiles. Les destinations intermédiaires à cheval sur un aiguillage sont des étapes explicites.</p>${turnoutRule}<p class="source-note"><a href="${puzzle.source}" target="_blank" rel="noopener">Transum, Primary School Puzzle</a> · <a href="https://www.transum.org/software/shunting/Shunting3.png" target="_blank" rel="noopener">Les deux schémas originaux</a>. L’auteur rappelle les restrictions de mémoire, sans cotes complètes. Nous ne cumulons pas les restrictions des deux dessins.</p><p class="source-note">Cotes choisies : locomotive 2, wagons 1, base 6 et bras 3 ; ${secondSchool ? 'tiroirs gauche/droit 1/3 et garage supérieur 4' : 'tiroirs latéraux 6 et garage supérieur 1'}. La solution est trouvée par recherche logique, puis réalisée avec les destinations du joueur. Les arrêts du jeu sont alignés sur les graduations.</p>`;
+    $('dialog-content').innerHTML = `<h2>Le Y · ${secondSchool ? 'tiroir gauche court' : 'garage court'}</h2><p>Échangez les wagons bleu et rouge entre les deux bras, puis ramenez la locomotive seule à sa position initiale sur la voie principale.</p><p>${secondSchool ? 'Le tiroir gauche contient un wagon, mais pas la locomotive. Le garage supérieur accueille ici la locomotive et les deux wagons.' : 'Le garage du haut contient un seul wagon. La locomotive est trop longue pour y entrer entièrement. Les tiroirs latéraux sont suffisamment longs pour les manœuvres.'}</p><p>Au sommet, chaque bras rejoint le garage supérieur. Les deux bras ne communiquent pas directement : un convoi doit dégager les points avant de changer de branche. Un véhicule peut s’engager partiellement sur un aiguillage, sans pour autant le libérer.</p><p>Les attelages fonctionnent aux deux bouts. Un wagon ne bouge qu’avec une locomotive attelée ; les autres véhicules restent immobiles. Les destinations intermédiaires à cheval sur un aiguillage sont des étapes explicites.</p>${turnoutRule}<p class="source-note"><a href="${puzzle.source}" target="_blank" rel="noopener">Transum, Primary School Puzzle</a> · <a href="https://www.transum.org/software/shunting/Shunting3.png" target="_blank" rel="noopener">Les deux schémas originaux</a>. L’auteur rappelle les restrictions de mémoire, sans cotes complètes. Nous ne cumulons pas les restrictions des deux dessins.</p><p class="source-note">Cotes choisies : locomotive 2, wagons 1, base 6 et bras 3 ; ${secondSchool ? 'tiroirs gauche/droit 1/3 et garage supérieur 4' : 'tiroirs latéraux 6 et garage supérieur 1'}. La solution est trouvée par recherche logique, puis réalisée avec les destinations du joueur. Les arrêts du jeu sont alignés sur les graduations.</p>`;
     $('info-dialog').showModal(); return;
   }
   if (isBridge && kind === 'rules') {
@@ -572,6 +577,14 @@ function dialog(kind) {
   if (kind === 'rules') $('dialog-content').insertAdjacentHTML('beforeend', '<p>Le passage direct entre la gauche et la droite reste bloqué tant que l’approche du garage est occupée. La zone et l’aiguillage sont alors signalés en orange.</p>');
 }
 const game = document.querySelector('.game');
+const framing = setupBoardFrame($('board'), desktopDrawing.unit);
+const reportButton = document.createElement('button');
+reportButton.type = 'button';
+reportButton.id = 'report-button';
+reportButton.className = 'text-button';
+reportButton.textContent = 'Signaler un bug';
+reportButton.addEventListener('click', () => dialog('report'));
+document.querySelector('.top-links').append(reportButton);
 const toolbar = document.querySelector('.board-toolbar');
 const toolbarState = toolbar.querySelector('.board-state');
 const historyControls = document.querySelector('.board-history');
@@ -646,6 +659,7 @@ let tutorialView;
 const portrait = setupPortrait(portraitMedia, {
   tutorial: isTutorial,
   unit: desktopDrawing.unit,
+  framing,
   focusPoint() {
     const engine = session.model.definition.stock.find(vehicle => vehicle.powered);
     return formationPoints(session.logical, session.placement, session.groupOf(selected || engine.id), drawing)[1];

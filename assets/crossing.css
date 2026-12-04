@@ -36,10 +36,9 @@
 #resumed-game{place-self:center start;padding:3px 7px;border:1px solid #767b80;border-radius:4px;color:#e5e9ef;font-size:12px;white-space:nowrap}
 .crossing-app .board-wrap{overflow-x:auto;background:var(--rail-field)}
 .rail-line{stroke:#121212;stroke-width:2.8}
-.crossing-app #board{display:block;width:100%;min-width:800px;height:clamp(320px,calc(100svh - 365px),640px);min-height:0;max-height:none;aspect-ratio:auto}
+.crossing-app #board{display:block;width:100%;min-width:0;height:clamp(320px,calc(100svh - 365px),640px);min-height:0;max-height:none;aspect-ratio:auto}
 .crossing-app #board{user-select:none;cursor:grab}
 .crossing-app #board.dragging-stock,.crossing-app #board.panning-board,.crossing-app #board.dragging-stock .rail-stock{cursor:grabbing}
-.crossing-app[data-campaign] #board{min-width:520px}
 .mouse-legend{background:var(--board);display:flex;flex-wrap:wrap;gap:10px 22px;padding:8px var(--section-gutter) 14px;color:#dedede;font-size:13px}
 .mouse-legend span{display:flex;gap:8px;align-items:center}
 .mouse-legend .length-legend{color:#f1f1f1;font-weight:600;margin-right:auto}
@@ -48,7 +47,6 @@
 .bridge-shadow,.bridge-deck{pointer-events:none}
 .bridge-deck{fill:#9d9d9d}
 .bridge-deck .bridge-edges{fill:none;stroke:#424242;stroke-width:1.75;stroke-linecap:round}
-.rail-home{stroke:#202020;stroke-width:2}
 .rail-label{fill:#fff;font-size:16px;text-anchor:middle;paint-order:stroke;stroke:#4a4a4a;stroke-width:3px;stroke-linejoin:round}
 .rail-capacity{fill:#fff;font-weight:700}
 .rail-label.highlighted{filter:drop-shadow(0 0 3px #fff9)}
@@ -108,7 +106,6 @@
 .crossing-app .game.is-moving .coupler-toggle{pointer-events:none;opacity:.3}
 .board-stage{position:relative}
 #objective-layer{display:none;pointer-events:none}
-.crossing-app .showing-objective #board{min-width:0}
 .showing-objective #objective-layer{display:block}
 .showing-objective :is(#stock-layer,#coupler-layer,#preview-layer,#reservation-layer,#route-layer,.victory){visibility:hidden}
 .board-history{align-self:center;display:flex;gap:7px}
@@ -163,6 +160,7 @@
 .crossing-app .main-footer{font-size:13px;margin-top:24px;color:#bcbcbc}
 .crossing-app kbd{background:#242424;color:#dedede;border-color:#515151}
 .crossing-app dialog{max-width:680px;background:#242424;border-color:#707070;color:var(--ink)}
+.crossing-app dialog.report-dialog{max-width:440px}
 .crossing-app dialog::backdrop{background:#060606b8}
 .crossing-app .dialog-header .eyebrow,.crossing-app .dialog-header button{color:#ddd}
 .crossing-app dialog p,.crossing-app dialog li{font-size:16px;line-height:1.6;color:#e2e2e2}

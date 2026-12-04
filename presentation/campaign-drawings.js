@@ -65,7 +65,7 @@ function compactTriangle(through) {
     a: siding(j, through ? inward : p(-stem.x, -stem.y), through ? 2 : 3),
     b: [k, p(0, -1)], c: siding(m, p(.6, -.8), 3)
   }, p(231, 173), [0, 0, 462, 328], {
-    labelOffsets: { jk: [-56, 1], km: [57, 0], mj: [0, 27], a: [-56, through ? -10 : 7], b: [0, -42], c: [55, -13] }
+    labelOffsets: { jk: [-56, 1], km: [57, 0], mj: [0, 27], a: [-56, through ? -10 : 7], b: [0, -42], c: [73, -13] }
   });
 }
 

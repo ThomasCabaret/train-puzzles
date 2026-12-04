@@ -32,6 +32,7 @@ test('La difficulté occupe les six crans et les variantes restent consécutives
   assert.deepEqual(puzzlePaths.slice(0, 3), ['./crossing-one.html', './crossing.html', './crossing-three.html']);
   assert.equal(puzzlePaths.indexOf('./school-triangle.html'), puzzlePaths.indexOf('./school.html') + 1);
   assert.equal(levelDifficulty['crossing-one'], 1);
+  for (const id of ['crossing-two', 'crossing-three', 'bridge']) assert.equal(levelDifficulty[id], 2);
   assert.equal(levelDifficulty['triangle-deux-wagons'], 6);
   assert.deepEqual([...new Set(Object.values(levelDifficulty))].sort(), [1, 2, 3, 4, 5, 6]);
 });

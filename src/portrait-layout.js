@@ -3,6 +3,7 @@ export function setupPortrait(media, { onChange, clearPreview, tutorial, unit, f
   const heading = document.querySelector('.puzzle-heading');
   const title = heading.querySelector('h1');
   const stage = document.querySelector('.board-stage');
+  const nextPuzzle = heading.querySelector('.puzzle-sequence a[rel="next"]')?.cloneNode(true);
   const wrap = stage.querySelector('.board-wrap');
   const board = wrap.querySelector('#board');
   const panel = document.getElementById('selection-panel');
@@ -33,6 +34,13 @@ export function setupPortrait(media, { onChange, clearPreview, tutorial, unit, f
   destinationButton.setAttribute('aria-expanded', 'false');
   title.replaceChildren(titleText, levelButton);
   heading.append(optionsButton);
+  if (nextPuzzle) {
+    const label = document.createElement('span');
+    label.textContent = nextPuzzle.textContent;
+    nextPuzzle.replaceChildren(label);
+    nextPuzzle.classList.add('portrait-control', 'portrait-next-puzzle');
+    document.querySelector('.board-toolbar').append(nextPuzzle);
+  }
   stage.append(zoomButton, destinationButton);
   zoomButton.hidden = tutorial;
   zoomButton.setAttribute('aria-controls', 'board');

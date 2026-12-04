@@ -22,7 +22,10 @@ const layoutCounts = {
 const score = id => gridSolutions[id].maneuvers + .5 * Math.log2(layoutCounts[id]);
 const harder = (a, b) => score(a) - score(b);
 const ranked = Object.keys(layoutCounts).sort(harder);
-export const levelDifficulty = Object.fromEntries(ranked.map((id, rank) => [id, 1 + Math.round(5 * rank / (ranked.length - 1))]));
+const difficultyOverrides = { 'crossing-two': 2, 'crossing-three': 2, bridge: 2 };
+export const levelDifficulty = Object.fromEntries(ranked.map((id, rank) => [
+  id, difficultyOverrides[id] ?? 1 + Math.round(5 * rank / (ranked.length - 1))
+]));
 
 const paths = { 'crossing-two': 'crossing', 'school-y': 'school' };
 const crossing = ['crossing-one', 'crossing-two', 'crossing-three'];

@@ -1,12 +1,13 @@
 import { gridCatalog } from '../model/grid-catalog.js';
 import { GridSession } from '../presentation/grid-session.js';
-import { buildGridSolution } from '../presentation/grid-solution.js';
+import { prepareGridSolution } from '../presentation/grid-solution.js';
 import { scene as makeScene, animationScene as makeAnimationScene, drawingFor, formationPoints, gripFraction, stockDrawing, stockStyle as defaultStockStyle, vehicleReference } from '../presentation/scene.js';
 import { dropSelector } from '../presentation/drag-destinations.js';
 import { atDistance, railEdges, railMark } from '../presentation/rail-geometry.js';
 import { evaluateGoal } from '../model/state.js';
 import { bodyCollisions, validateDrawing } from '../presentation/safety.js';
 import { boardGestures } from './board-gestures.js';
+import { objectivePreview } from './objective-preview.js';
 
 const $ = id => document.getElementById(id);
 const escape = text => String(text).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -106,6 +107,7 @@ function buildBoard() {
     ${shadow}
     <g>${labels.join('')}</g><g id="stock-layer"></g>
     <g id="preview-layer" class="ghost-preview" aria-hidden="true"></g><g id="coupler-layer"></g>
+    <g id="objective-layer" role="img" aria-label="Disposition de l’objectif"></g>
     ${deck}`;
   const engineLength = session.model.definition.stock.find(v => v.powered).length;
   const wagonLength = session.model.definition.stock.find(v => !v.powered).length;
@@ -116,15 +118,18 @@ function markTransform({ x, y, angle }) {
   return `translate(${x.toFixed(3)} ${y.toFixed(3)}) rotate(${angle.toFixed(3)})`;
 }
 
-function stockMarkup(v, ghost = false) {
+function stockMarkup(v, display = 'play') {
+  const ghost = display === 'ghost';
   const style = stockStyle[v.id];
   let angle = v.center.angle;
   if (angle > 90 || angle < -90) angle += 180;
   const hooks = `<g class="vehicle-hooks ${ghost ? 'ghost-hooks' : ''}" aria-hidden="true">${v.hooks.map(h => `<path d="${path(h.points)}"/><circle cx="${h.tip.x}" cy="${h.tip.y}" r="${stockDrawing.hookRadius}"/>`).join('')}</g>`;
   const arrow = `<path class="engine-chevron" aria-hidden="true" transform="translate(${v.center.x},${v.center.y}) rotate(${v.heading})" d="M-5 -3 -1.5 0 -5 3 M1 -3 4.5 0 1 3" stroke="${ghost ? '#fff' : '#222'}" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>`;
   if (ghost) return `${hooks}<path class="ghost-outline" stroke-width="${stockDrawing.outlineWidth}" d="${path(v.points)}"/><path class="ghost-fill" stroke-width="${stockDrawing.bodyWidth}" d="${path(v.points)}" stroke="${v.color}"/>${v.engine ? arrow : `<text class="ghost-stock-label" transform="translate(${v.center.x},${v.center.y}) rotate(${angle})">${style.mark}</text>`}`;
+  const art = `${hooks}<path class="stock-body-outline" stroke-width="${stockDrawing.outlineWidth}" d="${path(v.points)}"/><path class="stock-body" stroke-width="${stockDrawing.bodyWidth}" d="${path(v.points)}" stroke="${v.color}"/>${v.engine ? arrow : `<text class="stock-label" transform="translate(${v.center.x},${v.center.y}) rotate(${angle})">${style.mark}</text>`}${v.engine ? `<text class="board-note" x="${v.center.x}" y="${v.center.y - 24}">${style.mark}</text>` : ''}`;
+  if (display === 'goal') return `<g class="rail-stock">${art}</g>`;
   const group = selected ? session.groupOf(selected) : null;
-  return `<g class="rail-stock ${v.group === group ? 'selected' : ''} ${v.id === selected ? 'focused' : ''} ${busy ? 'animating' : ''}" data-vehicle="${v.id}"${session.logical.poweredGroups.includes(v.group) && !demonstration && !busy ? ' data-draggable' : ''} tabindex="${busy ? -1 : 0}" role="button" aria-pressed="${v.group === group}" aria-label="Sélectionner ${escape(style.label)} et son convoi"><title>${escape(style.label)} · ${v.units.length} u · sélectionner le convoi</title><path class="stock-hit" d="${path(v.points)}" stroke="transparent" stroke-width="44" stroke-linecap="round" fill="none" pointer-events="stroke"/>${hooks}<path class="stock-body-outline" stroke-width="${stockDrawing.outlineWidth}" d="${path(v.points)}"/><path class="stock-body" stroke-width="${stockDrawing.bodyWidth}" d="${path(v.points)}" stroke="${v.color}"/>${v.engine ? arrow : `<text class="stock-label" transform="translate(${v.center.x},${v.center.y}) rotate(${angle})">${style.mark}</text>`}${v.engine ? `<text class="board-note" x="${v.center.x}" y="${v.center.y - 24}">${style.mark}</text>` : ''}</g>`;
+  return `<g class="rail-stock ${v.group === group ? 'selected' : ''} ${v.id === selected ? 'focused' : ''} ${busy ? 'animating' : ''}" data-vehicle="${v.id}"${session.logical.poweredGroups.includes(v.group) && !demonstration && !busy ? ' data-draggable' : ''} tabindex="${busy ? -1 : 0}" role="button" aria-pressed="${v.group === group}" aria-label="Sélectionner ${escape(style.label)} et son convoi"><title>${escape(style.label)} · ${v.units.length} u · sélectionner le convoi</title><path class="stock-hit" d="${path(v.points)}" stroke="transparent" stroke-width="44" stroke-linecap="round" fill="none" pointer-events="stroke"/>${art}</g>`;
 }
 function choiceLabel(choice, logical = session.logical) {
   if (choice.kind === 'contact' && choice.contact) {
@@ -150,7 +155,7 @@ function setPreview(index, input = null) {
   previewInput = input;
   const choice = choices[index];
   const vehicles = choice && !busy ? scene(choice.logical, choice.placement).filter(v => v.group === choice.group) : [];
-  $('preview-layer').innerHTML = vehicles.map(v => stockMarkup(v, true)).join('');
+  $('preview-layer').innerHTML = vehicles.map(v => stockMarkup(v, 'ghost')).join('');
   $('destinations').querySelectorAll('[data-destination]').forEach(button => {
     button.classList.toggle('previewing', Number(button.dataset.destination) === index);
   });
@@ -169,19 +174,26 @@ function setPreview(index, input = null) {
     }
   }
 }
-function couplingDots(vehicles) {
-  const byId = Object.fromEntries(vehicles.map(v => [v.id, v])); coupledButtons = [];
-  const dots = [];
+function couplingDots(vehicles, objective) {
+  const byId = Object.fromEntries(vehicles.map(v => [v.id, v]));
+  const { logical } = objective || session;
+  const dots = [], buttons = [];
   const add = (a, b, action, attached) => {
     const pa = byId[a.vehicle][a.end], pb = byId[b.vehicle][b.end], x = (pa.x + pb.x) / 2, y = (pa.y + pb.y) / 2;
-    const i = coupledButtons.push(action) - 1;
+    const art = `<circle class="ring" cx="${x}" cy="${y}" r="6"/><path class="coupler-symbol" d="M${x - 3} ${y}h6${attached ? '' : `M${x} ${y - 3}v6`}"/>`;
+    if (objective) {
+      dots.push(`<g class="coupler-toggle attached">${art}</g>`);
+      return;
+    }
+    const i = buttons.push(action) - 1;
     const title = `${attached ? 'Dételer' : 'Atteler'} ${stockStyle[a.vehicle].mark} et ${stockStyle[b.vehicle].mark}`;
-    dots.push(`<g class="coupler-toggle ${attached ? 'attached' : 'detached'}" data-coupling="${i}" tabindex="0" role="button" aria-label="${title}" aria-pressed="${attached}"><title>${title}</title><circle class="hit" cx="${x}" cy="${y}" r="15"/><circle class="ring" cx="${x}" cy="${y}" r="6"/><path class="coupler-symbol" d="M${x - 3} ${y}h6${attached ? '' : `M${x} ${y - 3}v6`}"/></g>`);
+    dots.push(`<g class="coupler-toggle ${attached ? 'attached' : 'detached'}" data-coupling="${i}" tabindex="0" role="button" aria-label="${title}" aria-pressed="${attached}"><title>${title}</title><circle class="hit" cx="${x}" cy="${y}" r="15"/>${art}</g>`);
   };
-  for (const g of session.logical.groups.values()) for (let at = 1; at < g.members.length; at++) {
+  for (const g of logical.groups.values()) for (let at = 1; at < g.members.length; at++) {
     const a = g.members[at - 1], b = g.members[at];
     add({ vehicle: a.vehicle, end: a.forward ? 'front' : 'rear' }, { vehicle: b.vehicle, end: b.forward ? 'rear' : 'front' }, { type: 'split', group: g.id, at }, true);
   }
+  if (objective) return dots.join('');
   for (const result of session.couplings) {
     const { a, b } = result.action;
     const descriptor = e => {
@@ -190,9 +202,12 @@ function couplingDots(vehicles) {
     };
     add(descriptor(a), descriptor(b), result.action, false);
   }
+  coupledButtons = buttons;
   return dots.join('');
 }
 function render(preserveStock = false) {
+  objectiveButton.disabled = busy || Boolean(demonstration && !demonstration.done);
+  if (objectiveButton.disabled) goalView.hide();
   if (preserveStock) {
     const activeGroup = session.groupOf(selected);
     for (const stock of $('stock-layer').querySelectorAll('[data-vehicle]')) {
@@ -368,10 +383,11 @@ function reset() { gestures.cancel(); if (demonstration) stopSolution(); animati
 
 const solutionSpeed = () => $('solution-fast').checked ? 4 : 1;
 let solutionCache;
+const preparedSolution = () => solutionCache ||= prepareGridSolution(mode);
 function solutionSteps() {
-  solutionCache ||= buildGridSolution(mode);
-  $('solution-steps').innerHTML = solutionCache.map((step, i) => `<li data-step="${i}">${escape(step.label)}</li>`).join('');
-  return solutionCache;
+  const { steps } = preparedSolution();
+  $('solution-steps').innerHTML = steps.map((step, i) => `<li data-step="${i}">${escape(step.label)}</li>`).join('');
+  return steps;
 }
 document.querySelector('.solution-transcript').addEventListener('toggle', event => {
   if (event.target.open && !demonstration) {
@@ -506,6 +522,25 @@ function dialog(kind) {
   if (kind === 'rules') $('dialog-content').insertAdjacentHTML('beforeend', '<p>Le passage direct entre la gauche et la droite reste bloqué tant que l’approche du garage est occupée. La zone et l’aiguillage sont alors signalés en orange.</p>');
 }
 const game = document.querySelector('.game');
+const objectiveButton = document.createElement('button');
+objectiveButton.type = 'button';
+objectiveButton.className = 'objective-preview-button';
+objectiveButton.textContent = 'Voir l’objectif';
+objectiveButton.setAttribute('aria-controls', 'objective-layer');
+document.querySelector('.puzzle-objective p').append(' ', objectiveButton);
+const goalView = objectivePreview(objectiveButton, document.querySelector('.board-stage'), () => {
+  const layer = $('objective-layer');
+  if (layer.hasChildNodes()) return true;
+  try {
+    const { target } = preparedSolution();
+    const vehicles = scene(target.logical, target.placement);
+    layer.innerHTML = vehicles.map(vehicle => stockMarkup(vehicle, 'goal')).join('') + couplingDots(vehicles, target);
+    return true;
+  } catch {
+    status('Aperçu de l’objectif indisponible.', true);
+    return false;
+  }
+});
 const gestures = boardGestures($('board'), {
   canDrag: () => !busy && !demonstration,
   tap(vehicle) {
@@ -554,7 +589,7 @@ document.addEventListener('keydown', event => {
     event.preventDefault();
     restoreAction(key === 'y' || event.shiftKey ? 'redo' : 'undo');
   }
-  if (event.key === 'Escape' && !gestures.cancel() && !dismissVictory() && !busy && !demonstration) clearSelection();
+  if (event.key === 'Escape' && !goalView.hide() && !gestures.cancel() && !dismissVictory() && !busy && !demonstration) clearSelection();
 });
 window.addEventListener('pagehide', save);
 buildBoard(); render(); save();

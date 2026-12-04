@@ -3,7 +3,7 @@ import { gridSolutions } from '../model/grid-solutions.js';
 import { GridSession } from './grid-session.js';
 import { stockStyle } from './scene.js';
 
-export function buildGridSolution(mode) {
+export function prepareGridSolution(mode) {
   const puzzle = gridCatalog[mode], session = new GridSession(puzzle);
   const proof = gridSolutions[mode];
   if (!proof) throw Error('Solution indisponible pour ce puzzle.');
@@ -47,5 +47,7 @@ export function buildGridSolution(mode) {
   const parkingMoves = steps.filter(step => step.parking && step.type === 'move').length;
   if (!session.solved || session.count !== proof.maneuvers + parkingMoves) throw Error('Le rejeu de la solution minimale a échoué.');
   if (!demonstrationEndsAllowed(session.grid, puzzle, session.current)) throw Error('Un aiguillage reste occupé à la fin de la démonstration.');
-  return steps;
+  return { steps, target: { logical: session.logical, placement: session.placement } };
 }
+
+export const buildGridSolution = mode => prepareGridSolution(mode).steps;

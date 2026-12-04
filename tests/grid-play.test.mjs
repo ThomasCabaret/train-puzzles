@@ -6,7 +6,7 @@ import { crossingFinish, crossingPuzzle } from '../model/crossings.js';
 import { shortestGridRoute } from '../model/grid-search.js';
 import { graduationGrid } from '../model/grid.js';
 import { buffer, turnout, compileNetwork } from '../model/network.js';
-import { buildGridSolution } from '../presentation/grid-solution.js';
+import { prepareGridSolution } from '../presentation/grid-solution.js';
 import { gridSolutions } from '../model/grid-solutions.js';
 import { animationScene, scene, drawingFor, stockDrawing, bridgeDrawing } from '../presentation/scene.js';
 import { atDistance, railEdges } from '../presentation/rail-geometry.js';
@@ -46,7 +46,7 @@ for (const [mode, puzzle] of Object.entries(gridCatalog)) {
     const drawing = drawingFor(puzzle);
     assert(validateDrawing(s.model, drawing));
     assertTurnoutRails(s.model.definition, drawing);
-    const steps = buildGridSolution(mode);
+    const { steps, target } = prepareGridSolution(mode);
     for (const [index, step] of steps.entries()) {
       if (step.parking) {
         assert(s.solved);
@@ -73,6 +73,8 @@ for (const [mode, puzzle] of Object.entries(gridCatalog)) {
       s.commit(choice);
     }
     assert(s.solved);
+    assert.deepEqual(target.logical.state, s.logical.state);
+    assert.deepEqual(target.placement, s.placement);
     assert(demonstrationEndsAllowed(s.grid, puzzle, s.current));
     assert.equal(s.count, gridSolutions[mode].maneuvers + steps.filter(step => step.parking && step.type === 'move').length);
     assert(new GridSession(puzzle, s.serialize()).solved);

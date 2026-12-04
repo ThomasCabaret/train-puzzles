@@ -47,7 +47,7 @@ export const bridgeDrawing = boardGeometry({
   left: circularTrack(11, 0, 5),
   bridge: circularTrack(11, 5, 1),
   right: circularTrack(11, 6, 5)
-}, p(240, 300), [0, 43, 865, 373], { junctionAngles: { J: 0 } });
+}, p(240, 300), [0, 28, 865, 388], { junctionAngles: { J: 0 } });
 
 const shoulder = 2.42;
 const schoolArm = fitLength(3, height => cubic(p(-shoulder, 0), p(-shoulder + .38, 0), p(0, .48 - height), p(0, -height)), .5, 2.5);

@@ -45,11 +45,12 @@ function buildBoard() {
   const board = $('board');
   const [x, y, width, height] = drawing.viewBox;
   board.setAttribute('viewBox', drawing.viewBox.join(' '));
+  const bridge = drawing.tracks.bridge && railMark(drawing.tracks.bridge, drawing.unit / 2);
   const rails = [], marks = [], labels = [], details = [], markedJunctions = new Set();
   const offsets = drawing.labelOffsets || (isSchool
     ? { base: [0, -32], west: [0, 29], east: [0, 29], left: [-88, -8], right: [92, -8], north: [90, 0] }
     : isBridge
-      ? { main: [0, 34], left: [-78, 0], right: [78, 0], bridge: [0, -34] }
+      ? { main: [0, 34], left: [-78, 0], right: [78, 0], bridge: [0, -54] }
       : { west: [0, 38], east: [0, 38], lead: [-110, 0], siding: lengthOf('siding') > 3 ? [0, -23] : [128, -15] });
   const namesOnBoard = { ...names };
   if (isSchool) namesOnBoard.base = 'Voie de départ';
@@ -73,18 +74,38 @@ function buildBoard() {
     const [dx, dy] = offsets[segment.id];
     labels.push(`<text class="rail-label" x="${p.x + dx}" y="${p.y + dy}">${escape(namesOnBoard[segment.id])} <tspan class="rail-capacity">· ${segment.length} u</tspan></text>`);
   }
-  if (drawing.tracks.bridge) {
-    const p = railMark(drawing.tracks.bridge, drawing.unit / 2);
-    details.push(`<path class="rail-buffer" d="M-25 -14H25M-25 14H25" transform="${markTransform(p)}"/>`);
+  if (bridge) {
     const [dx, dy] = offsets.bridge;
-    labels.push(`<text class="board-note" x="${p.x + dx}" y="${p.y + dy + 17}">Locomotive seule</text>`);
+    labels.push(`<text class="board-note" x="${bridge.x + dx}" y="${bridge.y + dy + 17}">Locomotive seule</text>`);
   }
   if (isSchool) {
     const start = railMark(drawing.tracks.base, 3 * drawing.unit);
     details.push(`<path class="rail-home" d="M-16 20H16" transform="${markTransform(start)}"/>`);
     labels.push(`<text class="board-note" x="${start.x}" y="${start.y + 42}">Repère de départ de la locomotive</text>`);
   }
-  board.innerHTML = `<defs><pattern id="survey-dots" width="28" height="28" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r=".65" fill="#272727" opacity=".14"/></pattern></defs><rect x="${x}" y="${y}" width="${width}" height="${height}" fill="url(#survey-dots)"/><g aria-hidden="true">${marks.join('')}${details.join('')}</g><g fill="none" stroke-linejoin="round" stroke-linecap="butt">${rails.join('')}</g><g id="route-layer"></g><g id="reservation-layer" aria-hidden="true"></g><g>${labels.join('')}</g><g id="stock-layer"></g><g id="preview-layer" class="ghost-preview" aria-hidden="true"></g><g id="coupler-layer"></g>`;
+  const shadowGradient = bridge ? `<radialGradient id="bridge-shade">
+    <stop stop-color="#000" stop-opacity=".62"/><stop offset=".62" stop-color="#000" stop-opacity=".44"/>
+    <stop offset="1" stop-color="#000" stop-opacity="0"/>
+  </radialGradient>` : '';
+  const shadow = bridge ? `<circle class="bridge-shadow" cx="${bridge.x}" cy="${bridge.y}" r="17" fill="url(#bridge-shade)" aria-hidden="true"/>` : '';
+  const deck = bridge ? `<g class="bridge-deck" transform="${markTransform(bridge)}" aria-hidden="true">
+    <path d="M-17 -32 Q-9 0 -17 32 H17 Q9 0 17 -32 Z"/>
+    <path class="bridge-edges" d="M-17 -32 Q-9 0 -17 32 M17 -32 Q9 0 17 32"/>
+  </g>` : '';
+
+  board.innerHTML = `
+    <defs>
+      <pattern id="survey-dots" width="28" height="28" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r=".65" fill="#272727" opacity=".14"/></pattern>
+      ${shadowGradient}
+    </defs>
+    <rect x="${x}" y="${y}" width="${width}" height="${height}" fill="url(#survey-dots)"/>
+    <g aria-hidden="true">${marks.join('')}${details.join('')}</g>
+    <g fill="none" stroke-linejoin="round" stroke-linecap="butt">${rails.join('')}</g>
+    <g id="route-layer"></g><g id="reservation-layer" aria-hidden="true"></g>
+    ${shadow}
+    <g>${labels.join('')}</g><g id="stock-layer"></g>
+    <g id="preview-layer" class="ghost-preview" aria-hidden="true"></g><g id="coupler-layer"></g>
+    ${deck}`;
   const engineLength = session.model.definition.stock.find(v => v.powered).length;
   const wagonLength = session.model.definition.stock.find(v => !v.powered).length;
   $('length-legend').textContent = `1 unité entre deux traits de voie · Locomotive ${engineLength} u · Wagon ${wagonLength} u`;

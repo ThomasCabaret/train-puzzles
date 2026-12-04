@@ -46,9 +46,9 @@ export const campaignDrawings = {
     left: circularTrack(8, 0, 4),
     bridge: circularTrack(8, 4, 1),
     right: circularTrack(8, 5, 3)
-  }, p(185, 202), [0, 0, 465, 315], {
+  }, p(185, 202), [0, -13, 465, 328], {
     junctionAngles: { J: 0 },
-    labelOffsets: { base: [60, 30], bridge: [38, -40], left: [-67, 0], right: [72, 0] }
+    labelOffsets: { base: [60, 30], bridge: [38, -54], left: [-67, 0], right: [72, 0] }
   }),
   'tiroirs-decales': boardGeometry({
     middle: [p(0, 0), p(1, 0)],

@@ -43,7 +43,9 @@
 .mouse-legend .length-legend{color:#f1f1f1;font-weight:600;margin-right:auto}
 .rail-tick{fill:none;stroke:#3b2a1e;stroke-width:2.4}
 .rail-tick-end{stroke:#302117;stroke-width:3}
-.rail-buffer{fill:none;stroke:#202020;stroke-width:3}
+.bridge-shadow,.bridge-deck{pointer-events:none}
+.bridge-deck{fill:#9d9d9d}
+.bridge-deck .bridge-edges{fill:none;stroke:#424242;stroke-width:1.75;stroke-linecap:round}
 .rail-home{stroke:#202020;stroke-width:2}
 .rail-label{fill:#fff;font-size:16px;text-anchor:middle;paint-order:stroke;stroke:#4a4a4a;stroke-width:3px;stroke-linejoin:round}
 .rail-capacity{fill:#fff;font-weight:700}

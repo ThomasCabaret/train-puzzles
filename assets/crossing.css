@@ -175,7 +175,7 @@
 .tutorial-guide #tutorial-step{position:absolute;inset:17px 18px auto auto;margin:0;color:#e6c688;font-size:12px;font-variant-numeric:tabular-nums}
 .tutorial-controls{display:flex;gap:7px;flex-wrap:wrap}
 .tutorial-controls .drive-button{min-height:36px;padding:6px 10px;text-decoration:none}
-#tutorial-play[hidden],.tutorial-pointer[hidden]{display:none}
+.tutorial-pointer[hidden]{display:none}
 .tutorial-pointer{position:absolute;inset:0;z-index:2;width:100%;height:100%;pointer-events:none}
 .tutorial-pointer rect,.tutorial-pointer path{fill:none;stroke:#ffe09b;stroke-width:2}
 .tutorial-pointer rect{rx:6}

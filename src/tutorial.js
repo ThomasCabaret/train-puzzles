@@ -22,7 +22,7 @@ export function startTutorial(steps, view) {
   const arrow = document.querySelector('.tutorial-pointer');
   const [outline, leader, tip] = arrow.children;
   const byId = id => document.getElementById(`tutorial-${id}`);
-  const previous = byId('previous'), next = byId('next'), finish = byId('finish'), replay = byId('replay'), play = byId('play');
+  const previous = byId('previous'), next = byId('next'), play = byId('play');
   const cards = [
     { title: 'Lire l’objectif', text: 'Les wagons A et B sont attelés à gauche. Il faut les ranger dans l’ordre B, A et ramener la locomotive à droite.', target: '.puzzle-objective' },
     { title: 'Voir l’arrivée', text: 'Survolez « Voir l’objectif » ou touchez ce bouton pour afficher la disposition à atteindre.', target: '.objective-preview-button' },
@@ -32,7 +32,7 @@ export function startTutorial(steps, view) {
     ...steps.map((step, index) => ({ title: instructions[index][0], text: instructions[index][1], step })),
     { title: 'Prêt à jouer', text: 'B et A sont attelés à gauche, et la locomotive est revenue à droite.' }
   ];
-  let index = 0, target, moving = false, playing = false;
+  let index = 0, target, moving = false, revision = 0;
   const isLast = () => index === cards.length - 1;
 
   function pointToTarget() {
@@ -57,10 +57,10 @@ export function startTutorial(steps, view) {
   }
 
   function controls() {
-    previous.disabled = !index || moving || playing;
-    next.disabled = finish.disabled = isLast() || moving || playing;
-    replay.disabled = moving || playing;
-    play.hidden = !isLast();
+    previous.disabled = !index || moving;
+    next.disabled = isLast() || moving;
+    play.textContent = isLast() ? 'Jouer le premier puzzle' : 'Passer le tutoriel';
+    play.classList.toggle('primary', isLast());
   }
 
   function render() {
@@ -76,38 +76,32 @@ export function startTutorial(steps, view) {
   async function advance() {
     const { step } = cards[index];
     if (step) {
+      const current = revision;
       moving = true;
       controls();
       pointToTarget();
       const succeeded = await view.execute(step);
+      if (current !== revision) return;
       moving = false;
-      if (!succeeded) { render(); return false; }
+      if (!succeeded) { render(); return; }
     }
     index++;
     render();
-    return true;
   }
 
-  async function autoplay(restart) {
-    playing = true;
-    if (restart) { view.restart(); index = 0; render(); }
-    controls();
-    while (!isLast()) {
-      await new Promise(resolve => setTimeout(resolve, 750));
-      if (!await advance()) break;
-    }
-    playing = false;
-    controls();
-  }
-
-  next.addEventListener('click', () => { if (!moving && !playing && !isLast()) advance(); });
+  next.addEventListener('click', () => { if (!moving && !isLast()) advance(); });
   previous.addEventListener('click', () => {
-    if (!index || moving || playing) return;
+    if (!index || moving) return;
     if (cards[--index].step) view.undo();
     render();
   });
-  finish.addEventListener('click', () => autoplay(false));
-  replay.addEventListener('click', () => autoplay(true));
+  byId('restart').addEventListener('click', () => {
+    revision++;
+    moving = false;
+    index = 0;
+    view.restart();
+    render();
+  });
   new ResizeObserver(pointToTarget).observe(game);
   window.addEventListener('resize', pointToTarget);
   render();

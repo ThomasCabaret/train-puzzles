@@ -543,7 +543,7 @@ if (!isTutorial) {
   const tutorialLink = document.createElement('a');
   tutorialLink.href = './index.html';
   tutorialLink.className = 'objective-preview-button';
-  tutorialLink.textContent = 'Tutoriel';
+  tutorialLink.textContent = 'Voir le tutoriel';
   objectiveTools.append(tutorialLink);
 }
 document.querySelector('.puzzle-objective p').append(' ', objectiveTools);
@@ -672,6 +672,12 @@ if (isTutorial) {
       return true;
     },
     undo() { session.undo(); },
-    restart() { session = new GridSession(puzzle); }
+    restart() {
+      animationId++;
+      busy = false;
+      session = new GridSession(puzzle);
+      showRoute(null);
+      status('');
+    }
   });
 }

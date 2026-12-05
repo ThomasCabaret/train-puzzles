@@ -3,6 +3,8 @@ import { reverseGroup } from '../model/transitions.js';
 import { atDistance, boardGeometry, circularTrack, cubic, fitLength, lengthsAlong, measureRail, projectRail, railMark, point as p } from './rail-geometry.js';
 import { campaignDrawings } from './campaign-drawings.js';
 import { formationDrawing } from './formation-drawings.js';
+import { drawYard } from './yard-drawing.js';
+import { generalPreviewDrawings } from './general-preview-drawings.js';
 
 export const stockDrawing = { bodyWidth: 11, outlineWidth: 15, bodyInset: 25, hookRadius: 5, hookStemInset: 19 };
 
@@ -70,7 +72,38 @@ function schoolDrawing(west, east, north) {
 }
 export const schoolYDrawing = schoolDrawing(6, 6, 1);
 export const schoolTriangleDrawing = schoolDrawing(1, 3, 4);
+
+const fixedDrawings = {
+  'low-bridge': bridgeDrawing, 'school-y': schoolYDrawing, 'school-triangle': schoolTriangleDrawing,
+  ...campaignDrawings, ...generalPreviewDrawings
+};
+
+function landscapeQuarterTurn(drawing, labelOffsets, labels) {
+  // SVG coordinates point down. Turning clockwise sends (x, y) to (-y, x).
+  const tracks = Object.fromEntries(Object.entries(drawing.tracks).map(([id, points]) =>
+    [id, points.map(({ x, y }) => p(-y, x))]));
+  const junctionAngles = drawing.junctionAngles && Object.fromEntries(Object.entries(drawing.junctionAngles).map(([id, angle]) =>
+    [id, angle + 90]));
+  return fitDrawing({ ...drawing, junctionAngles, labels }, tracks, [85, 46, 72, 48], labelOffsets);
+}
+
+const landscapeDrawings = {
+  'echange-sur-un-y': landscapeQuarterTurn(fixedDrawings['echange-sur-un-y'], {
+    v1: [119, 4], v2: [0, 40], v3: [0, 40]
+  }),
+  'triangle-deux-wagons': landscapeQuarterTurn(fixedDrawings['triangle-deux-wagons'], {
+    jk: [90, -6], km: [0, 29], mj: [0, -25], a: [0, -51], b: [12, 47], c: [-42, 29]
+  }),
+  'losange-rebroussements': landscapeQuarterTurn(fixedDrawings['losange-rebroussements'], {
+    v1: [81, 20], v2: [90, -30], v3: [-71, 41], v4: [-68, -43],
+    v5: [27, 28], v6: [90, 19], v7: [111, -9], v8: [0, -22]
+  }, {
+    v2: 'Arc nord-est', v3: 'Arc sud-ouest', v4: 'Arc nord-ouest', v5: 'Garage est', v7: 'Garage nord'
+  })
+};
+
 export function drawingFor(puzzle) {
+  if (puzzle.id === 'cour-des-six-wagons') return drawYard(puzzle);
   if (puzzle.family) return formationDrawing(puzzle);
   if (puzzle.id === 'tutorial') {
     const { tracks: { west, east, lead, siding }, unit } = drawCrossing(4, 4, 1, 1);
@@ -81,8 +114,7 @@ export function drawingFor(puzzle) {
     const lengths = ['west', 'east', 'lead', 'siding'].map(id => puzzle.definition.segments.find(segment => segment.id === id).length);
     return drawCrossing(...lengths);
   }
-  return { 'low-bridge': bridgeDrawing, 'school-y': schoolYDrawing, 'school-triangle': schoolTriangleDrawing,
-    ...campaignDrawings }[puzzle.id];
+  return landscapeDrawings[puzzle.id] ?? fixedDrawings[puzzle.id];
 }
 
 function portraitCrossing(drawing) {
@@ -95,6 +127,7 @@ function portraitCrossing(drawing) {
   const top = tracks.west[0].y - 28;
   const bottom = tracks.east.at(-1).y + 28;
   return { ...drawing, tracks, viewBox: [left, top, right - left, bottom - top],
+    labels: { west: 'Tiroir du haut', east: 'Voie du bas' },
     labelOffsets: { west: [79, 0], east: [70, 0], siding: [0, -22], lead: [77, 26] } };
 }
 
@@ -114,7 +147,7 @@ function bridgePortraitSiding(length) {
   return [...route, p(lengthsAlong(route).at(-1) - length, knee + radius)];
 }
 
-function fitPortrait(drawing, tracks, padding, labelOffsets = drawing.labelOffsets) {
+function fitDrawing(drawing, tracks, padding, labelOffsets = drawing.labelOffsets) {
   const points = Object.values(tracks).flat();
   const [left, top, right, bottom] = padding;
   const minX = Math.min(...points.map(point => point.x)) - left;
@@ -125,6 +158,8 @@ function fitPortrait(drawing, tracks, padding, labelOffsets = drawing.labelOffse
 }
 
 export function portraitDrawing(puzzle, drawing = drawingFor(puzzle)) {
+  if (Object.hasOwn(landscapeDrawings, puzzle.id)) return fixedDrawings[puzzle.id];
+  if (puzzle.id === 'cour-des-six-wagons') return drawYard(puzzle, true);
   if (puzzle.family) return formationDrawing(puzzle, true);
   if (puzzle.wagons || puzzle.id === 'tutorial') return portraitCrossing(drawing);
   const { tracks, unit } = drawing;
@@ -134,14 +169,14 @@ export function portraitDrawing(puzzle, drawing = drawingFor(puzzle)) {
     const main = tracks.main ? 'main' : 'base';
     const siding = tracks.main ? bridgePortraitSiding(length(main)) : downwardSiding(length(main), .35);
     const branch = place(siding, tracks[main][0], 1);
-    return fitPortrait(drawing, { ...tracks, [main]: branch }, [77, 71, 108, 25], {
+    return fitDrawing(drawing, { ...tracks, [main]: branch }, [77, 71, 108, 25], {
       [main]: [70, 0], left: [-58, 0], right: [58, 0], bridge: [0, -53]
     });
   }
   if (puzzle.id.startsWith('school-')) {
     const west = place(downwardSiding(length('west')), tracks.west.at(-1), -1).toReversed();
     const east = place(downwardSiding(length('east')), tracks.east[0], 1);
-    return fitPortrait(drawing, { ...tracks, west, east }, [54, 45, 54, 26], {
+    return fitDrawing(drawing, { ...tracks, west, east }, [54, 45, 54, 26], {
       west: [65, 20], east: [-65, 20], left: [-38, -20], right: [48, -18], base: [0, 24], north: [82, 0]
     });
   }
@@ -162,6 +197,8 @@ export const stockStyle = {
   W2: { label: 'Wagon rouge', mark: 'B', color: red },
   W3: { label: 'Wagon ocre', mark: 'C', color: '#d3b278' },
   W4: { label: 'Wagon vert', mark: 'D', color: '#86bb9e' },
+  W5: { label: 'Wagon orange', mark: 'E', color: '#ce986d' },
+  W6: { label: 'Wagon magenta', mark: 'F', color: '#c684bd' },
   X: { label: 'Wagon bleu', mark: 'A', color: blue },
   Y: { label: 'Wagon rouge', mark: 'B', color: red }
 };

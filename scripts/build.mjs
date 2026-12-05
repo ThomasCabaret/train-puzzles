@@ -1,31 +1,41 @@
 import { createHash } from 'node:crypto';
-import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
+import { lstat, mkdir, readFile, readdir, realpath, rm, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
-import { campaignLevels } from '../model/campaign-levels.js';
-import { formationLevels } from '../model/formation-levels.js';
-import { puzzlePaths } from '../model/level-difficulty.js';
+import { fileURLToPath } from 'node:url';
+import { promotedLevels } from '../model/preview-levels.js';
+import { puzzlePath, puzzlePaths } from '../model/level-difficulty.js';
 import { initializePageVersion, recoverMissingRelease, probeInterval, probeSlots, releaseFallbackKey } from './page-version.mjs';
+import { startGamePage } from './page-startup.mjs';
 import { localizePage } from './localize-html.mjs';
+import { puzzlePages } from './puzzle-pages.mjs';
 import { languagePreferenceKey } from '../src/i18n.js';
-import { portraitQuery } from '../src/portrait-layout.js';
 import { tutorialPreferenceKey, tutorialQuery } from '../src/tutorial.js';
 
 const previewRoot = 'essais/';
 const previewIndex = `${previewRoot}index.html`;
-const previewPuzzles = new Map(Object.entries(formationLevels).map(([id, puzzle]) => [`${previewRoot}${id}.html`, puzzle]));
-const pages = ['index.html', 'crossing-one.html', 'crossing.html', 'crossing-three.html', 'bridge.html', 'school.html', 'school-triangle.html',
-  ...Object.keys(campaignLevels).map(id => `${id}.html`), 'classic.html', previewIndex, ...previewPuzzles.keys()];
+const previewRedirects = Object.values(promotedLevels).map(({ id }) =>
+  [`${previewRoot}${id}.html`, `../${puzzlePath(id).slice(2)}`]);
+const pages = [...puzzlePages.keys(), 'classic.html', previewIndex];
+const template = await readFile(new URL('../templates/puzzle.html', import.meta.url));
 const roots = ['assets', 'src', 'model', 'presentation'];
 const assets = (await Promise.all(roots.map(async root => {
   const entries = await readdir(root, { withFileTypes: true, recursive: true });
   return entries.filter(entry => entry.isFile()).map(entry => join(entry.parentPath, entry.name));
 }))).flat().sort();
-const files = await Promise.all([...pages, ...assets].map(async path => [path, await readFile(previewPuzzles.has(path) ? 'petit-evitement.html' : path)]));
+const files = await Promise.all([...pages, ...assets].map(async path => [
+  path, puzzlePages.has(path) ? template : await readFile(path)
+]));
+const locales = ['', 'fr', 'en'];
+const localizedPages = new Map(files.filter(([path]) => path.endsWith('.html')).map(([path, content]) => [
+  path, locales.map(locale => localizePage(content.toString(), locale || 'fr', locale, {
+    preview: path.startsWith(previewRoot), puzzle: puzzlePages.get(path)
+  }))
+]));
 const digest = createHash('sha256');
 for (const [path, content] of files) digest.update(path.replaceAll('\\', '/')).update('\0').update(content).update('\0');
-digest.update(await readFile(new URL('./build.mjs', import.meta.url)));
-digest.update(await readFile(new URL('./page-version.mjs', import.meta.url)));
-digest.update(await readFile(new URL('./localize-html.mjs', import.meta.url)));
+for (const name of ['build', 'page-version', 'page-startup', 'localize-html', 'puzzle-pages']) {
+  digest.update(await readFile(new URL(`./${name}.mjs`, import.meta.url)));
+}
 const revision = digest.digest('hex').slice(0, 12);
 const builtAt = Date.now(), release = `releases/${revision}`;
 
@@ -42,16 +52,27 @@ function versionedPage(content, page, locale, released) {
     tutorial: page === 'index.html' ? { key: tutorialPreferenceKey, query: tutorialQuery, firstPuzzle: puzzlePaths[0].slice(2) } : undefined };
   const assetPath = '../'.repeat(depth) || './';
   const base = released ? `\n  <base href="${'../'.repeat(depth + 2)}${directory}">` : '';
-  const portraitStartup = page === 'classic.html' || page === previewIndex ? '' : `
-  <style>@media ${portraitQuery} { html[data-game-starting] { background: #101010; color-scheme: dark; } html[data-game-starting] body { visibility: hidden; } }</style>
-  <script>document.documentElement.setAttribute('data-game-starting', '');
-  window.addEventListener('load', () => document.documentElement.removeAttribute('data-game-starting'), { once: true });</script>`;
+  const startup = puzzlePages.has(page) ? `
+  <style>html[data-game-starting] { background: #101010; color-scheme: dark; } html[data-game-starting] body { visibility: hidden; }</style>
+  <script>(${startGamePage})();</script>` : '';
   return content.replace(attributes, `$1${assetPath}${release}/$2`)
-    .replace('<meta charset="utf-8">', `<meta charset="utf-8">${base}${portraitStartup}\n  <script>(${initializePageVersion})(${JSON.stringify(config)});</script>`);
+    .replace('<meta charset="utf-8">', `<meta charset="utf-8">${base}${startup}\n  <script>(${initializePageVersion})(${JSON.stringify(config)});</script>`);
+}
+
+// A local rebuild must serve the same set of files as a fresh Pages deploy.
+// Only clear the dedicated output directory at the resolved project root.
+const project = await realpath(fileURLToPath(new URL('../', import.meta.url)));
+const output = join(project, 'dist');
+const previous = await lstat(output).catch(error => {
+  if (error.code !== 'ENOENT') throw error;
+});
+if (previous) {
+  if (!previous.isDirectory() || await realpath(output) !== output) throw Error(`Répertoire de sortie inattendu : ${output}`);
+  await rm(output, { recursive: true });
 }
 
 async function write(path, content) {
-  const target = join('dist', path);
+  const target = join(output, path);
   await mkdir(dirname(target), { recursive: true });
   await writeFile(target, content);
 }
@@ -59,10 +80,8 @@ async function write(path, content) {
 await Promise.all(files.map(async ([path, content]) => {
   const published = join(release, path);
   if (path.endsWith('.html')) {
-    for (const locale of ['', 'fr', 'en']) {
-      const localized = localizePage(content.toString(), locale || 'fr', locale, {
-        preview: path.startsWith(previewRoot), formation: previewPuzzles.get(path)
-      });
+    for (const [index, locale] of locales.entries()) {
+      const localized = localizedPages.get(path)[index];
       await Promise.all([
         write(join(locale, path), versionedPage(localized, path, locale, false)),
         write(join(release, locale, path), versionedPage(localized, path, locale, true))
@@ -73,11 +92,15 @@ await Promise.all(files.map(async ([path, content]) => {
     await Promise.all([write(path, legacy), write(published, content)]);
   }
 }));
+for (const [path, destination] of previewRedirects) {
+  const redirect = `<!doctype html><meta charset="utf-8"><meta name="robots" content="noindex"><meta http-equiv="refresh" content="0;url=${destination}"><a href="${destination}">Les Aiguilleurs</a>\n`;
+  await Promise.all(locales.map(locale => write(join(locale, path), redirect)));
+}
 const marker = JSON.stringify({ revision, builtAt }) + '\n';
 await Promise.all(Array.from({ length: probeSlots }, (_, slot) => write(`version/${slot}.json`, marker)));
 await write('404.html', `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Page introuvable / Page not found</title><style>:root{color-scheme:dark;background:#101010;color:#eee}</style>
-<script>(${recoverMissingRelease})(${JSON.stringify(pages)}, ${JSON.stringify(releaseFallbackKey)});</script>
+<script>(${recoverMissingRelease})(${JSON.stringify([...pages, ...previewRedirects.map(([path]) => path)])}, ${JSON.stringify(releaseFallbackKey)});</script>
 <main><p lang="fr">Page introuvable.</p><p lang="en">Page not found.</p></main>\n`);
-await writeFile('dist/.nojekyll', '');
+await writeFile(join(output, '.nojekyll'), '');
 console.log(`Build statique ${revision} créé dans dist/.`);

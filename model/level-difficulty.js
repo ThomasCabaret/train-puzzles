@@ -1,5 +1,5 @@
 import { gridSolutions } from './grid-solutions.js';
-import { formationLevels } from './formation-levels.js';
+import { previewLevels, promotedLevels } from './preview-levels.js';
 
 // Counts of reachable physical layouts, with zero-cost coupling changes
 // factored out, measured by scripts/measure-levels.mjs and solve-crossings.
@@ -27,9 +27,10 @@ const difficultyOverrides = { 'crossing-two': 2, 'crossing-three': 2, bridge: 2 
 export const levelDifficulty = Object.fromEntries(ranked.map((id, rank) => [
   id, difficultyOverrides[id] ?? 1 + Math.round(5 * rank / (ranked.length - 1))
 ]));
-for (const puzzle of Object.values(formationLevels)) levelDifficulty[puzzle.id] = puzzle.difficulty;
+for (const puzzle of Object.values({ ...previewLevels, ...promotedLevels })) levelDifficulty[puzzle.id] = puzzle.difficulty;
 
-const paths = { 'crossing-two': 'crossing', 'school-y': 'school' };
+const paths = { 'crossing-two': 'crossing', 'school-y': 'school', 'losange-rebroussements': 'railway-to-hell' };
+export const puzzlePath = id => `./${paths[id] || id}.html`;
 const crossing = ['crossing-one', 'crossing-two', 'crossing-three'];
 const families = [
   ['bridge', 'pont-trois-wagons'],
@@ -40,4 +41,7 @@ const families = [
 const otherLevels = ranked.filter(id => !crossing.includes(id) && !families.some(family => family.includes(id)));
 const ordered = [...families.map(family => family.toSorted(harder)), ...otherLevels.map(id => [id])]
   .sort(([a], [b]) => harder(a, b)).flat();
-export const puzzlePaths = [...crossing, ...ordered].map(id => `./${paths[id] || id}.html`);
+const opening = ['tri-quatre-wagons', 'crossing-one', 'crossing-two', 'bridge', 'crossing-three'];
+const remaining = ordered.filter(id => !opening.includes(id)).flatMap(id =>
+  id === 'tiroirs-decales' ? [id, 'echange-voie-centrale'] : [id]);
+export const puzzlePaths = [...opening, 'echange-sur-un-y', ...remaining, 'losange-rebroussements'].map(puzzlePath);

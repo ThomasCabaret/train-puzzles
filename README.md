@@ -1,8 +1,8 @@
 # Les Aiguilleurs
 
-Un atelier de casse-têtes ferroviaires jouable dans un navigateur. Application statique en français, sans compte, sans serveur applicatif, sans dépendance de production et sans ressource externe à charger.
+Un atelier de casse-têtes ferroviaires jouable dans un navigateur, en français et en anglais. Le site statique fonctionne sans compte, sans serveur applicatif et sans ressource externe à charger.
 
-Le catalogue jouable propose les croisements à un, deux et trois wagons, le pont bas, les deux versions du Y et huit niveaux issus de la recherche locale. Les quatorze puzzles partagent une grille logique, les mêmes commandes à la souris et une démonstration minimale en nombre de manœuvres. Les autres énoncés sont inventoriés dans [docs/SOURCES.md](docs/SOURCES.md) et [docs/transum-inventory.json](docs/transum-inventory.json).
+Le tutoriel mène à un catalogue de 18 puzzles publics qui s’ouvre sur le tri des quatre wagons et se termine par Railway to Hell. Les puzzles utilisent une grille logique, des commandes à la souris et au toucher et une démonstration animée. Sept niveaux supplémentaires se trouvent dans le [catalogue des essais](https://thomascabaret.github.io/train-puzzles/essais/). Les énoncés d’origine sont inventoriés dans [docs/SOURCES.md](docs/SOURCES.md) et [docs/transum-inventory.json](docs/transum-inventory.json).
 
 Le croisement à deux wagons vient de [Passing Trains, Transum](https://www.transum.org/software/shunting/Puzzles.asp). La [précision de l’auteur](https://www.transum.org/Software/SW/Starter_of_the_day/starter_January9.ASP) exige de restituer les rames et de ne pas supposer que deux wagons tiennent dans le garage. Dans notre adaptation, la locomotive mesure une unité, le wagon deux et le garage utile trois. Toute occupation de l’approche d’une unité bloque le passage principal. La variante à trois wagons utilise un garage de sept unités et une voie droite trop courte pour les deux rames.
 
@@ -22,7 +22,7 @@ Sous le plateau, déplier **Un petit coup de pouce…**, puis cliquer sur **Voir
 
 ## Développer et vérifier
 
-Node.js 22 ou plus récent. Aucune installation de paquet n’est nécessaire.
+Node.js 22 ou plus récent. Installez les outils de construction et de test avec `npm ci`.
 
 ```sh
 npm run dev
@@ -36,9 +36,16 @@ npm test
 npm run build
 ```
 
-Le dossier `dist/` contient le site complet. Pour le servir exactement comme l’artefact de déploiement : `node scripts/serve.mjs --dist`. Les références, tests et outils de recherche de solutions restent hors de `dist/`.
+Le build régénère `dist/` à partir du gabarit [templates/puzzle.html](templates/puzzle.html), du [catalogue](model/grid-catalog.js) et des [textes des pages](scripts/puzzle-pages.mjs). La commande `node scripts/serve.mjs` sert cet artefact en local. Les références, tests et outils de recherche de solutions restent hors de `dist/`.
 
-Le premier moteur à cellules, conservé comme archive dans `classic.html`, est décrit dans [docs/ENGINE.md](docs/ENGINE.md). Le catalogue actuel utilise les définitions de [model/grid-catalog.js](model/grid-catalog.js) et le moteur de [model/grid.js](model/grid.js).
+Les tests navigateur lancent Chromium en bureau et en portrait tactile émulé. Ils construisent le site et démarrent un serveur de test sur le port 4174. En cas d’échec, la trace Playwright est conservée dans `artifacts/browser-tests/`.
+
+```sh
+npx playwright install --only-shell chromium
+npm run test:browser
+```
+
+Le premier moteur à cellules, conservé comme archive dans `classic.html`, est décrit dans [docs/ENGINE.md](docs/ENGINE.md). Le catalogue actuel utilise les définitions de [model/grid-catalog.js](model/grid-catalog.js) et le moteur de [model/grid.js](model/grid.js). Le jeu et le solveur évaluent la formule de chaque niveau sur la grille avec [model/grid-goal.js](model/grid-goal.js).
 
 La grille mémorise les intervalles unitaires occupés, le sens des véhicules et leur regroupement par attelage. Une extrémité arrêtée pile sur la graduation d’un aiguillage empêche de traverser le nœud par les autres branches. Deux extrémités peuvent se rejoindre au contact pour s’atteler si la route est compatible. La projection vers le dessin préserve les positions exactes aux arrêts et interpole le mouvement entre elles. Le [moteur symbolique continu](docs/LOGICAL_ENGINE.md) reste disponible pour l’analyse des instances.
 
@@ -88,6 +95,21 @@ node scripts/generate-levels.mjs --cases 2460 --units 12 --out artifacts/level-s
 Les familles sont planaires par construction. La recherche utilise une locomotive de 1 ou 2 unités et deux ou trois wagons d’une unité, avec des attelages symétriques. Elle calcule les distances vers des objectifs de voie, puis classe les départs dégagés selon le nombre minimal de manœuvres, la taille du réseau et les voies que toutes les solutions minimales empruntent.
 
 Chaque cas terminé est écrit dans `cases/` et repris à la relance. Augmentez `--units` et `--cases` pour poursuivre au-delà de cette tranche. `--states` borne le nombre de configurations par cas, `--goals` le nombre d’objectifs testés par réseau et `--verify` le nombre de candidats rejoués avec le moteur du jeu. Le rapport `campaign.json` contient les résultats et les traces de rejeu vérifiées.
+
+Le profil étendu ajoute des réseaux planaires à trois aiguillages et à deux évitements. Cette tranche examine 24 600 combinaisons de réseau et de matériel jusqu’à 14 unités, avec six lots calculés en parallèle.
+
+```sh
+node scripts/generate-levels.mjs --profile extended --cases 24600 --units 14 --jobs 6 --verify 24 --out artifacts/level-search-x10
+```
+
+La campagne générale explore 2 460 000 configurations planaires avec une locomotive et un à trois wagons. Elle compare les candidats à la médiane des meilleures distances relevées sur des réseaux de même nombre de voies, longueur totale et nombre de wagons. Elle privilégie les candidats dont toutes les solutions minimales empruntent chaque voie.
+
+```powershell
+pwsh -File scripts/general-campaign.ps1 Start
+pwsh -File scripts/general-campaign.ps1 Status
+```
+
+`Start` lance la recherche en arrière-plan ou la reprend au dernier lot sauvegardé. Le fichier `artifacts/level-search-x100/progress.json` contient l’avancement et les meilleurs candidats. `campaign.json` contient le rapport final et les vérifications faites avec le moteur du jeu.
 
 ## GitHub Pages
 

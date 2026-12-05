@@ -10,7 +10,7 @@ const previews = [
     id: 'tri-quatre-wagons', title: 'Le tri des quatre wagons', difficulty: 1,
     family: 'un-tiroir', sizes: [8, 6, 2], engine: 1, wagons: 4,
     initialOrder: ['W4', 'W3', 'W2', 'W1'], labels: { entry: approach, exit: departure, east: 'Tiroir' },
-    objective: 'Amenez le train sur la voie de départ, locomotive en tête, avec les wagons attelés dans l’ordre A, B, C, D.'
+    objective: 'Sur la voie de départ, placez la locomotive en tête, du côté du butoir. Attelez derrière elle les wagons A, B, C et D, dans cet ordre en partant de la locomotive.'
   },
   {
     id: 'tri-en-chicane', title: 'Le tri en chicane', difficulty: 3,

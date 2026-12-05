@@ -1,10 +1,10 @@
-function attachUntil(grid, initial, goal) {
+function couplingPath(grid, initial, goal) {
   const queue = [{ state: initial, parent: null, turn: null }], seen = new Set([initial.key]);
   for (const node of queue) {
     if (goal(node.state)) {
       const steps = [];
       for (let p = node; p.turn; p = p.parent) steps.unshift(p.turn);
-      return { state: node.state, steps };
+      return steps;
     }
     for (const turn of grid.couplings(node.state)) {
       if (seen.has(turn.state.key)) continue;
@@ -12,13 +12,20 @@ function attachUntil(grid, initial, goal) {
       queue.push({ state: turn.state, parent: node, turn });
     }
   }
-  throw Error('Les manœuvres ne peuvent pas être raccordées par les attelages.');
+  return null;
+}
+
+function requireCouplingPath(grid, initial, goal) {
+  const steps = couplingPath(grid, initial, goal);
+  if (!steps) throw Error('Les manœuvres ne peuvent pas être raccordées par les attelages.');
+  return steps;
 }
 
 /** Drive in one direction for one maneuver. Coupling and uncoupling cost
  * zero; the search quotients each free coupling closure by physical layout.
  * The current catalog permits splitting to singles in all legal states. */
 export function shortestGridRoute(grid, initial, goal, { targets = [], limit = Infinity } = {}) {
+  if (goal && targets.some(target => !goal(target))) throw Error('Une arrivée de recherche ne satisfait pas l’objectif.');
   const forward = searchSide([grid.bare(initial)]);
   const backward = targets.length ? searchSide(targets.map(grid.bare)) : null;
   const targetKeys = new Set(targets.map(s => s.key));
@@ -30,7 +37,7 @@ export function shortestGridRoute(grid, initial, goal, { targets = [], limit = I
   }
   function advance(side, other) {
     for (const node of side.frontier) {
-      if (other ? other.parents.has(node.key) : goal(node)) {
+      if (other ? other.parents.has(node.key) : couplingPath(grid, node, goal) !== null) {
         const cost = side.depth + (other?.parents.get(node.key)?.depth || 0);
         if (cost < best) { best = cost; meet = node.key; }
       }
@@ -60,7 +67,8 @@ export function shortestGridRoute(grid, initial, goal, { targets = [], limit = I
   const keys = [meet];
   for (let key = meet; forward.parents.get(key);) { key = forward.parents.get(key).parent; keys.unshift(key); }
   if (backward) for (let key = meet; backward.parents.get(key);) { key = backward.parents.get(key).parent; keys.push(key); }
-  const steps = reconstructGridRoute(grid, initial, keys.slice(1), backward ? s => targetKeys.has(s.key) : goal);
+  const finish = backward ? state => targetKeys.has(state.key) && (!goal || goal(state)) : goal;
+  const steps = reconstructGridRoute(grid, initial, keys.slice(1), finish);
   return { status: 'solved', steps, maneuvers: best, expanded };
 }
 
@@ -71,14 +79,13 @@ export function reconstructGridRoute(grid, initial, keys, goal) {
   const steps = [];
   for (const key of keys) {
     let movement;
-    const setup = attachUntil(grid, current, s => {
+    const setup = requireCouplingPath(grid, current, s => {
       movement = [...grid.moves(s)].find(move => grid.bare(move.state).key === key);
       return Boolean(movement);
     });
-    steps.push(...setup.steps, movement);
+    steps.push(...setup, movement);
     current = movement.state;
   }
-  const finish = attachUntil(grid, current, goal);
-  steps.push(...finish.steps);
+  steps.push(...requireCouplingPath(grid, current, goal));
   return steps;
 }

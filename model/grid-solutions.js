@@ -1,8 +1,13 @@
 import { extendedCampaignSolutions } from './extended-campaign-solutions.js';
 import { tutorialSolution } from './tutorial.js';
 import { formationSolutions } from './formation-solutions.js';
+import { yardSolution } from './yard-solution.js';
+import { yardPreview } from './yard-preview.js';
+import { generalPreviewSolutions } from './general-preview-solutions.js';
 
 export const gridSolutions = {
+  [yardPreview.id]: yardSolution,
+  ...generalPreviewSolutions,
   ...formationSolutions,
   tutorial: tutorialSolution,
   "crossing-one": { maneuvers: 15, actions: [
@@ -241,6 +246,9 @@ export const gridSolutions = {
     {"type":"move","vehicle":"L","cells":[8],"direction":-1},
     {"type":"couple","a":{"group":"L","side":"start"},"b":{"group":"W2","side":"end"}},
     {"type":"move","vehicle":"L","cells":[-5,1],"direction":1}
+  ], parking: [
+    {"type":"split","group":"L","at":1},
+    {"type":"move","vehicle":"L","cells":[7],"direction":1}
   ] },
   "pont-trois-wagons": { maneuvers: 27, actions: [
     {"type":"move","vehicle":"L","cells":[-4,1],"direction":-1},
@@ -344,6 +352,9 @@ export const gridSolutions = {
     {"type":"couple","a":{"group":"L","side":"start"},"b":{"group":"W2","side":"start"}},
     {"type":"move","vehicle":"L","cells":[-7,-6],"direction":-1},
     {"type":"move","vehicle":"L","cells":[-6,-1],"direction":1}
+  ], parking: [
+    {"type":"split","group":"L","at":1},
+    {"type":"move","vehicle":"L","cells":[7],"direction":1}
   ] },
   "grand-evitement": { maneuvers: 55, actions: [
     {"type":"move","vehicle":"L","cells":[-2,-1],"direction":-1},

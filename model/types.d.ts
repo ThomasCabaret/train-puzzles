@@ -92,7 +92,8 @@ export interface SymbolicState {
 }
 export type Goal =
   | { type: 'all'; goals: Goal[] }
-  | { type: 'onSegment'; vehicle: Id; segment: Id }
+  /** On the graduation grid, range names the allowed cells [start, end). */
+  | { type: 'onSegment'; vehicle: Id; segment: Id; range?: [number, number]; alone?: boolean }
   | { type: 'orientation'; vehicle: Id; segment: Id; direction: Direction }
   | { type: 'coupled'; a: VehicleEnd; b: VehicleEnd }
   | { type: 'orderOnSegment'; segment: Id; direction?: Direction; order: Id[] }

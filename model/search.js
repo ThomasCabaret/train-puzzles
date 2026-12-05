@@ -1,5 +1,7 @@
 import { compileNetwork } from './network.js';
-import { compileState, evaluateGoal, validateGoal } from './state.js';
+import { compileState } from './state.js';
+import { evaluateAbstractGoal } from './abstract-goal.js';
+import { validateGoal } from './goal-definition.js';
 import { successors, applyLogicalAction } from './transitions.js';
 
 function canonicalParts(state) {
@@ -33,11 +35,11 @@ function distances(model) {
 function heuristic(state, goal, distance) {
   const toSegment = (vehicle, segment) => Math.min(...state.vehicles.get(vehicle).segments.map(s => distance[s][segment] ?? 100));
   if (goal.type === 'all') return goal.goals.reduce((sum, g) => sum + heuristic(state, g, distance), 0);
-  if (goal.type === 'onSegment' || goal.type === 'orientation') return toSegment(goal.vehicle, goal.segment) * 2 + (evaluateGoal(state, goal) ? 0 : 1);
+  if (goal.type === 'onSegment' || goal.type === 'orientation') return toSegment(goal.vehicle, goal.segment) * 2 + (evaluateAbstractGoal(state, goal) ? 0 : 1);
   if (goal.type === 'formation' || goal.type === 'orderOnSegment') {
     const travel = goal.order.reduce((s, id) => s + toSegment(id, goal.segment) * 2, 0);
     const components = new Set(goal.order.map(id => state.vehicles.get(id).group)).size;
-    return travel + (goal.engine ? toSegment(goal.engine, goal.segment) * 6 : 0) + (components - 1) * 2 + (evaluateGoal(state, goal) ? 0 : 2);
+    return travel + (goal.engine ? toSegment(goal.engine, goal.segment) * 6 : 0) + (components - 1) * 2 + (evaluateAbstractGoal(state, goal) ? 0 : 2);
   }
   if (goal.type === 'chain') {
     const components = new Set(goal.order.map(id => state.vehicles.get(id).group)).size;
@@ -45,9 +47,9 @@ function heuristic(state, goal, distance) {
     for (let i = 1; i < goal.order.length; i++) {
       if (!state.couplings.some(pair => pair.some(e => e.vehicle === goal.order[i - 1]) && pair.some(e => e.vehicle === goal.order[i]))) adjacency++;
     }
-    return (components - 1) * 2 + adjacency * 2 + (evaluateGoal(state, goal) ? 0 : 1);
+    return (components - 1) * 2 + adjacency * 2 + (evaluateAbstractGoal(state, goal) ? 0 : 1);
   }
-  return evaluateGoal(state, goal) ? 0 : 1;
+  return evaluateAbstractGoal(state, goal) ? 0 : 1;
 }
 
 /** Graph search over symbolic states and continuous reachability zones.
@@ -84,7 +86,7 @@ export function search(definition, initial, goal, options = {}) {
     if (expanded >= maxStates || performance.now() - started > maxMs) return { status: 'limit', expanded, generated, elapsedMs: performance.now() - started, reason: expanded >= maxStates ? 'maxStates' : 'maxMs' };
     const current = pop();
     if ((visited.get(current.shape) || []).some(z => zoneIncluded(current.zone, z) && !zoneIncluded(z, current.zone))) continue;
-    if (evaluateGoal(current.state, goal)) {
+    if (evaluateAbstractGoal(current.state, goal)) {
       const actions = []; for (let n = current; n.parent; n = n.parent) actions.unshift(n.action);
       return { status: 'solved', actions, final: current.state, expanded, generated, elapsedMs: performance.now() - started };
     }
@@ -103,5 +105,5 @@ export function replay(definition, initial, actions, goal) {
   let state = compileState(model, initial);
   const states = [state];
   for (const action of actions) { state = applyLogicalAction(state, action); states.push(state); }
-  return { state, states, solved: goal ? evaluateGoal(state, goal) : undefined };
+  return { state, states, solved: goal ? evaluateAbstractGoal(state, goal) : undefined };
 }

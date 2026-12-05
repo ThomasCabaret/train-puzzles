@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { compileNetwork, buffer, turnout, link, matchingRoutes } from '../model/network.js';
-import { compileState, evaluateGoal } from '../model/state.js';
+import { compileState } from '../model/state.js';
+import { evaluateAbstractGoal } from '../model/abstract-goal.js';
 import { examples, group, member } from '../model/examples.js';
 
 const copy = value => structuredClone(value);
@@ -20,7 +21,7 @@ function joined(stock = [loco('L', 4)], lengths = [6, 6]) {
 for (const example of examples) test(`Modèle sans géométrie : ${example.title}`, () => {
   const before = JSON.stringify(example), model = compileNetwork(example.definition), state = compileState(model, example.initial);
   assert(state.zone.feasible); assert(state.zone.accepts(state.witness()));
-  assert.equal(evaluateGoal(state, example.goal), false);
+  assert.equal(evaluateAbstractGoal(state, example.goal), false);
   assert.equal(JSON.stringify(example), before, 'Compilation sans mutation');
   assert(!/"(?:x|y|cells|pixels|geometry)":/.test(state.key));
 });
@@ -70,7 +71,7 @@ test('Des convois identiques renommés et réordonnés produisent la même clé'
 test('Attelé et simplement au contact sont deux états distincts ; les extrémités sont identifiées', () => {
   const model = line([loco('L'), wagon('W')], 2);
   const coupled = compileState(model, initial('line', [group('train', [member('L'), member('W', false)], 'line')]));
-  assert(evaluateGoal(coupled, { type: 'coupled', a: { vehicle: 'L', end: 'front' }, b: { vehicle: 'W', end: 'front' } }));
+  assert(evaluateAbstractGoal(coupled, { type: 'coupled', a: { vehicle: 'L', end: 'front' }, b: { vehicle: 'W', end: 'front' } }));
   const detached = compileState(model, initial('line', [group('a', [member('L')], 'line'), group('b', [member('W', false)], 'line')], { tracks: { line: { order: [{ group: 'a', step: 0 }, { group: 'b', step: 0 }], separation: ['touch'] } } }));
   assert.equal(detached.couplings.length, 0); assert.equal(detached.contacts.length, 1); assert.notEqual(coupled.key, detached.key);
 });
@@ -138,15 +139,15 @@ test('Le sens obtenu après un parcours en boucle ne se perd pas dans la normali
   const e = examples[1], model = compileNetwork(e.definition), a = copy(e.initial), b = copy(e.initial);
   b.groups[0].members[0].forward = true;
   assert.notEqual(compileState(model, a).key, compileState(model, b).key);
-  assert(evaluateGoal(compileState(model, b), { type: 'orientation', vehicle: 'L', segment: 'main', direction: 1 }));
+  assert(evaluateAbstractGoal(compileState(model, b), { type: 'orientation', vehicle: 'L', segment: 'main', direction: 1 }));
 });
 
 test('Les objectifs portent sur une voie et une formation, sans position de dessin', () => {
   const e = examples[0], model = compileNetwork(e.definition), target = copy(e.initial);
   target.groups[0].path[0].segment = 'east'; target.groups[1].path[0].segment = 'west';
-  const s = compileState(model, target); assert(evaluateGoal(s, e.goal));
+  const s = compileState(model, target); assert(evaluateAbstractGoal(s, e.goal));
   target.groups[0].members.at(-1).forward = false;
-  assert(!evaluateGoal(compileState(model, target), e.goal));
+  assert(!evaluateAbstractGoal(compileState(model, target), e.goal));
 });
 
 test('Une rame Inglenook peut être définie sur plusieurs tronçons, sans tenir dans le tiroir', () => {
@@ -155,7 +156,7 @@ test('Une rame Inglenook peut être définie sur plusieurs tronçons, sans tenir
     { id: 'goalTrain', members: [member('L', false), ...['C', 'R', 'M', 'Y', 'G'].map(id => member(id))], path: [{ segment: 'head', direction: 1 }, { segment: 'upper', direction: 1 }], cuts: [{ kind: 'coupling', after: 'L' }] },
     group('other', ['B', 'O', 'D'].map(id => member(id)), 'middle')
   ]);
-  const s = compileState(model, state); assert(evaluateGoal(s, e.goal)); assert.equal(s.locks.J, 'upper');
+  const s = compileState(model, state); assert(evaluateAbstractGoal(s, e.goal)); assert.equal(s.locks.J, 'upper');
 });
 
 test('Un attelage interdit à l’avant d’une locomotive est une règle de matériel', () => {
@@ -213,8 +214,8 @@ test('Une file de capacité deux décrit les deux insertions et le déplacement 
   assert(fromLeft.zone.accepts({ la: 3, b: 1 }));
   assert(fromRight.zone.accepts({ al: 1, b: 0 }));
   assert.notEqual(fromLeft.key, fromRight.key);
-  assert(evaluateGoal(fromLeft, { type: 'orderOnSegment', segment: 'queue', direction: 1, order: ['A', 'B'] }));
-  assert(evaluateGoal(fromRight, { type: 'orderOnSegment', segment: 'queue', direction: 1, order: ['B', 'A'] }));
+  assert(evaluateAbstractGoal(fromLeft, { type: 'orderOnSegment', segment: 'queue', direction: 1, order: ['A', 'B'] }));
+  assert(evaluateAbstractGoal(fromRight, { type: 'orderOnSegment', segment: 'queue', direction: 1, order: ['B', 'A'] }));
   // These are admissible configurations, not an assertion that an unpowered
   // wagon translated freely or that a whole transition has been planned.
 });
@@ -271,9 +272,9 @@ test('Hauteur, masse par véhicule et interdictions nominatives sont vérifiées
 
 test('Les objectifs mal référencés ne passent pas silencieusement pour non atteints', () => {
   const model = line(), s = compileState(model, initial('line', [group('g', [member('L')], 'line')]));
-  assert.throws(() => evaluateGoal(s, { type: 'onSegment', vehicle: 'missing', segment: 'line' }), /inconnu/);
-  assert.throws(() => evaluateGoal(s, { type: 'formation', order: ['L'], segment: 'line', direction: 0 }), /invalide/);
-  assert.throws(() => evaluateGoal(s, { type: 'position', cell: 'line:3' }), /Prédicat/);
+  assert.throws(() => evaluateAbstractGoal(s, { type: 'onSegment', vehicle: 'missing', segment: 'line' }), /inconnu/);
+  assert.throws(() => evaluateAbstractGoal(s, { type: 'formation', order: ['L'], segment: 'line', direction: 0 }), /invalide/);
+  assert.throws(() => evaluateAbstractGoal(s, { type: 'position', cell: 'line:3' }), /Prédicat/);
 });
 
 test('Un anneau d’attelages n’est pas assimilé à une chaîne ouverte', () => {

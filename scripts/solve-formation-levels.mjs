@@ -11,10 +11,10 @@ for (const [id, puzzle] of Object.entries(formationLevels)) {
   if (hasShortTurnoutLoop(grid)) throw Error(`${id} : une rame peut revenir sur son aiguillage.`);
   const contract = puzzle.goal.goals[0];
   const targets = formationTargets(grid, contract);
-  const minimum = shortestGridRoute(grid, initial, null, { targets });
+  const minimum = shortestGridRoute(grid, initial, session.goal.matches, { targets });
   if (minimum.status !== 'solved') throw Error(`${id}: ${minimum.status}`);
   const atBuffer = formationTargets(grid, contract, { atBuffer: true });
-  const replay = shortestGridRoute(grid, initial, null, { targets: atBuffer });
+  const replay = shortestGridRoute(grid, initial, session.goal.matches, { targets: atBuffer });
   if (replay.status !== 'solved' || replay.maneuvers !== minimum.maneuvers) {
     throw Error(`${id}: la mise en butée ne correspond pas au minimum.`);
   }

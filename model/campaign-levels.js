@@ -110,6 +110,7 @@ export const campaignLevels = {
   'triangle-rebroussement': level({
     id: 'triangle-rebroussement', title: 'Le triangle à rebroussement',
     ...triangle([1, 1, 3, 2, 1, 3], true),
+    labels: { jk: 'Arc gauche', km: 'Arc droit', mj: 'Arc du bas', a: 'Tiroir ocre', b: 'Tiroir bleu', c: 'Tiroir rouge' },
     engine: 1, start: [['c', 1], ['mj', 1], ['a', 1], ['c', 2]], touch: { c: ['L', 'W3'] },
     finish: ['mj', 'b', 'c', 'a'], allowedFinalEnds: ['K']
   }),

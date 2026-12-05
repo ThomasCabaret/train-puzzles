@@ -1,15 +1,17 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { GridSession, projectGrid } from '../presentation/grid-session.js';
-import { bridgeExactFinish, demonstrationEndsAllowed, gridCatalog, exchangeGoal } from '../model/grid-catalog.js';
+import { bridgeExactFinish, demonstrationEndsAllowed, gridCatalog } from '../model/grid-catalog.js';
 import { crossingFinish, crossingPuzzle } from '../model/crossings.js';
 import { tutorialFinish } from '../model/tutorial.js';
 import { formationPuzzle, formationTargets, initialFormation } from '../model/train-formation.js';
 import { shortestGridRoute } from '../model/grid-search.js';
+import { compileGridGoal } from '../model/grid-goal.js';
 import { graduationGrid } from '../model/grid.js';
 import { buffer, turnout, compileNetwork } from '../model/network.js';
 import { prepareGridSolution } from '../presentation/grid-solution.js';
 import { gridSolutions } from '../model/grid-solutions.js';
+import { yardPreview } from '../model/yard-preview.js';
 import { hasShortTurnoutLoop } from '../scripts/formation-audit.mjs';
 import { animationScene, scene, drawingFor, portraitDrawing, stockDrawing, bridgeDrawing } from '../presentation/scene.js';
 import { atDistance, railEdges } from '../presentation/rail-geometry.js';
@@ -50,10 +52,11 @@ for (const [mode, puzzle] of Object.entries(gridCatalog)) {
     assert(validateDrawing(s.model, drawing));
     assertTurnoutRails(s.model.definition, drawing);
     const { steps, target } = prepareGridSolution(mode);
+    const replayManeuvers = gridSolutions[mode].replayManeuvers ?? gridSolutions[mode].maneuvers;
     for (const [index, step] of steps.entries()) {
       if (step.parking) {
         assert(s.solved);
-        if (!steps[index - 1].parking) assert.equal(s.count, gridSolutions[mode].maneuvers);
+        if (!steps[index - 1].parking) assert.equal(s.count, replayManeuvers);
       }
       if (step.type === 'coupling') {
         const before = scene(s.logical, s.placement, drawing);
@@ -90,7 +93,7 @@ for (const [mode, puzzle] of Object.entries(gridCatalog)) {
       }
     }
     assert(demonstrationEndsAllowed(s.grid, puzzle, s.current));
-    assert.equal(s.count, gridSolutions[mode].maneuvers + steps.filter(step => step.parking && step.type === 'move').length);
+    assert.equal(s.count, replayManeuvers + steps.filter(step => step.parking && step.type === 'move').length);
     assert(new GridSession(puzzle, s.serialize()).solved);
     for (const step of steps.filter(step => step.parking)) s.undo();
     s.undo();
@@ -130,6 +133,20 @@ test('Pont · les trois tronçons de la boucle partagent le même cercle', () =>
   assert.equal(bridgeDrawing.junctionAngles.J, 0);
 });
 
+test('Trois circuits gardent leurs voies portrait et pivotent d’un quart de tour en paysage', () => {
+  for (const id of ['echange-sur-un-y', 'triangle-deux-wagons', 'losange-rebroussements']) {
+    const puzzle = gridCatalog[id];
+    const desktop = drawingFor(puzzle), portrait = portraitDrawing(puzzle, desktop);
+    for (const [segment, points] of Object.entries(portrait.tracks)) {
+      assert.deepEqual(desktop.tracks[segment], points.map(({ x, y }) => ({ x: -y, y: x })), id);
+    }
+    const points = Object.values(desktop.tracks).flat();
+    const width = Math.max(...points.map(({ x }) => x)) - Math.min(...points.map(({ x }) => x));
+    const height = Math.max(...points.map(({ y }) => y)) - Math.min(...points.map(({ y }) => y));
+    assert(width > height * 1.5, id);
+  }
+});
+
 test('Grand évitement · deux véhicules peuvent dégager les deux branches sans contact de caisse', () => {
   const s = new GridSession(gridCatalog['grand-evitement']), { grid } = s;
   const { L, W1, W2, W3 } = grid.stockIndex;
@@ -153,17 +170,90 @@ test('Croisement d’introduction · longueurs principales minimales et solution
   }
 });
 
-for (const mode of Object.keys(gridCatalog).filter(mode => !gridCatalog[mode].wagons)) {
+test('Un objectif d’attelage peut être atteint sans déplacer les véhicules', () => {
+  const { grid, initial } = new GridSession(gridCatalog['crossing-one']);
+  const goal = compileGridGoal(grid, { type: 'chain', engine: 'LA', order: ['LA', 'A1'] });
+  const detached = grid.bare(initial);
+  assert(goal.matches(initial));
+  assert(!goal.matches(detached));
+
+  const waiting = shortestGridRoute(grid, initial, goal.matches);
+  assert.equal(waiting.status, 'solved');
+  assert.equal(waiting.maneuvers, 0);
+  assert.deepEqual(waiting.steps, []);
+
+  const coupling = shortestGridRoute(grid, detached, goal.matches);
+  assert.equal(coupling.status, 'solved');
+  assert.equal(coupling.maneuvers, 0);
+  assert.deepEqual(coupling.steps.map(step => step.type), ['couple']);
+  assert(goal.matches(coupling.steps[0].state));
+});
+
+// The six-wagon minimum uses an offline two-frontier search with pair symmetry.
+for (const mode of Object.keys(gridCatalog).filter(mode => mode !== yardPreview.id && !gridCatalog[mode].wagons)) {
   test(`${mode} · optimalité sans utiliser la trace enregistrée`, () => {
     const s = new GridSession(gridCatalog[mode]), { grid } = s;
     const contract = s.puzzle.goal.goals.find(goal => goal.type === 'formation');
     const targets = contract ? formationTargets(grid, contract) : mode === 'tutorial' ? [tutorialFinish(grid)] : [];
-    const goal = state => exchangeGoal(grid, s.puzzle, state);
-    const result = shortestGridRoute(grid, s.initial, goal, { targets });
+    const result = shortestGridRoute(grid, s.initial, s.goal.matches, { targets });
     assert.equal(result.status, 'solved');
     assert.equal(result.maneuvers, gridSolutions[mode].maneuvers);
   });
 }
+
+test('La cour des six wagons utilise toutes ses voies et garde ses aiguillages dégagés à l’arrivée', () => {
+  const { grid } = new GridSession(yardPreview);
+  assert(!hasShortTurnoutLoop(grid));
+  const used = new Set(prepareGridSolution(yardPreview.id).steps.flatMap(step =>
+    step.choice?.legs.flatMap(leg => leg.action.walk.map(section => section.segment)) || []));
+  assert.deepEqual([...used].sort(), yardPreview.definition.segments.map(segment => segment.id).sort());
+});
+
+test('Échange sur un Y · le contrat accepte le rangement libre et le rejeu montre l’échange exact', () => {
+  const mode = 'echange-sur-un-y', puzzle = gridCatalog[mode], { grid, goal } = new GridSession(puzzle);
+  const layout = (engine, blue) => grid.state([
+    grid.onTrack('v1', 1, engine, [grid.stockIndex.L]),
+    grid.onTrack('v1', 1, blue, [grid.stockIndex.W1]),
+    grid.onTrack('v3', 1, 0, [grid.stockIndex.W2]),
+    grid.onTrack('v2', 1, 2, [grid.stockIndex.W3])
+  ]);
+  for (const [state, solved] of [[layout(1, 0), true], [layout(0, 1), false]]) {
+    assert.equal(goal.matches(state), solved);
+    assert.equal(goal.progress(state).at(-1), solved);
+  }
+  const { target } = prepareGridSolution(mode);
+  const finish = grid.fromPlacement(target.logical, target.placement);
+  assert(finish.groups.some(group => group.members.map(Math.abs).join(',') === '1,2'));
+  const cells = grid.bare(finish).groups.map(group => group.cells[0]);
+  assert.deepEqual(cells, [grid.lines.v1[2], grid.lines.v1[1], grid.lines.v3[1], grid.lines.v2[1]]);
+});
+
+test('Triangle à trois tiroirs · la voie commune demande le rouge avant l’ocre', () => {
+  const mode = 'triangle-trois-tiroirs', puzzle = gridCatalog[mode], { grid, goal } = new GridSession(puzzle);
+  const { target } = prepareGridSolution(mode);
+  const finish = grid.bare(grid.fromPlacement(target.logical, target.placement));
+  const red = finish.groups.find(group => group.rank === grid.stockIndex.W2);
+  const ochre = finish.groups.find(group => group.rank === grid.stockIndex.W3);
+  const inverted = grid.state(finish.groups.map(group => group === red ? grid.group(red.members, ochre.cells) :
+    group === ochre ? grid.group(ochre.members, red.cells) : group));
+  for (const [state, solved] of [[finish, true], [inverted, false]]) {
+    assert.equal(goal.matches(state), solved);
+    assert.equal(goal.progress(state).at(-1), solved);
+  }
+});
+
+test('Le Y coche le retour de la locomotive seulement si elle est seule au bon repère', () => {
+  const { grid, goal } = new GridSession(gridCatalog['school-y']);
+  const { L, X, Y } = grid.stockIndex;
+  const wagons = [grid.onTrack('right', 1, 1, [X]), grid.onTrack('left', 1, 1, [Y])];
+  for (const [offset, parked] of [[1, false], [2, true], [3, false]]) {
+    const state = grid.state([grid.onTrack('base', 1, offset, [L]), ...wagons]);
+    assert.deepEqual(goal.progress(state), [parked, true, true]);
+    assert.equal(goal.matches(state), parked);
+  }
+  const coupled = grid.state([grid.onTrack('base', 1, 2, [L, X]), wagons[1]]);
+  assert.deepEqual(goal.progress(coupled), [false, false, true]);
+});
 
 test('Les tris commencent en désordre et arrivent dans l’ordre des lettres', () => {
   for (const [id, initial] of [['tri-quatre-wagons', ['W4', 'W3', 'W2', 'W1']], ['tri-en-chicane', ['W2', 'W1', 'W3']]]) {
@@ -227,13 +317,30 @@ test('Un ancien redémarrage ne relie pas deux tentatives dans une sauvegarde', 
   session.reset();
   session.commit(session.plan('LB').choices[0]);
   const nextAttempt = session.snapshot();
-  const restored = new GridSession(puzzle, { ...session.serialize(), version: 3, history: [start, previousAttempt, start] });
+  const restored = new GridSession(puzzle, { ...session.serialize(), version: 3,
+    signature: session.model.signature, history: [start, previousAttempt, start] });
   assert.deepEqual(restored.snapshot(), nextAttempt);
   assert(restored.undo());
   assert.deepEqual(restored.snapshot(), start);
   assert.equal(restored.undo(), false);
   assert(restored.redo());
   assert.deepEqual(restored.snapshot(), nextAttempt);
+});
+
+test('Une sauvegarde doit correspondre au départ et à l’objectif du puzzle', () => {
+  const puzzle = gridCatalog['crossing-one'];
+  const session = new GridSession(puzzle);
+  session.commit(session.plan('LA').choices[0]);
+  const saved = session.serialize();
+  const oldSave = { ...saved, version: 4, signature: session.model.signature };
+  assert.equal(new GridSession(puzzle, oldSave).current.key, session.current.key);
+
+  const shifted = { ...puzzle, placement: { ...puzzle.placement, trainA: 1 } };
+  assert.throws(() => new GridSession(shifted, saved), /Sauvegarde incompatible/);
+  assert.throws(() => new GridSession(shifted, oldSave), /Départ de la sauvegarde incompatible/);
+
+  const differentGoal = { ...puzzle, goal: { type: 'onSegment', vehicle: 'LA', segment: 'east' } };
+  assert.throws(() => new GridSession(differentGoal, saved), /Sauvegarde incompatible/);
 });
 
 test('Le premier repère du garage est accessible et réserve le passage principal', () => {

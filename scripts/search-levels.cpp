@@ -94,7 +94,7 @@ struct Search {
     explicit Search(std::istream &input) {
         input >> cells >> segments >> engineLength >> wagons >> maxStates >> maxGoals;
         if (!input || cells < 1 || cells > maxCells || segments < 1 || segments > 8 ||
-            engineLength < 1 || engineLength > 2 || wagons < 2 || wagons > 3 || maxStates < 1 || maxGoals < 1) {
+            engineLength < 1 || engineLength > 2 || wagons < 1 || wagons > 3 || maxStates < 1 || maxGoals < 1) {
             throw std::runtime_error("Dimensions de recherche invalides.");
         }
         for (auto &row : routes) row.fill(-1);
@@ -296,6 +296,8 @@ struct Search {
         for (const auto &[signature, group] : goals) signatures.push_back(signature);
         std::sort(signatures.begin(), signatures.end());
         std::vector<Candidate> result;
+        std::vector<Candidate> fullRoutes;
+        const Mask allTracks = (Mask(1) << segments) - 1;
         tested = std::min(int(signatures.size()), maxGoals);
         for (int sample = 0; sample < tested; ++sample) {
             const Key goal = signatures[std::size_t(sample) * signatures.size() / tested];
@@ -322,19 +324,31 @@ struct Search {
                     }
                 }
             }
-            int best = -1;
+            int best = -1, full = -1;
             for (const int start : starts) {
-                if (distance[start] < 4 || changedWagons(patterns[start], goal) < 2 || destination[start] < 0) continue;
+                if (distance[start] < 4 || changedWagons(patterns[start], goal) < std::min(wagons, 2)) continue;
                 if (best < 0 || distance[start] > distance[best] ||
                     (distance[start] == distance[best] && std::popcount(required[start]) > std::popcount(required[best]))) best = start;
+                if (required[start] == allTracks && (full < 0 || distance[start] > distance[full])) full = start;
             }
-            if (best >= 0) result.push_back({best, destination[best], distance[best], int(targets.size()), goal, used[best], required[best]});
+            const auto candidate = [&](int start) -> Candidate {
+                return {start, destination[start], distance[start], int(targets.size()), goal, used[start], required[start]};
+            };
+            if (best >= 0) result.push_back(candidate(best));
+            if (full >= 0) fullRoutes.push_back(candidate(full));
         }
-        std::stable_sort(result.begin(), result.end(), [](const auto &a, const auto &b) {
+        const auto stronger = [](const auto &a, const auto &b) {
             if (a.moves != b.moves) return a.moves > b.moves;
             return std::popcount(a.required) > std::popcount(b.required);
-        });
+        };
+        std::stable_sort(result.begin(), result.end(), stronger);
         if (result.size() > 5) result.resize(5);
+        std::stable_sort(fullRoutes.begin(), fullRoutes.end(), stronger);
+        if (!fullRoutes.empty()) {
+            const auto &full = fullRoutes.front();
+            if (std::none_of(result.begin(), result.end(), [&](const auto &c) { return c.start == full.start && c.goal == full.goal; }))
+                result.push_back(full);
+        }
         return result;
     }
 
@@ -374,6 +388,10 @@ struct Search {
 }
 
 int main() {
-    try { Search(std::cin).run(); }
+    try {
+        while (std::cin >> std::ws && std::cin.peek() != std::char_traits<char>::eof()) {
+            Search(std::cin).run();
+        }
+    }
     catch (const std::exception &error) { std::cerr << error.what() << '\n'; return 1; }
 }

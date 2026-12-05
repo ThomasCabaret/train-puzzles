@@ -1,6 +1,7 @@
 import { examples } from '../model/examples.js';
 import { compileNetwork } from '../model/network.js';
-import { compileState, evaluateGoal } from '../model/state.js';
+import { compileState } from '../model/state.js';
+import { evaluateAbstractGoal } from '../model/abstract-goal.js';
 import { split, couple, couplingTransitions, applyLogicalAction } from '../model/transitions.js';
 import { condition, mappedPlacement } from './placement.js';
 import { destinations } from './planner.js';
@@ -35,7 +36,7 @@ export class RailwaySession {
   groupOf(vehicle) { return this.logical.vehicles.get(vehicle)?.group; }
   plan(vehicle) { return destinations(this.logical, this.placement, this.groupOf(vehicle), { ...this.planOptions, stops: this.stops }); }
   get couplings() { return [...couplingTransitions(condition(this.logical, this.placement))]; }
-  get solved() { return evaluateGoal(this.logical, this.puzzle.goal); }
+  get solved() { return evaluateAbstractGoal(this.logical, this.puzzle.goal); }
   get refined() { return refine(this.logical, this.placement, this.stops); }
   remember() { this.history.push(this.snapshot()); this.history = this.history.slice(-100); }
   toggle(action) {

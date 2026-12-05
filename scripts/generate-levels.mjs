@@ -1,25 +1,28 @@
 import { createHash } from 'node:crypto';
-import { spawnSync } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { access, mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buffer, compileNetwork, link, turnout } from '../model/network.js';
 import { graduationGrid } from '../model/grid.js';
-import { exchangeGoal } from '../model/grid-catalog.js';
+import { compileGridGoal } from '../model/grid-goal.js';
 import { shortestGridRoute } from '../model/grid-search.js';
 import { GridSession, projectGrid } from '../presentation/grid-session.js';
+import { planarSwitchFamilies } from './general-level-topologies.mjs';
+import { runGeneralCampaign } from './general-level-campaign.mjs';
 
-const options = { cases: 2460, units: 12, states: 40000, goals: 20, verify: 12, out: 'artifacts/level-search', cxx: 'g++' };
+const options = { cases: 2460, units: 12, states: 40000, goals: 20, verify: 12, jobs: 1, profile: 'compact', out: 'artifacts/level-search', cxx: 'g++' };
 const args = process.argv.slice(2);
 for (let i = 0; i < args.length; i += 2) {
   const key = args[i].slice(2), value = args[i + 1];
   if (!args[i].startsWith('--') || !Object.hasOwn(options, key) || !value) throw Error(`Option invalide ${args[i]}`);
   options[key] = typeof options[key] === 'number' ? Number(value) : value;
 }
-for (const key of ['cases', 'units', 'states', 'goals', 'verify']) {
+for (const key of ['cases', 'units', 'states', 'goals', 'verify', 'jobs']) {
   if (!Number.isSafeInteger(options[key]) || options[key] < (key === 'verify' ? 0 : 1)) throw Error(`Valeur invalide pour --${key}.`);
 }
 if (options.units > 24) throw Error('La recherche native prend en charge au plus 24 unités.');
+if (!['compact', 'extended', 'general'].includes(options.profile)) throw Error('Profil de recherche inconnu.');
 
 const ends = (junction, port = 'end') => ({ junction, port });
 const track = (id, from, to, min, max, admits) => ({ id, from, to, min, max, ...(admits && { admits }) });
@@ -73,6 +76,65 @@ const families = [
   }
 ];
 
+if (options.profile !== 'compact') {
+  // A tree of three turnouts, with two choices for the middle turnout's stem.
+  const tree = (name, stem, branches, symmetric) => ({
+    name,
+    junctions: [
+      turnout('J', 'a', ['b', 'west']), turnout('K', stem, branches), turnout('M', 'e', ['d', 'east']),
+      ...['A', 'B', 'C', 'D', 'E'].map(buffer)
+    ],
+    tracks: [
+      track('west', ends('J', 'west'), ends('K', 'west'), 1, 4),
+      track('east', ends('K', 'east'), ends('M', 'east'), 1, 4),
+      track('a', ends('J', 'a'), ends('A'), 1, 4), track('b', ends('J', 'b'), ends('B'), 1, 4),
+      track('c', ends('K', 'c'), ends('C'), 1, 4),
+      track('d', ends('M', 'd'), ends('D'), 1, 4), track('e', ends('M', 'e'), ends('E'), 1, 4)
+    ],
+    symmetric
+  });
+  const triangle = (name, stem, branches, symmetric) => ({
+    name,
+    junctions: [
+      turnout('J', stem, branches), turnout('K', 'b', ['jk', 'km']), turnout('M', 'c', ['km', 'mj']),
+      ...['A', 'B', 'C'].map(buffer)
+    ],
+    tracks: [
+      track('jk', ends('J', 'jk'), ends('K', 'jk'), 1, 4),
+      track('km', ends('K', 'km'), ends('M', 'km'), 1, 4),
+      track('mj', ends('M', 'mj'), ends('J', 'mj'), 1, 4),
+      track('a', ends('J', 'a'), ends('A'), 1, 4), track('b', ends('K', 'b'), ends('B'), 1, 4),
+      track('c', ends('M', 'c'), ends('C'), 1, 4)
+    ],
+    symmetric
+  });
+  families.push(
+    tree('tiroirs-en-chaîne', 'west', ['east', 'c'], () => true),
+    tree('tiroirs-en-étoile', 'c', ['west', 'east'], ([west, east, a, b, , d, e]) =>
+      west < east || (west === east && (a < e || (a === e && b <= d)))),
+    triangle('triangle-à-tiroirs', 'a', ['jk', 'mj'], ([jk, km, mj]) => jk <= km && km <= mj),
+    triangle('triangle-à-rebroussement', 'jk', ['a', 'mj'], () => true),
+    {
+      name: 'double-évitement',
+      junctions: [
+        turnout('J', 'left', ['upper1', 'lower1']), turnout('K', 'middle', ['upper1', 'lower1']),
+        turnout('M', 'middle', ['upper2', 'lower2']), turnout('N', 'right', ['upper2', 'lower2']),
+        buffer('L'), buffer('R')
+      ],
+      tracks: [
+        track('left', ends('J', 'left'), ends('L'), 1, 4), track('right', ends('N', 'right'), ends('R'), 1, 4),
+        track('upper1', ends('J', 'upper1'), ends('K', 'upper1'), 1, 5),
+        track('lower1', ends('J', 'lower1'), ends('K', 'lower1'), 1, 5),
+        track('upper2', ends('M', 'upper2'), ends('N', 'upper2'), 1, 5),
+        track('lower2', ends('M', 'lower2'), ends('N', 'lower2'), 1, 5),
+        track('middle', ends('K', 'middle'), ends('M', 'middle'), 1, 4)
+      ],
+      symmetric: ([left, right, u1, l1, u2, l2]) => u1 <= l1 && u2 <= l2 &&
+        (left < right || (left === right && (u1 < u2 || (u1 === u2 && l1 <= l2))))
+    }
+  );
+}
+
 function* dimensions(family, values = [], total = 0) {
   const segment = family.tracks[values.length];
   if (!segment) {
@@ -123,6 +185,21 @@ function command(program, args, input) {
   if (run.status !== 0) throw Error(run.stderr || `${program} a échoué.`);
   return run.stdout;
 }
+function searchBatch(program, inputs) {
+  return new Promise((resolve, reject) => {
+    const child = spawn(program, [], { windowsHide: true });
+    let output = '', errors = '';
+    child.stdout.setEncoding('utf8').on('data', chunk => { output += chunk; });
+    child.stderr.setEncoding('utf8').on('data', chunk => { errors += chunk; });
+    child.on('error', reject);
+    child.stdin.on('error', reject);
+    child.on('close', code => {
+      if (code !== 0) reject(Error(errors || `Le solveur a échoué (${code}).`));
+      else resolve(output.trim().split('\n'));
+    });
+    child.stdin.end(inputs.join('\n') + '\n');
+  });
+}
 function decode(grid, layout) {
   return layout.map((path, i) => {
     const locations = path.map(code => grid.cells[Math.abs(code)]);
@@ -152,7 +229,7 @@ function verify(candidate, definition) {
   const { logical, placement } = projectGrid(startGrid, initial);
   const puzzle = { id: definition.id, definition, initial: logical.state, placement, goal: { type: 'all', goals: goal } };
   const session = new GridSession(puzzle), { grid } = session;
-  const result = shortestGridRoute(grid, session.initial, state => exchangeGoal(grid, puzzle, state), { limit: 150000 });
+  const result = shortestGridRoute(grid, session.initial, session.goal.matches, { limit: 150000 });
   if (result.status !== 'solved') return { status: result.status, expanded: result.expanded };
   const actions = result.steps.map(turn => {
     if (turn.type) {
@@ -170,7 +247,7 @@ function verify(candidate, definition) {
       *moves(...args) { for (const turn of grid.moves(...args)) if (avoids(turn)) yield turn; },
       *maneuvers(state) { for (const turn of grid.maneuvers(state)) if (avoids(turn)) yield turn; }
     };
-    const result = shortestGridRoute(restricted, session.initial, state => exchangeGoal(grid, puzzle, state), { limit: 150000 });
+    const result = shortestGridRoute(restricted, session.initial, compileGridGoal(restricted, puzzle.goal).matches, { limit: 150000 });
     return { segment, status: result.status, moves: result.maneuvers, expanded: result.expanded };
   });
   return { status: session.solved && session.count === candidate.moves && candidate.required.every(s => used.has(s)) ? 'verified' : 'mismatch',
@@ -178,7 +255,7 @@ function verify(candidate, definition) {
 }
 
 const root = resolve(options.out), checkpoints = join(root, 'cases');
-await mkdir(checkpoints, { recursive: true });
+await mkdir(options.profile === 'general' ? root : checkpoints, { recursive: true });
 const nativeSource = fileURLToPath(new URL('./search-levels.cpp', import.meta.url));
 const digest = createHash('sha256').update('native-grid-v1');
 for (const url of [new URL('./search-levels.cpp', import.meta.url), new URL('../model/grid.js', import.meta.url), new URL('../model/network.js', import.meta.url)]) {
@@ -202,55 +279,101 @@ async function load(path) {
   try { return JSON.parse(await readFile(path, 'utf8')); }
   catch (error) { if (error.code !== 'ENOENT') throw error; }
 }
-const records = [];
-const shortlist = (compare = rank) => records.flatMap(record => record.candidates.slice().sort(compare).slice(0, 1)
-  .map(candidate => ({ ...candidate, definition: record.definition, states: record.states }))).sort(compare);
-const planned = cases.slice(0, options.cases);
-let resumed = 0;
-const started = performance.now();
-for (const [i, test] of planned.entries()) {
-  const def = definition(test);
-  const topology = createHash('sha256').update(JSON.stringify(def)).digest('hex').slice(0, 8);
-  const path = join(checkpoints, `${def.id}-${topology}-${revision}-${options.states}-${options.goals}.json`);
-  let record = await load(path);
-  if (record) resumed++;
-  else {
-    const grid = graduationGrid(compileNetwork(def));
-    const native = JSON.parse(command(binary, [], nativeInput(grid, test)));
-    record = { ...native, definition: def, family: test.family.name, lengths: test.lengths, units: test.units,
-      candidates: native.candidates.map(c => decorate(c, grid, test)).sort(rank) };
-    await save(path, record);
+if (options.profile === 'general') {
+  const specialFamilies = families.filter(family => ['évitement', 'double-évitement', 'boucle-filtrée'].includes(family.name));
+  families.splice(0, families.length, ...planarSwitchFamilies(), ...specialFamilies);
+  const campaignHash = createHash('sha256').update(revision);
+  for (const path of ['./general-level-topologies.mjs', './general-level-campaign.mjs', './generate-levels.mjs']) {
+    campaignHash.update(await readFile(new URL(path, import.meta.url)));
   }
-  records.push(record);
-  if ((i + 1) % 40 === 0 || i + 1 === planned.length) {
+  await runGeneralCampaign({
+    options, families, revision: campaignHash.digest('hex').slice(0, 12), verify,
+    load: filename => load(join(root, filename)),
+    save: (filename, data) => save(join(root, filename), data),
+    async explore(tests) {
+      const definitions = tests.map(definition);
+      const grids = definitions.map(def => graduationGrid(compileNetwork(def)));
+      const output = await searchBatch(binary, grids.map((grid, i) => nativeInput(grid, tests[i])));
+      if (output.length !== tests.length) throw Error('Nombre inattendu de résultats du solveur.');
+      return output.map((line, i) => {
+        const test = tests[i], native = JSON.parse(line);
+        const allTracks = (1 << test.family.tracks.length) - 1;
+        const best = native.candidates.find(item => item.required === allTracks) || native.candidates[0];
+        const candidate = best && { ...decorate(best, grids[i], test), definition: definitions[i], states: native.states };
+        return { test, native, candidate };
+      });
+    }
+  });
+} else await runLegacyCampaign();
+
+async function runLegacyCampaign() {
+  const records = [];
+  const shortlist = (compare = rank) => records.flatMap(record => record.candidates.slice().sort(compare).slice(0, 1)
+    .map(candidate => ({ ...candidate, definition: record.definition, states: record.states }))).sort(compare);
+  const planned = cases.slice(0, options.cases);
+  let resumed = 0;
+  const started = performance.now();
+  async function exploreBatch(tests) {
+    const entries = await Promise.all(tests.map(async test => {
+      const def = definition(test);
+      const topology = createHash('sha256').update(JSON.stringify(def)).digest('hex').slice(0, 8);
+      const path = join(checkpoints, `${def.id}-${topology}-${revision}-${options.states}-${options.goals}.json`);
+      const record = await load(path);
+      return { test, def, path, record };
+    }));
+    const pending = entries.filter(entry => !entry.record);
+    resumed += entries.length - pending.length;
+    if (pending.length) {
+      const grids = pending.map(({ def }) => graduationGrid(compileNetwork(def)));
+      const output = await searchBatch(binary, grids.map((grid, i) => nativeInput(grid, pending[i].test)));
+      if (output.length !== pending.length) throw Error('Nombre inattendu de résultats du solveur.');
+      await Promise.all(pending.map(async (entry, i) => {
+        const { test, def, path } = entry;
+        const native = JSON.parse(output[i]);
+        entry.record = { ...native, definition: def, family: test.family.name, lengths: test.lengths, units: test.units,
+          candidates: native.candidates.map(c => decorate(c, grids[i], test)).sort(rank) };
+        await save(path, entry.record);
+      }));
+    }
+    return entries.map(entry => entry.record);
+  }
+  const batchSize = 24;
+  for (let offset = 0; offset < planned.length; offset += batchSize * options.jobs) {
+    const batchJobs = [];
+    for (let job = 0; job < options.jobs && offset + job * batchSize < planned.length; job++) {
+      const start = offset + job * batchSize;
+      batchJobs.push(exploreBatch(planned.slice(start, start + batchSize)));
+    }
+    for (const batch of await Promise.all(batchJobs)) records.push(...batch);
     const best = shortlist();
-    console.log(`${i + 1}/${planned.length} réseaux · ${best.length} avec candidats · maximum ${Math.max(0, ...records.map(r => r.candidates.reduce((n, c) => Math.max(n, c.moves), 0)))} manœuvres`);
-    await save(join(root, 'progress.json'), { planned: planned.length, completed: i + 1, resumed, candidates: best.slice(0, 30) });
+    const maximum = records.reduce((highest, r) => Math.max(highest, ...r.candidates.map(c => c.moves)), 0);
+    console.log(`${records.length}/${planned.length} réseaux · ${best.length} avec candidats · maximum ${maximum} manœuvres`);
+    await save(join(root, 'progress.json'), { planned: planned.length, completed: records.length, resumed, candidates: best.slice(0, 30) });
   }
+  const ranked = shortlist();
+  const longest = shortlist((a, b) => b.moves - a.moves || rank(a, b));
+  const toVerify = new Map();
+  for (const candidate of [longest[0], ...ranked.slice(0, 6),
+    ...families.map(family => ranked.find(item => item.family === family.name)), ...ranked]) {
+    if (!candidate || toVerify.size >= options.verify) continue;
+    const key = JSON.stringify([candidate.definition.id, candidate.start, candidate.goal]);
+    toVerify.set(key, candidate);
+  }
+  const verified = [];
+  for (const candidate of toVerify.values()) {
+    let check;
+    try { check = verify(candidate, candidate.definition); }
+    catch (error) { check = { status: 'invalid', error: error.message }; }
+    verified.push({ ...candidate, check });
+    console.log(`${check.status} · ${candidate.family} ${candidate.lengths.join('/')} · ${candidate.moves} manœuvres`);
+    await save(join(root, 'verified.json'), verified);
+  }
+  const result = {
+    options, revision, tested: records.length, resumed, limited: records.filter(r => r.status === 'limit').length,
+    searchedGoals: records.reduce((sum, r) => sum + r.goals, 0), states: records.reduce((sum, r) => sum + r.states, 0),
+    edges: records.reduce((sum, r) => sum + r.edges, 0), seconds: Math.round((performance.now() - started) / 100) / 10,
+    withCandidates: ranked.length, ranked: ranked.slice(0, 50), longest: longest.slice(0, 10), verified
+  };
+  await save(join(root, 'campaign.json'), result);
+  console.log(`Rapport ${join(root, 'campaign.json')}`);
 }
-const ranked = shortlist();
-const longest = shortlist((a, b) => b.moves - a.moves || rank(a, b));
-const toVerify = new Map();
-for (const candidate of [longest[0], ...ranked.slice(0, 6),
-  ...families.map(family => ranked.find(item => item.family === family.name)), ...ranked]) {
-  if (!candidate || toVerify.size >= options.verify) continue;
-  const key = JSON.stringify([candidate.definition.id, candidate.start, candidate.goal]);
-  toVerify.set(key, candidate);
-}
-const verified = [];
-for (const candidate of toVerify.values()) {
-  let check;
-  try { check = verify(candidate, candidate.definition); }
-  catch (error) { check = { status: 'invalid', error: error.message }; }
-  verified.push({ ...candidate, check });
-  console.log(`${check.status} · ${candidate.family} ${candidate.lengths.join('/')} · ${candidate.moves} manœuvres`);
-  await save(join(root, 'verified.json'), verified);
-}
-const result = {
-  options, revision, tested: records.length, resumed, limited: records.filter(r => r.status === 'limit').length,
-  searchedGoals: records.reduce((sum, r) => sum + r.goals, 0), states: records.reduce((sum, r) => sum + r.states, 0),
-  edges: records.reduce((sum, r) => sum + r.edges, 0), seconds: Math.round((performance.now() - started) / 100) / 10,
-  withCandidates: ranked.length, ranked: ranked.slice(0, 50), longest: longest.slice(0, 10), verified
-};
-await save(join(root, 'campaign.json'), result);
-console.log(`Rapport ${join(root, 'campaign.json')}`);

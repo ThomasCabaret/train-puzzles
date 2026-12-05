@@ -1,9 +1,10 @@
-import { writeFile, readFile } from 'node:fs/promises';
-import { bridgeExactFinish, demonstrationEndsAllowed, gridCatalog, exchangeGoal } from '../model/grid-catalog.js';
+import { writeFile, readFile, rename, rm } from 'node:fs/promises';
+import { bridgeExactFinish, demonstrationEndsAllowed, gridCatalog } from '../model/grid-catalog.js';
 import { crossingFinish } from '../model/crossings.js';
 import { tutorialFinish } from '../model/tutorial.js';
 import { shortestGridRoute, reconstructGridRoute } from '../model/grid-search.js';
 import { GridSession } from '../presentation/grid-session.js';
+import { updateGridSolution } from './update-grid-solution.mjs';
 
 const args = process.argv.slice(2);
 const [mode, packedFile] = args.filter(arg => !arg.startsWith('--'));
@@ -14,7 +15,7 @@ const session = new GridSession(puzzle), { grid } = session;
 const targets = puzzle.wagons ? crossingFinish(grid, puzzle) :
   mode === 'tutorial' ? [tutorialFinish(grid)] :
   mode === 'bridge' ? [bridgeExactFinish(grid, session.initial)] : [];
-const goal = state => targets.length ? targets.some(t => t.key === state.key) : exchangeGoal(grid, puzzle, state);
+const goal = state => session.goal.matches(state) && (!targets.length || targets.some(t => t.key === state.key));
 const clearTurnouts = state => demonstrationEndsAllowed(grid, puzzle, state);
 const finish = clear ? state => goal(state) && clearTurnouts(state) : goal;
 let result;
@@ -55,10 +56,13 @@ if (park && (bufferTarget ? final.key !== bufferTarget.key : !clearTurnouts(fina
   parking.push(...parked.steps.map(toAction));
 }
 const dataFile = new URL('../model/grid-solutions.js', import.meta.url);
-// The module is served directly on GitHub Pages and kept human readable.
-const current = (await import(dataFile)).gridSolutions;
-const data = { ...current, [mode]: { maneuvers: result.maneuvers, actions, parking } };
-const format = actions => actions.map(action => '    ' + JSON.stringify(action)).join(',\n');
-await writeFile(dataFile, 'export const gridSolutions = {\n' + Object.entries(data).map(([id, value]) =>
-  `  ${JSON.stringify(id)}: { maneuvers: ${value.maneuvers}, actions: [\n${format(value.actions)}\n  ]${value.parking?.length ? `, parking: [\n${format(value.parking)}\n  ]` : ''} }`).join(',\n') + '\n};\n');
+const source = await readFile(dataFile, 'utf8');
+const updated = updateGridSolution(source, mode, { maneuvers: result.maneuvers, actions, parking });
+const temporary = new URL(`./grid-solutions.${process.pid}.tmp`, dataFile);
+try {
+  await writeFile(temporary, updated);
+  await rename(temporary, dataFile);
+} finally {
+  await rm(temporary, { force: true });
+}
 console.log(`${mode} · ${result.maneuvers} manœuvres, ${actions.length} interactions${result.expanded ? `, ${result.expanded} états` : ''}`);

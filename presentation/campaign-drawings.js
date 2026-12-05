@@ -89,7 +89,7 @@ function longTriangle() {
     a: siding(j, p(-.6, -.8), 2), b: siding(k, p(.6, -.8), 1),
     c: [m, p(m.x, m.y + 1)]
   }, p(216, 129), [0, 0, 432, 429], {
-    labelOffsets: { jk: [0, 55], km: [68, 0], mj: [-68, 0], a: [-49, 0], b: [60, 0], c: [65, 1] }
+    labelOffsets: { jk: [0, -62], km: [68, 0], mj: [-68, 0], a: [-25, -56], b: [40, -51], c: [80, 1] }
   });
 }
 

@@ -1,7 +1,8 @@
 import { compileNetwork } from '../model/network.js';
-import { compileState, evaluateGoal } from '../model/state.js';
+import { compileState } from '../model/state.js';
 import { graduationGrid, segmentWalk } from '../model/grid.js';
-import { exchangeGoal } from '../model/grid-catalog.js';
+import { compileGridGoal } from '../model/grid-goal.js';
+import { stableJSON } from '../model/canonical.js';
 
 const abs = Math.abs;
 const idOf = (grid, g) => grid.stock[g.rank].id;
@@ -74,14 +75,17 @@ export class GridSession {
     this.puzzle = puzzle;
     this.model = compileNetwork(puzzle.definition);
     this.grid = graduationGrid(this.model);
+    this.goal = compileGridGoal(this.grid, puzzle.goal);
     this.initial = this.grid.fromPlacement(compileState(this.model, puzzle.initial), puzzle.placement);
+    this.saveSignature = stableJSON({ network: this.model.signature, initial: this.initial.key, goal: puzzle.goal });
     this.current = this.initial;
     this.count = 0;
     this.history = [];
     this.future = [];
     this.projections = new WeakMap();
     if (saved) {
-      if (![2, 3, 4].includes(saved.version) || saved.signature !== this.model.signature) throw Error('Sauvegarde incompatible.');
+      const signature = saved.version === 5 ? this.saveSignature : this.model.signature;
+      if (![2, 3, 4, 5].includes(saved.version) || saved.signature !== signature) throw Error('Sauvegarde incompatible.');
       const load = snapshot => {
         const logical = compileState(this.model, snapshot.logical);
         if (!logical.zone.accepts(snapshot.placement) || !Number.isSafeInteger(snapshot.count) || snapshot.count < 0) throw Error('Sauvegarde invalide.');
@@ -89,19 +93,21 @@ export class GridSession {
       };
       Object.assign(this, load(saved.current));
       for (const [source, stack] of [[saved.history, this.history], [saved.future, this.future]]) {
+        const undoing = stack === this.history;
         let neighbor = this;
         for (const item of (Array.isArray(source) ? source : []).toReversed()) {
-          try {
-            const snapshot = load(item);
-            const [from, to] = stack === this.history ? [snapshot, neighbor] : [neighbor, snapshot];
-            if (saved.version < 4 && to.count === 0 && to.current.key === this.initial.key) break;
-            if (!consecutive(this.grid, from, to)) break;
-            stack.push(snapshot);
-            neighbor = snapshot;
-          } catch { break; }
+          // Old saves could keep snapshots from before a restart.
+          if (saved.version < 4 && undoing && neighbor.count === 0 && neighbor.current.key === this.initial.key) break;
+          const snapshot = load(item);
+          const [from, to] = undoing ? [snapshot, neighbor] : [neighbor, snapshot];
+          if (!consecutive(this.grid, from, to)) throw Error('Historique incompatible.');
+          stack.push(snapshot);
+          neighbor = snapshot;
         }
         stack.reverse();
       }
+      const start = this.history[0] || this;
+      if (start.count !== 0 || start.current.key !== this.initial.key) throw Error('Départ de la sauvegarde incompatible.');
     }
     this.updateProjection();
   }
@@ -115,26 +121,15 @@ export class GridSession {
     return { logical: logical.state, placement, count };
   }
   serialize() {
-    return { version: 4, signature: this.model.signature, current: this.snapshot(),
+    return { version: 5, signature: this.saveSignature, current: this.snapshot(),
       history: this.history.map(item => this.snapshot(item)), future: this.future.map(item => this.snapshot(item)) };
   }
   groupOf(vehicle) { return this.logical.vehicles.get(vehicle)?.group; }
   get couplings() {
     return [...this.grid.couplings(this.current)].filter(t => t.type === 'couple').map(t => ({ action: actionFor(this.grid, t) }));
   }
-  get engineAtStart() {
-    if (!this.puzzle.engineHome) return false;
-    const { segment, start, end } = this.puzzle.engineHome;
-    const g = this.current.groups.find(p => p.members.some(m => abs(m) === this.grid.stockIndex.L));
-    return g.members.length === 1 && g.cells.every(c => {
-      const cell = this.grid.cells[abs(c)];
-      return cell.segment === segment && cell.offset >= start && cell.offset < end;
-    });
-  }
-  get solved() {
-    return this.puzzle.goal.goals.every(goal => goal.type === 'onSegment') ?
-      exchangeGoal(this.grid, this.puzzle, this.current) : evaluateGoal(this.logical, this.puzzle.goal);
-  }
+  get solved() { return this.goal.matches(this.current); }
+  get goalProgress() { return this.goal.progress(this.current); }
   remember() {
     this.history.push({ current: this.current, count: this.count });
     this.future.length = 0;

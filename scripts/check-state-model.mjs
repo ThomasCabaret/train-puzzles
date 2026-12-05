@@ -1,6 +1,7 @@
 import { mkdir, writeFile } from 'node:fs/promises';
 import { compileNetwork } from '../model/network.js';
-import { compileState, evaluateGoal } from '../model/state.js';
+import { compileState } from '../model/state.js';
+import { evaluateAbstractGoal } from '../model/abstract-goal.js';
 import { examples } from '../model/examples.js';
 
 const report = examples.map(example => {
@@ -10,7 +11,7 @@ const report = examples.map(example => {
     puzzle: example.id, title: example.title, source: example.source,
     segments: model.definition.segments.length, junctions: model.definition.junctions.filter(j => j.kind !== 'buffer').length,
     vehicles: model.definition.stock.length, components: state.groups.size,
-    initialStateFeasible: true, initiallySolved: evaluateGoal(state, example.goal),
+    initialStateFeasible: true, initiallySolved: evaluateAbstractGoal(state, example.goal),
     slackDomains: Object.fromEntries(state.zone.variables.map(name => [name, state.zone.bounds(name)])),
     assumptions: example.assumptions,
     scope: 'Validation du réseau, de l’état initial et des prédicats ; aucune affirmation de solvabilité du puzzle.'

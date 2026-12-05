@@ -1,4 +1,5 @@
 import { gridSolutions } from './grid-solutions.js';
+import { formationLevels } from './formation-levels.js';
 
 // Counts of reachable physical layouts, with zero-cost coupling changes
 // factored out, measured by scripts/measure-levels.mjs and solve-crossings.
@@ -26,6 +27,7 @@ const difficultyOverrides = { 'crossing-two': 2, 'crossing-three': 2, bridge: 2 
 export const levelDifficulty = Object.fromEntries(ranked.map((id, rank) => [
   id, difficultyOverrides[id] ?? 1 + Math.round(5 * rank / (ranked.length - 1))
 ]));
+for (const puzzle of Object.values(formationLevels)) levelDifficulty[puzzle.id] = puzzle.difficulty;
 
 const paths = { 'crossing-two': 'crossing', 'school-y': 'school' };
 const crossing = ['crossing-one', 'crossing-two', 'crossing-three'];

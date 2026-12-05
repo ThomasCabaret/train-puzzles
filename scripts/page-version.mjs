@@ -5,11 +5,18 @@ export const probeInterval = 4000;
 export const releaseFallbackKey = '_release';
 
 // Inlined into the HTML so even an old, cached page can check its revision.
-export function initializePageVersion({ revision, builtAt, page, released, slots, interval, languageKey, fallbackKey }) {
+export function initializePageVersion({ revision, builtAt, page, released, slots, interval, languageKey, fallbackKey, tutorial }) {
   const original = new URL(location.href);
-  const localePath = page.includes('/') ? page.split('/')[0] + '/' : '';
-  const root = new URL('../'.repeat((released ? 2 : 0) + (localePath ? 1 : 0)) || './', original);
-  const pagePath = page.endsWith('index.html') && original.pathname.endsWith('/') ? localePath || './' : page;
+  const localePath = page.match(/^(?:fr|en)\//)?.[0] || '';
+  const directory = page.slice(0, page.lastIndexOf('/') + 1);
+  if (page.endsWith('index.html') && !original.pathname.endsWith('.html') && !original.pathname.endsWith('/')) {
+    original.pathname += '/';
+    location.replace(original);
+    return;
+  }
+  const depth = page.split('/').length - 1 + (released ? 2 : 0);
+  const root = new URL('../'.repeat(depth) || './', original);
+  const pagePath = page.endsWith('index.html') && original.pathname.endsWith('/') ? directory || './' : page;
   const withLocation = path => {
     const url = new URL(path, root);
     url.search = original.search;
@@ -18,13 +25,20 @@ export function initializePageVersion({ revision, builtAt, page, released, slots
   };
   if (released) {
     // Keep relative links rooted at the site, and bookmarks at the stable URL.
-    document.querySelector('base').href = new URL(localePath, root).href;
+    document.querySelector('base').href = new URL(directory, root).href;
     history.replaceState(history.state, '', withLocation(pagePath));
   }
   const failedRevision = original.searchParams.get(fallbackKey);
   if (failedRevision) {
     original.searchParams.delete(fallbackKey);
     history.replaceState(history.state, '', withLocation(pagePath));
+  }
+
+  let firstPuzzle;
+  if (tutorial && !original.searchParams.has(tutorial.query)) {
+    try {
+      if (localStorage.getItem(tutorial.key) === '1') firstPuzzle = tutorial.firstPuzzle;
+    } catch { /* Storage can be disabled. */ }
   }
 
   // A language in the path is explicit. Otherwise use the saved choice,
@@ -37,9 +51,13 @@ export function initializePageVersion({ revision, builtAt, page, released, slots
         .map(tag => tag?.toLowerCase().split('-')[0]).find(language => language === 'fr' || language === 'en');
     }
     if (preference === 'en') {
-      location.replace(withLocation(`en/${pagePath === './' ? '' : pagePath}`));
+      location.replace(withLocation(`en/${firstPuzzle || (pagePath === './' ? '' : pagePath)}`));
       return;
     }
+  }
+  if (firstPuzzle) {
+    location.replace(withLocation(localePath + firstPuzzle));
+    return;
   }
 
   // Follow in-game links within the displayed release. Direct visits, bookmarks
@@ -51,7 +69,7 @@ export function initializePageVersion({ revision, builtAt, page, released, slots
     if (!/^\.\/[a-z][a-z0-9-]*\.html(?:[?#].*)?$/.test(href) ||
         (link.target && link.target !== '_self') || link.hasAttribute('download')) return;
     event.preventDefault();
-    location.assign(new URL(`releases/${revision}/${localePath}${href.slice(2)}`, root));
+    location.assign(new URL(`releases/${revision}/${directory}${href.slice(2)}`, root));
   });
 
   let pending = false;
@@ -90,10 +108,11 @@ export function initializePageVersion({ revision, builtAt, page, released, slots
 
 export function recoverMissingRelease(pages, fallbackKey) {
   const url = new URL(location.href);
-  const match = url.pathname.match(/^(.*\/)releases\/([0-9a-f]{12})\/((?:fr\/|en\/)?)([^/]*)$/);
+  const match = url.pathname.match(/^(.*\/)releases\/([0-9a-f]{12})\/((?:fr\/|en\/)?)(.*)$/);
   if (!match) return;
   const [, root, revision, localePath, file] = match;
-  if (!pages.includes(file || 'index.html')) return;
+  const page = !file || file.endsWith('/') ? `${file}index.html` : file;
+  if (!pages.includes(page)) return;
   url.pathname = root + localePath + file;
   // If the version marker is briefly ahead of the published files, do not
   // bounce straight back to the same missing release.

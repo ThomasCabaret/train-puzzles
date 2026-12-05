@@ -10,7 +10,7 @@ import { evaluateGoal } from '../model/state.js';
 import { validateDrawing } from '../presentation/safety.js';
 import { boardGestures } from './board-gestures.js';
 import { objectivePreview } from './objective-preview.js';
-import { startTutorial } from './tutorial.js';
+import { startTutorial, tutorialPage } from './tutorial.js';
 import { portraitQuery, setupPortrait } from './portrait-layout.js';
 import { setupBoardFrame } from './board-frame.js';
 
@@ -30,7 +30,8 @@ let drawing = inPortrait() ? mobileDrawing : desktopDrawing;
 const stockStyle = drawing.stockStyle || defaultStockStyle;
 const scene = (logical, placement) => makeScene(logical, placement, drawing);
 const animationScene = (leg, fraction) => makeAnimationScene(leg, fraction, drawing);
-const storageKey = `les-aiguilleurs:${puzzle.id}:grid:${mode === 'crossing-three' ? 'v2' : 'v1'}`;
+const saveVersion = puzzle.saveVersion ?? (mode === 'crossing-three' ? 2 : 1);
+const storageKey = `les-aiguilleurs:${puzzle.id}:grid:v${saveVersion}`;
 const oldKey = isSchool ? `les-aiguilleurs:${puzzle.id}:mouse:v1` : isBridge ? 'les-aiguilleurs:bridge-mouse:v1' : null;
 const names = puzzle.labels || { west: t('Voie de gauche'), east: t('Voie de droite'), siding: t('Petit garage'), lead: t('Zone de dégagement'), main: t('Voie principale'), left: t('Arc gauche'), right: t('Arc droit'), bridge: t('Sous le pont') };
 const portraitNames = { west: t('Tiroir du haut'), east: t('Voie du bas'), siding: t('Garage'), lead: t('Dégagement') };
@@ -261,7 +262,11 @@ function render(preserveStock = false) {
   const goalLabels = isTutorial
     ? [[t('B–A à gauche'), t('Wagons B et A attelés dans le tiroir gauche')], [t('Locomotive à droite'), t('Locomotive revenue sur la voie de droite')]]
     : isCampaign
-    ? puzzle.goal.goals.map(({ vehicle, segment }) => {
+    ? puzzle.goal.goals.map(({ type, vehicle, segment, order }) => {
+      if (type === 'formation') {
+        const wagons = order.slice(1).map(id => stockStyle[id].mark).join('–');
+        return [msg`Rame ${wagons}`, msg`Locomotive en tête, wagons ${wagons}, sur « ${t(names[segment])} »`];
+      }
       const { label } = stockStyle[vehicle];
       const short = t({ W1: 'Bleu', W2: 'Rouge', W3: 'Ocre' }[vehicle] || label);
       return [short, msg`${t(label)} sur « ${t(names[segment])} »`];
@@ -623,7 +628,7 @@ objectiveTools.className = 'objective-tools';
 objectiveTools.append(objectiveButton);
 if (!isTutorial) {
   const tutorialLink = document.createElement('a');
-  tutorialLink.href = './index.html';
+  tutorialLink.href = `${document.documentElement.hasAttribute('data-preview') ? '../' : './'}${tutorialPage}`;
   tutorialLink.className = 'objective-preview-button';
   tutorialLink.textContent = t('Voir le tutoriel');
   objectiveTools.append(tutorialLink);

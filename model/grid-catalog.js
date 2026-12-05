@@ -2,6 +2,7 @@ import { examples } from './examples.js';
 import { crossingPuzzle } from './crossings.js';
 import { campaignLevels } from './campaign-levels.js';
 import { tutorialPuzzle } from './tutorial.js';
+import { formationLevels } from './formation-levels.js';
 
 const example = (id, placement, engineHome) => ({ ...examples.find(item => item.id === id), placement, engineHome });
 const engineHome = { segment: 'base', start: 2, end: 4 };
@@ -14,7 +15,8 @@ export const gridCatalog = {
   bridge: example('low-bridge', { locomotive: 3, blue: 2, red: 2 }),
   'school-y': example('school-y', { locomotive: 2, green: 1, magenta: 1 }, engineHome),
   'school-triangle': example('school-triangle', { locomotive: 2, green: 1, magenta: 1 }, engineHome),
-  ...campaignLevels
+  ...campaignLevels,
+  ...formationLevels
 };
 
 export function demonstrationEndsAllowed(grid, puzzle, state) {

@@ -1,4 +1,13 @@
 export const gameMessages = {
+  'Voie d’arrivée': 'Arrival track',
+  'Voie de retour': 'Return track',
+  'Bras A': 'Branch A',
+  'Bras B': 'Branch B',
+  'Liaison AB': 'A–B link',
+  'Tiroir': 'Headshunt',
+  'Wagon vert': 'Green wagon',
+  'Rame {0}': 'Train {0}',
+  'Locomotive en tête, wagons {0}, sur « {1} »': 'Locomotive leading, wagons {0}, on “{1}”',
   "Voie de gauche": "Left track",
   "Voie de droite": "Right track",
   "Zone de dégagement": "Clearance section",

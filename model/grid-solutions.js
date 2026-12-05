@@ -1,7 +1,9 @@
 import { extendedCampaignSolutions } from './extended-campaign-solutions.js';
 import { tutorialSolution } from './tutorial.js';
+import { formationSolutions } from './formation-solutions.js';
 
 export const gridSolutions = {
+  ...formationSolutions,
   tutorial: tutorialSolution,
   "crossing-one": { maneuvers: 15, actions: [
     {"type":"split","group":"LA","at":1},

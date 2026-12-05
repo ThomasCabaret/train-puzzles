@@ -59,8 +59,11 @@ export function languageButton(className = '') {
   control.addEventListener('click', () => {
     try { localStorage.setItem(languagePreferenceKey, target); } catch { /* The explicit URL also selects the language. */ }
     const here = new URL(location.href);
-    const root = new URL(document.documentElement.dataset.localePath ? '../' : './', here);
-    const next = new URL(`${target}/${here.pathname.split('/').at(-1)}`, root);
+    const { dataset } = document.documentElement;
+    const directory = Object.hasOwn(dataset, 'preview') ? 'essais/' : '';
+    const depth = Number(Boolean(dataset.localePath)) + Number(Boolean(directory));
+    const root = new URL('../'.repeat(depth) || './', here);
+    const next = new URL(`${target}/${directory}${here.pathname.split('/').at(-1)}`, root);
     next.search = here.search;
     next.hash = here.hash;
     location.assign(next);

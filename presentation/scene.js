@@ -2,6 +2,7 @@ import { reverseGroup } from '../model/transitions.js';
 
 import { atDistance, boardGeometry, circularTrack, cubic, fitLength, lengthsAlong, measureRail, projectRail, railMark, point as p } from './rail-geometry.js';
 import { campaignDrawings } from './campaign-drawings.js';
+import { formationDrawing } from './formation-drawings.js';
 
 export const stockDrawing = { bodyWidth: 11, outlineWidth: 15, bodyInset: 25, hookRadius: 5, hookStemInset: 19 };
 
@@ -70,6 +71,7 @@ function schoolDrawing(west, east, north) {
 export const schoolYDrawing = schoolDrawing(6, 6, 1);
 export const schoolTriangleDrawing = schoolDrawing(1, 3, 4);
 export function drawingFor(puzzle) {
+  if (puzzle.family) return formationDrawing(puzzle);
   if (puzzle.id === 'tutorial') {
     const { tracks: { west, east, lead, siding }, unit } = drawCrossing(4, 4, 1, 1);
     return { unit, viewBox: [-10, 168, 540, 232], tracks: { west, east, siding: [...lead, ...siding.slice(1)] },
@@ -123,6 +125,7 @@ function fitPortrait(drawing, tracks, padding, labelOffsets = drawing.labelOffse
 }
 
 export function portraitDrawing(puzzle, drawing = drawingFor(puzzle)) {
+  if (puzzle.family) return formationDrawing(puzzle, true);
   if (puzzle.wagons || puzzle.id === 'tutorial') return portraitCrossing(drawing);
   const { tracks, unit } = drawing;
   const length = id => puzzle.definition.segments.find(segment => segment.id === id).length;
@@ -158,6 +161,7 @@ export const stockStyle = {
   W1: { label: 'Wagon bleu', mark: 'A', color: blue },
   W2: { label: 'Wagon rouge', mark: 'B', color: red },
   W3: { label: 'Wagon ocre', mark: 'C', color: '#d3b278' },
+  W4: { label: 'Wagon vert', mark: 'D', color: '#86bb9e' },
   X: { label: 'Wagon bleu', mark: 'A', color: blue },
   Y: { label: 'Wagon rouge', mark: 'B', color: red }
 };

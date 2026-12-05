@@ -4,11 +4,13 @@ import { GridSession, projectGrid } from '../presentation/grid-session.js';
 import { bridgeExactFinish, demonstrationEndsAllowed, gridCatalog, exchangeGoal } from '../model/grid-catalog.js';
 import { crossingFinish, crossingPuzzle } from '../model/crossings.js';
 import { tutorialFinish } from '../model/tutorial.js';
+import { formationPuzzle, formationTargets, initialFormation } from '../model/train-formation.js';
 import { shortestGridRoute } from '../model/grid-search.js';
 import { graduationGrid } from '../model/grid.js';
 import { buffer, turnout, compileNetwork } from '../model/network.js';
 import { prepareGridSolution } from '../presentation/grid-solution.js';
 import { gridSolutions } from '../model/grid-solutions.js';
+import { hasShortTurnoutLoop } from '../scripts/formation-audit.mjs';
 import { animationScene, scene, drawingFor, portraitDrawing, stockDrawing, bridgeDrawing } from '../presentation/scene.js';
 import { atDistance, railEdges } from '../presentation/rail-geometry.js';
 import { validateDrawing, bodyCollisions } from '../presentation/safety.js';
@@ -154,13 +156,31 @@ test('Croisement d’introduction · longueurs principales minimales et solution
 for (const mode of Object.keys(gridCatalog).filter(mode => !gridCatalog[mode].wagons)) {
   test(`${mode} · optimalité sans utiliser la trace enregistrée`, () => {
     const s = new GridSession(gridCatalog[mode]), { grid } = s;
-    const targets = mode === 'tutorial' ? [tutorialFinish(grid)] : [];
-    const goal = targets.length ? state => state.key === targets[0].key : state => exchangeGoal(grid, s.puzzle, state);
+    const contract = s.puzzle.goal.goals.find(goal => goal.type === 'formation');
+    const targets = contract ? formationTargets(grid, contract) : mode === 'tutorial' ? [tutorialFinish(grid)] : [];
+    const goal = state => exchangeGoal(grid, s.puzzle, state);
     const result = shortestGridRoute(grid, s.initial, goal, { targets });
     assert.equal(result.status, 'solved');
     assert.equal(result.maneuvers, gridSolutions[mode].maneuvers);
   });
 }
+
+test('Les tris commencent en désordre et arrivent dans l’ordre des lettres', () => {
+  for (const [id, initial] of [['tri-quatre-wagons', ['W4', 'W3', 'W2', 'W1']], ['tri-en-chicane', ['W2', 'W1', 'W3']]]) {
+    const puzzle = gridCatalog[id];
+    assert.deepEqual(puzzle.initial.groups[0].members.toReversed().map(member => member.vehicle), ['L', ...initial]);
+    assert.deepEqual(puzzle.goal.goals[0].order, ['L', ...initial.toSorted()]);
+  }
+  assert.deepEqual(gridCatalog['tri-quatre-wagons'].definition.segments.map(segment => segment.id), ['entry', 'exit', 'east']);
+});
+
+test('Le contrôle de conception détecte une boucle assez courte pour rattraper son propre attelage', () => {
+  const rejected = formationPuzzle({ id: 'ancienne-raquette', family: 'raquette', sizes: [5, 1, 1, 1, 1, 2], engine: 2, wagons: 2 });
+  assert(hasShortTurnoutLoop(initialFormation(rejected).grid));
+  for (const puzzle of Object.values(gridCatalog).filter(puzzle => puzzle.family)) {
+    assert(!hasShortTurnoutLoop(initialFormation(puzzle).grid), puzzle.id);
+  }
+});
 
 test('La liste de destinations inclut les déplacements locaux et les attelages possibles', () => {
   const s = new GridSession(gridCatalog['crossing-two']);

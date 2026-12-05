@@ -1,4 +1,5 @@
 import { t, msg, languageButton } from './i18n.js';
+import { tutorialPage } from './tutorial.js';
 
 export const portraitQuery = '(max-width: 700px) and (orientation: portrait)';
 
@@ -14,6 +15,7 @@ export function setupPortrait(media, { onChange, clearPreview, tutorial, unit, f
   const panelNext = panel.nextElementSibling;
   const levels = document.querySelector('.puzzle-nav').cloneNode(true);
   const options = document.createElement('div');
+  const preview = document.documentElement.hasAttribute('data-preview');
   const titleText = document.createElement('span');
   titleText.className = 'desktop-level-title';
   titleText.textContent = title.textContent;
@@ -51,11 +53,14 @@ export function setupPortrait(media, { onChange, clearPreview, tutorial, unit, f
 
   levels.id = 'portrait-levels';
   levels.className = 'portrait-control portrait-popover';
-  levels.prepend(Object.assign(document.createElement('a'), { href: './index.html', textContent: t('Tutoriel') }));
+  levels.prepend(Object.assign(document.createElement('a'), {
+    href: preview ? './index.html' : `./${tutorialPage}`,
+    textContent: preview ? t('Tous les essais') : t('Tutoriel')
+  }));
   if (tutorial) levels.firstElementChild.setAttribute('aria-current', 'page');
   options.id = 'portrait-options';
   options.className = 'portrait-control portrait-popover';
-  if (!tutorial) options.append(Object.assign(document.createElement('a'), { href: './index.html', textContent: t('Voir le tutoriel') }));
+  if (!tutorial) options.append(Object.assign(document.createElement('a'), { href: `${preview ? '../' : './'}${tutorialPage}`, textContent: t('Voir le tutoriel') }));
   const actions = [[t('Règles et sources'), 'rules-button'], ['Comment jouer', 'help-button'], ['Signaler un bug', 'report-button']];
   if (tutorial) actions.push(['Recommencer le tutoriel', 'tutorial-restart']);
   for (const [label, target] of actions) {

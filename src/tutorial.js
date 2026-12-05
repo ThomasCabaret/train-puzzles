@@ -1,4 +1,9 @@
 import { t, msg } from './i18n.js';
+
+export const tutorialPreferenceKey = 'les-aiguilleurs:tutorial-dismissed';
+export const tutorialQuery = 'tutorial';
+export const tutorialPage = `index.html?${tutorialQuery}=1`;
+
 const instructions = ({ towardsWagons, towardsEngine, wagonsSide, engineSide }) => [
   [t('Approcher les wagons'), msg`Glissez la locomotive ${towardsWagons}. Relâchez-la quand son fantôme touche le wagon B.`],
   [t('Dételer A et B'), t('Cliquez sur le point plein entre les wagons. Ils restent à leur place, désormais séparés.')],
@@ -24,6 +29,9 @@ export function startTutorial(steps, view) {
   const [outline, leader, tip] = arrow.children;
   const byId = id => document.getElementById(`tutorial-${id}`);
   const previous = byId('previous'), next = byId('next'), play = byId('play');
+  play.addEventListener('click', () => {
+    try { localStorage.setItem(tutorialPreferenceKey, '1'); } catch { /* The game is also playable without storage. */ }
+  });
   const cards = portrait => {
     const directions = portrait ? { towardsWagons: t('vers le haut'), towardsEngine: t('vers le bas'), wagonsSide: t('en haut'), engineSide: t('en bas') } :
       { towardsWagons: t('vers la gauche'), towardsEngine: t('vers la droite'), wagonsSide: t('à gauche'), engineSide: t('à droite') };

@@ -113,6 +113,8 @@
 .rail-stock.animating{pointer-events:none}
 .crossing-app .game.is-moving .coupler-toggle{pointer-events:none;opacity:.3}
 .board-stage{position:relative}
+.board-report{position:absolute;inset:auto var(--section-gutter) 6px auto;min-height:32px;padding:4px 6px;border:0;background:transparent;color:#151515;font-size:12px;cursor:pointer}
+.board-report:hover,.board-report:focus-visible{text-decoration:underline}
 #objective-layer{display:none;pointer-events:none}
 .showing-objective #objective-layer{display:block}
 .showing-objective :is(#stock-layer,#coupler-layer,#preview-layer,#reservation-layer,#route-layer,.victory){visibility:hidden}
@@ -169,6 +171,8 @@
 .crossing-app kbd{background:#242424;color:#dedede;border-color:#515151}
 .crossing-app dialog{max-width:680px;background:#242424;border-color:#707070;color:var(--ink)}
 .crossing-app dialog.report-dialog{max-width:440px}
+.crossing-app dialog.update-dialog{max-width:480px}
+.update-option{display:flex;align-items:center;gap:8px;cursor:pointer}
 .crossing-app dialog::backdrop{background:#060606b8}
 .crossing-app .dialog-header .eyebrow,.crossing-app .dialog-header button{color:#ddd}
 .crossing-app dialog p,.crossing-app dialog li{font-size:16px;line-height:1.6;color:#e2e2e2}

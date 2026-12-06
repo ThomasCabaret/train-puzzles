@@ -8,6 +8,7 @@
 #include <cstdlib>
 #include <iostream>
 #include <stdexcept>
+#include <string_view>
 #include <unordered_map>
 #include <unordered_set>
 #include <vector>
@@ -72,6 +73,7 @@ struct Candidate {
 
 struct Search {
     int cells, segments, engineLength, wagons, maxStates, maxGoals;
+    bool consists;
     std::array<Rail, maxCells + 1> rails{};
     std::array<std::array<int, codes>, codes> routes;
     std::array<std::vector<Exit>, codes> exits;
@@ -91,7 +93,7 @@ struct Search {
     int route(int from, int to) const { return routes[idx(from)][idx(to)]; }
     std::array<Mask, codes> ends{};
 
-    explicit Search(std::istream &input) {
+    explicit Search(std::istream &input, bool consists) : consists(consists) {
         input >> cells >> segments >> engineLength >> wagons >> maxStates >> maxGoals;
         if (!input || cells < 1 || cells > maxCells || segments < 1 || segments > 8 ||
             engineLength < 1 || engineLength > 2 || wagons < 1 || wagons > 3 || maxStates < 1 || maxGoals < 1) {
@@ -214,6 +216,7 @@ struct Search {
         struct Motion { Path path; Mask tracks; };
         if (conflicts(block.footprint, fixed)) return;
         for (int direction : {1, -1}) {
+            if (consists && direction < 0) break;
             if (direction < 0) {
                 block.path = block.path.reversed();
                 std::reverse(block.order.begin(), block.order.begin() + block.count);
@@ -223,20 +226,28 @@ struct Search {
             std::unordered_set<std::uint64_t> seen{(std::uint64_t(block.path.key()) << 8) | block.footprint.tracks};
             for (std::size_t i = 0; i < pending.size(); ++i) {
                 const auto current = pending[i];
-                for (const auto exit : exits[idx(current.path.last())]) {
-                    if ((fixed.reserved | fixed.ends) & exit.junction) continue;
+                const auto advance = [&](Exit exit, bool backwards) {
+                    if ((fixed.reserved | fixed.ends) & exit.junction) return;
                     auto path = current.path;
-                    std::move(path.cells.begin() + 1, path.cells.begin() + path.size, path.cells.begin());
-                    path.cells[path.size - 1] = exit.cell;
+                    if (backwards) {
+                        std::move_backward(path.cells.begin(), path.cells.begin() + path.size - 1, path.cells.begin() + path.size);
+                        path.cells[0] = -exit.cell;
+                    } else {
+                        std::move(path.cells.begin() + 1, path.cells.begin() + path.size, path.cells.begin());
+                        path.cells[path.size - 1] = exit.cell;
+                    }
                     Footprint footprint;
-                    if (!describe(path, block.engineOffset, footprint) || conflicts(footprint, fixed)) continue;
+                    if (!describe(path, block.engineOffset, footprint) || conflicts(footprint, fixed)) return;
                     const Mask tracks = current.tracks | footprint.tracks;
-                    if (!seen.insert((std::uint64_t(path.key()) << 8) | tracks).second) continue;
+                    if (!seen.insert((std::uint64_t(path.key()) << 8) | tracks).second) return;
                     pending.push_back({path, tracks});
                     const Key result = detached(state, block, path);
                     const auto destination = stateIndex.find(result);
                     if (result != state && destination != stateIndex.end()) next.push_back({destination->second, tracks});
-                }
+                };
+                for (const auto exit : exits[idx(current.path.last())]) advance(exit, false);
+                // Keep the coupled order and stationary stock fixed through reversals.
+                if (consists) for (const auto exit : exits[idx(-current.path.first())]) advance(exit, true);
             }
         }
     }
@@ -326,7 +337,7 @@ struct Search {
             }
             int best = -1, full = -1;
             for (const int start : starts) {
-                if (distance[start] < 4 || changedWagons(patterns[start], goal) < std::min(wagons, 2)) continue;
+                if (distance[start] < (consists ? 2 : 4) || changedWagons(patterns[start], goal) < (consists ? 1 : std::min(wagons, 2))) continue;
                 if (best < 0 || distance[start] > distance[best] ||
                     (distance[start] == distance[best] && std::popcount(required[start]) > std::popcount(required[best]))) best = start;
                 if (required[start] == allTracks && (full < 0 || distance[start] > distance[full])) full = start;
@@ -387,10 +398,12 @@ struct Search {
 };
 }
 
-int main() {
+int main(int argc, char **argv) {
     try {
+        const bool consists = argc == 2 && std::string_view(argv[1]) == "--consists";
+        if (argc != 1 && !consists) throw std::runtime_error("Usage: search-levels [--consists]");
         while (std::cin >> std::ws && std::cin.peek() != std::char_traits<char>::eof()) {
-            Search(std::cin).run();
+            Search(std::cin, consists).run();
         }
     }
     catch (const std::exception &error) { std::cerr << error.what() << '\n'; return 1; }

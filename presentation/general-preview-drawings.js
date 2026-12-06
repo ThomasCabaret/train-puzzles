@@ -122,7 +122,7 @@ function fiveHeadshunts() {
   });
 }
 
-function fittedSpan(from, to, controls) {
+export function fittedSpan(from, to, controls) {
   const weights = [1, 5, 10, 10, 5, 1];
   const curve = Array.from({ length: 34 }, (_, sample) => {
     const t = sample / 33;

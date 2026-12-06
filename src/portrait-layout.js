@@ -61,7 +61,7 @@ export function setupPortrait(media, { onChange, clearPreview, tutorial, unit, f
   options.id = 'portrait-options';
   options.className = 'portrait-control portrait-popover';
   if (!tutorial) options.append(Object.assign(document.createElement('a'), { href: `${preview ? '../' : './'}${tutorialPage}`, textContent: t('Voir le tutoriel') }));
-  const actions = [[t('Règles et sources'), 'rules-button'], ['Comment jouer', 'help-button'], ['Signaler un bug', 'report-button']];
+  const actions = [['Règles et sources', 'rules-button'], ['Comment jouer', 'help-button']];
   if (tutorial) actions.push(['Recommencer le tutoriel', 'tutorial-restart']);
   for (const [label, target] of actions) {
     const action = button(t(label), '');

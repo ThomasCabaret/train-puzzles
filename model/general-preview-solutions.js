@@ -267,7 +267,7 @@ export const generalPreviewSolutions = {
     {"type":"move","vehicle":"L","cells":[10],"direction":1},
     {"type":"move","vehicle":"L","cells":[-2],"direction":-1}
   ] },
-  'losange-rebroussements': { maneuvers: 126, actions: [
+  'losange-rebroussements': { maneuvers: 112, actions: [
     {"type":"move","vehicle":"L","cells":[-8],"direction":-1},
     {"type":"move","vehicle":"L","cells":[11],"direction":1},
     {"type":"couple","a":{"group":"L","side":"end"},"b":{"group":"W2","side":"start"}},
@@ -426,7 +426,7 @@ export const generalPreviewSolutions = {
     {"type":"split","group":"W1","at":1},
     {"type":"couple","a":{"group":"L","side":"end"},"b":{"group":"W1","side":"start"}},
     {"type":"move","vehicle":"L","cells":[-8,-1],"direction":-1},
-    {"type":"move","vehicle":"L","cells":[5,6],"direction":1},
+    {"type":"move","vehicle":"L","cells":[6,7],"direction":1},
     {"type":"split","group":"L","at":1},
     {"type":"move","vehicle":"L","cells":[-1],"direction":-1},
     {"type":"move","vehicle":"L","cells":[9],"direction":1},
@@ -434,28 +434,8 @@ export const generalPreviewSolutions = {
     {"type":"move","vehicle":"L","cells":[-12,-11],"direction":-1},
     {"type":"move","vehicle":"L","cells":[-3,8],"direction":1},
     {"type":"split","group":"L","at":1},
-    {"type":"move","vehicle":"L","cells":[-11],"direction":-1},
-    {"type":"move","vehicle":"L","cells":[9],"direction":1},
-    {"type":"move","vehicle":"L","cells":[-1],"direction":-1},
-    {"type":"couple","a":{"group":"L","side":"start"},"b":{"group":"W3","side":"start"}},
-    {"type":"move","vehicle":"L","cells":[-10,-9],"direction":-1},
-    {"type":"move","vehicle":"L","cells":[12,13],"direction":1},
-    {"type":"split","group":"L","at":1},
-    {"type":"move","vehicle":"L","cells":[8],"direction":1},
-    {"type":"move","vehicle":"L","cells":[-5],"direction":-1},
-    {"type":"couple","a":{"group":"L","side":"start"},"b":{"group":"W1","side":"start"}},
-    {"type":"move","vehicle":"L","cells":[-8,-1],"direction":-1},
-    {"type":"move","vehicle":"L","cells":[9,10],"direction":1},
-    {"type":"move","vehicle":"L","cells":[-12,-11],"direction":-1},
-    {"type":"move","vehicle":"L","cells":[-3,8],"direction":1},
-    {"type":"split","group":"L","at":1},
-    {"type":"move","vehicle":"L","cells":[12],"direction":1},
-    {"type":"couple","a":{"group":"L","side":"end"},"b":{"group":"W3","side":"start"}},
-    {"type":"move","vehicle":"L","cells":[-10,-9],"direction":-1},
-    {"type":"move","vehicle":"L","cells":[-2,1],"direction":1},
-    {"type":"split","group":"L","at":1},
-    {"type":"move","vehicle":"L","cells":[-9],"direction":-1},
-    {"type":"move","vehicle":"L","cells":[12],"direction":1}
+    {"type":"move","vehicle":"L","cells":[-12],"direction":-1},
+    {"type":"move","vehicle":"L","cells":[10],"direction":1}
   ] },
   'echange-sur-un-y': { maneuvers: 20, replayManeuvers: 22, actions: [
     {"type":"couple","a":{"group":"L","side":"start"},"b":{"group":"W1","side":"end"}},

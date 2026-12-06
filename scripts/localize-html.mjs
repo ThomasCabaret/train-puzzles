@@ -42,8 +42,12 @@ function setPuzzleCopy(page, puzzle, preview) {
     tree.detachNode(footer.childNodes.filter(tagged('span')).at(-1));
   } else {
     setText(desktopObjective, puzzle.objective);
-    desktopObjective.attrs = [];
-    tree.detachNode(portraitObjective);
+    if (puzzle.portraitObjective) {
+      setText(portraitObjective, puzzle.portraitObjective);
+    } else {
+      desktopObjective.attrs = [];
+      tree.detachNode(portraitObjective);
+    }
     tree.detachNode(find(page, withClass('tutorial-guide')));
     tree.detachNode(find(page, withClass('tutorial-pointer')));
   }

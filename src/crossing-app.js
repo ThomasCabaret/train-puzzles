@@ -6,7 +6,7 @@ import { prepareGridSolution } from '../presentation/grid-solution.js';
 import { scene as makeScene, animationScene as makeAnimationScene, drawingFor, portraitDrawing, formationPoints, gripFraction, stockStyle as defaultStockStyle, vehicleReference } from '../presentation/scene.js';
 import { dropSelector } from '../presentation/drag-destinations.js';
 import { escape } from './html.js';
-import { openPuzzleDialog } from './puzzle-dialog.js';
+import { openPuzzleDialog, showLevelUpdate } from './puzzle-dialog.js';
 import { couplerMarkup, reservationMarkup, routeMarkup, trackMarkup, vehicleMarkup } from './board-svg.js';
 import { validateDrawing } from '../presentation/safety.js';
 import { boardGestures } from './board-gestures.js';
@@ -46,7 +46,7 @@ const dismissedVictories = new WeakSet();
 let session, selected = null, choices = [], preview = null, previewInput = null, touchInput = touchScreen.matches;
 let busy = false, animationId = 0, coupledButtons = [], planningId = 0, demonstration = null;
 let tutorialShowsDestinations = false;
-let movingRails = [], hoveredRail = null, resumed;
+let movingRails = [], hoveredRail = null, railTapTimer, resumed;
 const atStart = () => session.current.key === session.initial.key && session.count === 0;
 try {
   const saved = !isTutorial && (localStorage.getItem(storageKey) || (oldKey && localStorage.getItem(oldKey)));
@@ -82,6 +82,7 @@ function buildBoard() {
   const engineLength = session.model.definition.stock.find(v => v.powered).length;
   const wagonLength = session.model.definition.stock.find(v => !v.powered).length;
   $('length-legend').textContent = msg`1 unité entre deux traits de voie · Locomotive ${engineLength} u · Wagon ${wagonLength} u`;
+  clearTimeout(railTapTimer);
   hoveredRail = null;
   paintRailHighlights();
   framing.refresh();
@@ -189,7 +190,7 @@ function render(preserveStock = false) {
         return [vehicles, msg`${vehicles} dans cet ordre sur « ${t(railNames[segment])} »`];
       }
       const { label } = stockStyle[vehicle];
-      const short = t({ W1: 'Bleu', W2: 'Rouge', W3: 'Ocre' }[vehicle] || label);
+      const short = t({ W1: 'Bleu', W2: 'Rouge', W3: 'Jaune' }[vehicle] || label);
       return [short, msg`${t(label)} sur « ${t(railNames[segment])} »`];
     })
     : isSchool
@@ -415,7 +416,16 @@ async function showSolution() {
   }
 }
 function activate(event) {
-  if (isTutorial || gestures.consumeClick(event)) return;
+  if (gestures.consumeClick(event)) return;
+  const railLabel = event.target.closest('[data-rail-label]');
+  if (railLabel) {
+    if (['touch', 'pen'].includes(event.pointerType) || (!event.pointerType && touchScreen.matches)) {
+      setRailHighlight(railLabel);
+      railTapTimer = setTimeout(() => setRailHighlight(null), 1000);
+    }
+    return;
+  }
+  if (isTutorial) return;
   const railControl = event.target.closest('[data-vehicle],[data-coupling]');
   if (event.target.closest('.board-wrap') && !railControl && dismissVictory()) return;
   if (busy || demonstration) return;
@@ -469,7 +479,7 @@ function previewDestination(event, input, leaving = false) {
   if (input === 'mouse') { touchInput = false; destinationHelp(); }
   setPreview(Number(control.dataset.destination), input);
 }
-const dialog = kind => openPuzzleDialog(kind, { mode, puzzle, inPortrait, hasBridge: Boolean(drawing.tracks.bridge) });
+const dialog = kind => openPuzzleDialog(kind, { mode, puzzle, inPortrait, hasBridge: Boolean(drawing.tracks[drawing.bridgeTrack ?? 'bridge']) });
 const game = document.querySelector('.game');
 if (!isTutorial) {
   const title = game.querySelector('.puzzle-heading h1');
@@ -548,14 +558,18 @@ const portrait = setupPortrait(portraitMedia, {
     tutorialView?.refresh();
   }
 });
+function setRailHighlight(label) {
+  clearTimeout(railTapTimer);
+  $('board').querySelector('.rail-label.highlighted')?.classList.remove('highlighted');
+  label?.classList.add('highlighted');
+  hoveredRail = label?.dataset.railLabel ?? null;
+  paintRailHighlights();
+}
 function highlightRail(event, entering) {
   if (event.pointerType !== 'mouse') return;
   const label = event.target.closest('[data-rail-label]');
   if (!label || (event.relatedTarget instanceof Node && label.contains(event.relatedTarget))) return;
-  const id = label.dataset.railLabel;
-  label.classList.toggle('highlighted', entering);
-  hoveredRail = entering ? id : null;
-  paintRailHighlights();
+  if (entering || hoveredRail === label.dataset.railLabel) setRailHighlight(entering ? label : null);
 }
 $('board').addEventListener('pointerover', event => highlightRail(event, true));
 $('board').addEventListener('pointerout', event => highlightRail(event, false));
@@ -650,3 +664,4 @@ if (isTutorial) {
   });
 }
 document.documentElement.removeAttribute('data-game-starting');
+if (!isTutorial) showLevelUpdate();

@@ -2,9 +2,9 @@
 
 Un atelier de casse-têtes ferroviaires jouable dans un navigateur, en français et en anglais. Le site statique fonctionne sans compte, sans serveur applicatif et sans ressource externe à charger.
 
-Le tutoriel mène à un catalogue de 18 puzzles publics qui s’ouvre sur le tri des quatre wagons et se termine par Railway to Hell. Les puzzles utilisent une grille logique, des commandes à la souris et au toucher et une démonstration animée. Sept niveaux supplémentaires se trouvent dans le [catalogue des essais](https://thomascabaret.github.io/train-puzzles/essais/). Les énoncés d’origine sont inventoriés dans [docs/SOURCES.md](docs/SOURCES.md) et [docs/transum-inventory.json](docs/transum-inventory.json).
+Le tutoriel mène à un catalogue de 18 puzzles publics qui s’ouvre sur le tri des quatre wagons et se termine par Railway to Hell. Les puzzles utilisent une grille logique, des commandes à la souris et au toucher et une démonstration animée. Treize niveaux supplémentaires se trouvent dans le [catalogue des essais](https://thomascabaret.github.io/train-puzzles/essais/). Les énoncés d’origine sont inventoriés dans [docs/SOURCES.md](docs/SOURCES.md) et [docs/transum-inventory.json](docs/transum-inventory.json).
 
-Le croisement à deux wagons vient de [Passing Trains, Transum](https://www.transum.org/software/shunting/Puzzles.asp). La [précision de l’auteur](https://www.transum.org/Software/SW/Starter_of_the_day/starter_January9.ASP) exige de restituer les rames et de ne pas supposer que deux wagons tiennent dans le garage. Dans notre adaptation, la locomotive mesure une unité, le wagon deux et le garage utile trois. Toute occupation de l’approche d’une unité bloque le passage principal. La variante à trois wagons utilise un garage de sept unités et une voie droite trop courte pour les deux rames.
+Le croisement à deux wagons vient de [Passing Trains, Transum](https://www.transum.org/software/shunting/Puzzles.asp). La [précision de l’auteur](https://www.transum.org/Software/SW/Starter_of_the_day/starter_January9.ASP) exige de restituer les rames et de ne pas supposer que deux wagons tiennent dans le garage. Dans notre adaptation, la locomotive mesure une unité, le wagon deux et le garage utile trois. Toute occupation de l’approche d’une unité bloque le passage principal. La variante à trois wagons conserve ce garage et utilise une voie droite trop courte pour les deux rames.
 
 Les [autres versions du classique](docs/CROSSING_VARIANTS.md) précisent des règles différentes et incluent une formulation à *n* wagons. L’attelage entre locomotives et la traction d’une locomotive par l’autre restent des conventions de notre adaptation. Le plateau occupe maintenant le centre de l’écran ; les corps des véhicules sont séparés et seuls leurs petits attelages se rejoignent.
 
@@ -68,7 +68,7 @@ Le solveur explore la grille par nombre de manœuvres. Les traces publiées sont
 | Y · tiroir gauche court | | | 23 |
 | Petit évitement | | | 23 |
 | Pont à trois wagons | | | 27 |
-| Tiroirs décalés | | | 31 |
+| Tiroirs décalés | | | 28 |
 | Grand évitement | | | 55 |
 
 Les démonstrations dégagent les aiguillages lorsque les voies d’arrivée le permettent. Le croisement à un wagon atteint l’objectif en 15 manœuvres, puis dégage les deux rames avec deux déplacements séparés.
@@ -110,6 +110,15 @@ pwsh -File scripts/general-campaign.ps1 Status
 ```
 
 `Start` lance la recherche en arrière-plan ou la reprend au dernier lot sauvegardé. Le fichier `artifacts/level-search-x100/progress.json` contient l’avancement et les meilleurs candidats. `campaign.json` contient le rapport final et les vérifications faites avec le moteur du jeu.
+
+La seconde campagne compte une étape par convoi déplacé. Une marche arrière ou un changement de voie compte dans la même étape tant que le convoi reste attelé de la même façon. Le parcours échantillonne aussi des réseaux où une section est réservée à la locomotive. Les records sont suivis par nombre de wagons et les meilleurs candidats sont vérifiés avec le moteur de jeu.
+
+```powershell
+pwsh -File scripts/offline-search.ps1 Start
+pwsh -File scripts/offline-search.ps1 Status
+```
+
+Ces commandes lancent ou suivent les deux recherches. `artifacts/level-search-consists/progress.json` contient la progression et les records, et `artifacts/puzzle-similarity/progress.json` compare les réseaux du catalogue, les sous-réseaux et les séquences de replay à renommage près. Le comparatif porte sur les solutions enregistrées. Une ressemblance entre deux séquences constitue une piste à examiner.
 
 ## GitHub Pages
 

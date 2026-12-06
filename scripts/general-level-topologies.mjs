@@ -132,3 +132,20 @@ export function* generalCases(families, maxUnits) {
     }
   }
 }
+
+export function* casesWithBridges(families, maxUnits) {
+  let index = 0;
+  for (const test of generalCases(families, maxUnits)) {
+    yield test;
+    if (index++ % 5 || test.family.tracks.some(track => track.admits)) continue;
+    const buffers = new Set(test.family.junctions.filter(j => j.kind === 'buffer').map(j => j.id));
+    const short = test.family.tracks.filter((track, i) => test.lengths[i] <= 2);
+    const internal = short.filter(track => !buffers.has(track.from.junction) && !buffers.has(track.to.junction));
+    const eligible = internal.length ? internal : short;
+    if (!eligible.length) continue;
+    const bridge = eligible[Math.floor(index / 5) % eligible.length];
+    const family = { ...test.family, name: `${test.family.name} / pont ${bridge.id}`,
+      tracks: test.family.tracks.map(track => track === bridge ? { ...track, admits: { kinds: ['engine'] } } : track) };
+    yield { ...test, family, originalFamily: test.family, bridge: bridge.id };
+  }
+}

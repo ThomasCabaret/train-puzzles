@@ -1,5 +1,5 @@
 export const extendedCampaignSolutions = {
-  "tiroirs-en-chaine": { maneuvers: 33, actions: [
+  "tiroirs-en-chaine": { maneuvers: 29, actions: [
     {"type":"move","vehicle":"L","cells":[-3],"direction":-1},
     {"type":"move","vehicle":"L","cells":[12],"direction":1},
     {"type":"couple","a":{"group":"L","side":"end"},"b":{"group":"W2","side":"start"}},
@@ -42,12 +42,6 @@ export const extendedCampaignSolutions = {
     {"type":"move","vehicle":"L","cells":[-1,3,4],"direction":1},
     {"type":"split","group":"L","at":2},
     {"type":"move","vehicle":"L","cells":[12,13],"direction":1},
-    {"type":"split","group":"L","at":1},
-    {"type":"move","vehicle":"L","cells":[1],"direction":-1},
-    {"type":"move","vehicle":"L","cells":[8],"direction":1},
-    {"type":"couple","a":{"group":"L","side":"end"},"b":{"group":"W2","side":"start"}},
-    {"type":"move","vehicle":"L","cells":[-3,1],"direction":-1},
-    {"type":"move","vehicle":"L","cells":[1,2],"direction":1},
     {"type":"split","group":"L","at":1},
     {"type":"move","vehicle":"L","cells":[-3],"direction":-1},
     {"type":"move","vehicle":"L","cells":[6],"direction":1}
@@ -151,7 +145,7 @@ export const extendedCampaignSolutions = {
     {"type":"split","group":"L","at":1},
     {"type":"move","vehicle":"L","cells":[-4],"direction":1}
   ] },
-  "triangle-compact": { maneuvers: 72, actions: [
+  "triangle-compact": { maneuvers: 68, actions: [
     {"type":"move","vehicle":"L","cells":[-10],"direction":-1},
     {"type":"couple","a":{"group":"L","side":"start"},"b":{"group":"W2","side":"start"}},
     {"type":"move","vehicle":"L","cells":[-5,-4],"direction":-1},
@@ -263,14 +257,9 @@ export const extendedCampaignSolutions = {
     {"type":"split","group":"L","at":1},
     {"type":"move","vehicle":"L","cells":[11,12],"direction":1},
     {"type":"split","group":"L","at":1},
-    {"type":"move","vehicle":"L","cells":[9],"direction":1},
-    {"type":"move","vehicle":"L","cells":[-6],"direction":-1},
-    {"type":"move","vehicle":"L","cells":[-5],"direction":1},
-    {"type":"couple","a":{"group":"L","side":"end"},"b":{"group":"W1","side":"end"}},
-    {"type":"move","vehicle":"L","cells":[10,11],"direction":1},
-    {"type":"move","vehicle":"L","cells":[-9,2],"direction":-1}
+    {"type":"move","vehicle":"L","cells":[9],"direction":1}
   ] },
-  "triangle-deux-wagons": { maneuvers: 77, actions: [
+  "triangle-deux-wagons": { maneuvers: 76, actions: [
     {"type":"move","vehicle":"L","cells":[13],"direction":1},
     {"type":"move","vehicle":"L","cells":[-6],"direction":-1},
     {"type":"couple","a":{"group":"L","side":"start"},"b":{"group":"W1","side":"start"}},
@@ -379,9 +368,6 @@ export const extendedCampaignSolutions = {
     {"type":"split","group":"L","at":1},
     {"type":"move","vehicle":"L","cells":[12],"direction":1},
     {"type":"move","vehicle":"L","cells":[-10],"direction":-1},
-    {"type":"couple","a":{"group":"L","side":"start"},"b":{"group":"W2","side":"start"}},
-    {"type":"move","vehicle":"L","cells":[7,8],"direction":-1},
-    {"type":"split","group":"L","at":1},
     {"type":"move","vehicle":"L","cells":[13],"direction":1},
     {"type":"move","vehicle":"L","cells":[5],"direction":-1},
     {"type":"couple","a":{"group":"L","side":"start"},"b":{"group":"W1","side":"start"}},

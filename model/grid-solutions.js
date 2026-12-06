@@ -4,10 +4,12 @@ import { formationSolutions } from './formation-solutions.js';
 import { yardSolution } from './yard-solution.js';
 import { yardPreview } from './yard-preview.js';
 import { generalPreviewSolutions } from './general-preview-solutions.js';
+import { consistPreviewSolutions } from './consist-preview-solutions.js';
 
 export const gridSolutions = {
   [yardPreview.id]: yardSolution,
   ...generalPreviewSolutions,
+  ...consistPreviewSolutions,
   ...formationSolutions,
   tutorial: tutorialSolution,
   "crossing-one": { maneuvers: 15, actions: [
@@ -301,7 +303,7 @@ export const gridSolutions = {
     {"type":"move","vehicle":"L","cells":[-5,-4],"direction":-1},
     {"type":"move","vehicle":"L","cells":[1,2],"direction":1}
   ] },
-  "tiroirs-decales": { maneuvers: 31, actions: [
+  "tiroirs-decales": { maneuvers: 28, actions: [
     {"type":"move","vehicle":"L","cells":[-2],"direction":-1},
     {"type":"couple","a":{"group":"L","side":"start"},"b":{"group":"W2","side":"start"}},
     {"type":"move","vehicle":"L","cells":[-6,-1],"direction":-1},
@@ -345,16 +347,9 @@ export const gridSolutions = {
     {"type":"couple","a":{"group":"L","side":"start"},"b":{"group":"W3","side":"start"}},
     {"type":"move","vehicle":"L","cells":[-8,-7,-6],"direction":-1},
     {"type":"split","group":"L","at":1},
-    {"type":"move","vehicle":"L","cells":[-1,2],"direction":1},
+    {"type":"move","vehicle":"L","cells":[2,3],"direction":1},
     {"type":"split","group":"L","at":1},
-    {"type":"move","vehicle":"L","cells":[6],"direction":1},
-    {"type":"move","vehicle":"L","cells":[-10],"direction":-1},
-    {"type":"couple","a":{"group":"L","side":"start"},"b":{"group":"W2","side":"start"}},
-    {"type":"move","vehicle":"L","cells":[-7,-6],"direction":-1},
-    {"type":"move","vehicle":"L","cells":[-6,-1],"direction":1}
-  ], parking: [
-    {"type":"split","group":"L","at":1},
-    {"type":"move","vehicle":"L","cells":[7],"direction":1}
+    {"type":"move","vehicle":"L","cells":[5],"direction":1}
   ] },
   "grand-evitement": { maneuvers: 55, actions: [
     {"type":"move","vehicle":"L","cells":[-2,-1],"direction":-1},

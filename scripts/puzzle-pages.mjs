@@ -43,27 +43,27 @@ const copy = {
   "petit-evitement": {
     title: "Le petit évitement",
     navTitle: "Petit évitement",
-    objective: "Garez le wagon bleu dans le tiroir droit et le rouge dans le tiroir gauche. Ramenez la locomotive sur la voie du bas."
+    objective: "Placez chaque wagon dans le tiroir de sa couleur et garez la locomotive sur la voie de garage."
   },
   "pont-trois-wagons": {
     title: "Le pont à trois wagons",
     navTitle: "Pont · 3 wagons",
-    objective: "Placez le bleu sur l’arc gauche et le rouge sur l’arc droit. Sur la voie principale, garez l’ocre du côté du butoir et la locomotive du côté de l’aiguillage. Le passage sous le pont est réservé à la locomotive."
+    objective: "Placez le bleu sur l’arc gauche et le rouge sur l’arc droit. Sur la voie principale, garez le jaune du côté du butoir et la locomotive du côté de l’aiguillage. Le passage sous le pont est réservé à la locomotive."
   },
   "grand-evitement": {
     title: "Le grand évitement",
     navTitle: "Grand évitement",
-    objective: "Placez le bleu sur la voie du haut et l’ocre dans le tiroir gauche. Sur la voie du bas, garez le wagon rouge à gauche de la locomotive."
+    objective: "Placez le bleu sur la voie du haut et le jaune dans le tiroir gauche. Sur la voie du bas, garez le wagon rouge à gauche de la locomotive."
   },
   "tiroirs-decales": {
     title: "Les tiroirs décalés",
     navTitle: "Tiroirs décalés",
-    objective: "Dans le tiroir C, placez le bleu du côté du butoir et la locomotive du côté de l’aiguillage. Garez le rouge sur la liaison centrale et l’ocre dans le tiroir A."
+    objective: "Placez chaque wagon dans le tiroir de sa couleur et garez la locomotive sur la voie de garage."
   },
   "tiroirs-en-chaine": {
     title: "Les tiroirs en chaîne",
     navTitle: "Tiroirs en chaîne",
-    objective: "Placez le bleu au tiroir E et le rouge sur la liaison est. Ramenez la locomotive au tiroir B et l’ocre au tiroir A."
+    objective: "Placez chaque wagon dans le tiroir de sa couleur et garez la locomotive sur la voie de garage."
   },
   "triangle-rebroussement": {
     title: "Le triangle à rebroussement",
@@ -73,12 +73,12 @@ const copy = {
   "triangle-compact": {
     title: "Le triangle compact",
     navTitle: "Triangle compact",
-    objective: "Garez la locomotive au tiroir B, le bleu sur l’arc BC, le rouge au tiroir A et l’ocre au tiroir C."
+    objective: "Placez le bleu sur l’arc bleu, le rouge et le jaune dans leurs tiroirs, puis garez la locomotive sur la voie de garage."
   },
   "triangle-deux-wagons": {
     title: "Le triangle à deux wagons",
     navTitle: "Triangle · 2 wagons",
-    objective: "Garez la locomotive au tiroir C, le bleu au tiroir B et le rouge sur l’arc AC."
+    objective: "Placez chaque wagon dans le tiroir de sa couleur et garez la locomotive sur la voie de garage."
   },
   "tutorial": {
     title: "Tutoriel · Intervertir deux wagons",
@@ -105,7 +105,7 @@ const copy = {
 
 function pageData(id, puzzle) {
   const defaults = puzzle.wagons ? copy.crossingDefaults : id.startsWith('school-') ? copy.schoolDefaults : null;
-  const page = { title: puzzle.title, objective: puzzle.objective, ...defaults, ...copy[id] };
+  const page = { title: puzzle.title, objective: puzzle.objective, portraitObjective: puzzle.portraitObjective, ...defaults, ...copy[id] };
   return { ...page, id, source: puzzle.source, tutorial: id === 'tutorial',
     formation: Boolean(page.objective && puzzle.goal.goals.some(goal => goal.type === 'formation') && !puzzle.wagons) };
 }

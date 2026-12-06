@@ -7,11 +7,12 @@ import { buffer, compileNetwork, link, turnout } from '../model/network.js';
 import { graduationGrid } from '../model/grid.js';
 import { compileGridGoal } from '../model/grid-goal.js';
 import { shortestGridRoute } from '../model/grid-search.js';
+import { shortestConsistRoute } from './consist-search.mjs';
 import { GridSession, projectGrid } from '../presentation/grid-session.js';
 import { planarSwitchFamilies } from './general-level-topologies.mjs';
 import { runGeneralCampaign } from './general-level-campaign.mjs';
 
-const options = { cases: 2460, units: 12, states: 40000, goals: 20, verify: 12, jobs: 1, profile: 'compact', out: 'artifacts/level-search', cxx: 'g++' };
+const options = { cases: 2460, units: 12, states: 40000, goals: 20, verify: 12, jobs: 1, profile: 'compact', metric: 'maneuvers', out: 'artifacts/level-search', cxx: 'g++' };
 const args = process.argv.slice(2);
 for (let i = 0; i < args.length; i += 2) {
   const key = args[i].slice(2), value = args[i + 1];
@@ -23,6 +24,9 @@ for (const key of ['cases', 'units', 'states', 'goals', 'verify', 'jobs']) {
 }
 if (options.units > 24) throw Error('La recherche native prend en charge au plus 24 unités.');
 if (!['compact', 'extended', 'general'].includes(options.profile)) throw Error('Profil de recherche inconnu.');
+if (!['maneuvers', 'consists'].includes(options.metric)) throw Error('Métrique de recherche inconnue.');
+const consists = options.metric === 'consists';
+if (consists && options.profile !== 'general') throw Error('La métrique par convoi utilise le profil général.');
 
 const ends = (junction, port = 'end') => ({ junction, port });
 const track = (id, from, to, min, max, admits) => ({ id, from, to, min, max, ...(admits && { admits }) });
@@ -159,7 +163,7 @@ cases.sort((a, b) => a.units - b.units || a.wagons - b.wagons ||
 function definition(test) {
   const { family, lengths, engine, wagons } = test;
   return {
-    id: `generation-${families.indexOf(family) + 1}-${lengths.join('-')}-${engine}-${wagons}`, version: 1,
+    id: `generation-${families.indexOf(test.originalFamily ?? family) + 1}-${lengths.join('-')}-${engine}-${wagons}${test.bridge ? `-pont-${test.bridge}` : ''}`, version: 1,
     junctions: family.junctions,
     segments: family.tracks.map(({ min, max, ...segment }, i) => ({ ...segment, length: lengths[i] })),
     stock: [{ id: 'L', kind: 'engine', length: engine }, ...Array.from({ length: wagons },
@@ -187,7 +191,7 @@ function command(program, args, input) {
 }
 function searchBatch(program, inputs) {
   return new Promise((resolve, reject) => {
-    const child = spawn(program, [], { windowsHide: true });
+    const child = spawn(program, consists ? ['--consists'] : [], { windowsHide: true });
     let output = '', errors = '';
     child.stdout.setEncoding('utf8').on('data', chunk => { output += chunk; });
     child.stderr.setEncoding('utf8').on('data', chunk => { errors += chunk; });
@@ -217,9 +221,10 @@ function decorate(native, grid, test) {
   const goal = native.goal.map((index, i) => ({ type: 'onSegment', vehicle: grid.stock[i + 1].id, segment: segments[index].id }));
   const required = decodeMask(native.required), used = decodeMask(native.used);
   const occupied = new Set([...start, ...goal].map(v => v.segment));
+  const bridge = segments.find(s => s.admits?.kinds?.length === 1 && s.admits.kinds[0] === 'engine')?.id;
   return { moves: native.moves, family: test.family.name, units: test.units, lengths: test.lengths,
     engine: test.engine, wagons: test.wagons, start, finish, goal, goalSize: native.goalSize, required, used,
-    temporary: required.filter(segment => !occupied.has(segment)), full: required.length === segments.length };
+    ...(bridge ? { bridge } : {}), temporary: required.filter(segment => !occupied.has(segment)), full: required.length === segments.length };
 }
 
 function verify(candidate, definition) {
@@ -229,7 +234,8 @@ function verify(candidate, definition) {
   const { logical, placement } = projectGrid(startGrid, initial);
   const puzzle = { id: definition.id, definition, initial: logical.state, placement, goal: { type: 'all', goals: goal } };
   const session = new GridSession(puzzle), { grid } = session;
-  const result = shortestGridRoute(grid, session.initial, session.goal.matches, { limit: 150000 });
+  const result = consists ? shortestConsistRoute(grid, session.initial, session.goal.matches, { limit: 250000 }) :
+    shortestGridRoute(grid, session.initial, session.goal.matches, { limit: 150000 });
   if (result.status !== 'solved') return { status: result.status, expanded: result.expanded };
   const actions = result.steps.map(turn => {
     if (turn.type) {
@@ -247,11 +253,13 @@ function verify(candidate, definition) {
       *moves(...args) { for (const turn of grid.moves(...args)) if (avoids(turn)) yield turn; },
       *maneuvers(state) { for (const turn of grid.maneuvers(state)) if (avoids(turn)) yield turn; }
     };
-    const result = shortestGridRoute(restricted, session.initial, compileGridGoal(restricted, puzzle.goal).matches, { limit: 150000 });
-    return { segment, status: result.status, moves: result.maneuvers, expanded: result.expanded };
+    const result = consists ? shortestConsistRoute(grid, session.initial, session.goal.matches, { allows: avoids, limit: 250000 }) :
+      shortestGridRoute(restricted, session.initial, compileGridGoal(restricted, puzzle.goal).matches, { limit: 150000 });
+    return { segment, status: result.status, moves: result.moves ?? result.maneuvers, expanded: result.expanded };
   });
-  return { status: session.solved && session.count === candidate.moves && candidate.required.every(s => used.has(s)) ? 'verified' : 'mismatch',
-    moves: session.count, expanded: result.expanded, used: [...used], withoutTemporary, initial: puzzle.initial, placement, actions };
+  const moves = result.moves ?? result.maneuvers;
+  return { status: session.solved && moves === candidate.moves && candidate.required.every(s => used.has(s)) ? 'verified' : 'mismatch',
+    moves, maneuvers: session.count, expanded: result.expanded, used: [...used], withoutTemporary, initial: puzzle.initial, placement, actions };
 }
 
 const root = resolve(options.out), checkpoints = join(root, 'cases');
@@ -283,7 +291,7 @@ if (options.profile === 'general') {
   const specialFamilies = families.filter(family => ['évitement', 'double-évitement', 'boucle-filtrée'].includes(family.name));
   families.splice(0, families.length, ...planarSwitchFamilies(), ...specialFamilies);
   const campaignHash = createHash('sha256').update(revision);
-  for (const path of ['./general-level-topologies.mjs', './general-level-campaign.mjs', './generate-levels.mjs']) {
+  for (const path of ['./general-level-topologies.mjs', './general-level-campaign.mjs', './generate-levels.mjs', './consist-search.mjs']) {
     campaignHash.update(await readFile(new URL(path, import.meta.url)));
   }
   await runGeneralCampaign({
@@ -299,8 +307,11 @@ if (options.profile === 'general') {
         const test = tests[i], native = JSON.parse(line);
         const allTracks = (1 << test.family.tracks.length) - 1;
         const best = native.candidates.find(item => item.required === allTracks) || native.candidates[0];
-        const candidate = best && { ...decorate(best, grids[i], test), definition: definitions[i], states: native.states };
-        return { test, native, candidate };
+        const annotate = item => item && { ...decorate(item, grids[i], test), definition: definitions[i], states: native.states };
+        const candidate = annotate(best);
+        const bridgeIndex = grids[i].model.definition.segments.findIndex(s => s.admits?.kinds?.includes('engine'));
+        const bridgeCandidate = consists && bridgeIndex >= 0 ? annotate(native.candidates.find(item => item.required & (1 << bridgeIndex))) : undefined;
+        return { test, native, candidate, recordCandidate: consists ? annotate(native.candidates[0]) : undefined, bridgeCandidate };
       });
     }
   });

@@ -1,5 +1,6 @@
 import { buffer, turnout } from './network.js';
 import { group, member } from './examples.js';
+import { consistPreviewSpecs } from './consist-preview-specs.js';
 
 const specs = [
   {
@@ -13,28 +14,29 @@ const specs = [
   },
   {
     id: 'triangle-trois-tiroirs', title: 'Le triangle aux trois tiroirs', difficulty: 6,
-    objective: 'Rangez le wagon bleu dans son garage. Sur la voie commune, placez le rouge puis l’ocre en lisant du garage bleu vers le garage ouest. Amenez la locomotive sur sa voie de retour.',
+    objective: 'Rangez le wagon bleu dans son garage. Sur la voie commune, placez le rouge puis le jaune en lisant du garage bleu vers le garage ouest. Amenez la locomotive sur sa voie de retour.',
     links: [[1, 2, 3], [1, 3, 3], [2, 3, 3]],
     garages: [[1, 1], [2, 2], [3, 2]], stems: [4, 5, 6],
-    labels: ['Retour locomotive', 'Arc ouest', 'Voie rouge et ocre', 'Garage nord', 'Garage bleu', 'Garage ouest'],
+    labels: ['Retour locomotive', 'Arc ouest', 'Voie rouge et jaune', 'Garage nord', 'Garage bleu', 'Garage ouest'],
     start: [[5, 1], [6, 1], [1, 1], [3, 1]], target: [1, 5, 3, 3],
     order: { segment: 3, vehicles: ['W2', 'W3'], direction: 1 },
     allowedFinalEnds: ['J2']
   },
   {
     id: 'losange-rebroussements', title: 'Railway to Hell', difficulty: 6,
-    objective: 'Rangez le wagon bleu dans son garage et l’ocre sur sa voie. Dans le garage rouge, placez le wagon rouge du côté du butoir et la locomotive du côté de l’aiguillage.',
+    objective: 'Rangez chaque wagon dans le garage de sa couleur et garez la locomotive dans le garage nord.',
+    portraitObjective: 'Rangez chaque wagon dans le garage de sa couleur et garez la locomotive dans le garage ouest.',
     links: [[1, 2, 1], [1, 3, 1], [2, 4, 1], [3, 4, 1]],
     garages: [[1, 3], [2, 1], [3, 2], [4, 4]], stems: [1, 6, 7, 8],
-    labels: ['Voie ocre', 'Arc nord-ouest', 'Arc sud-est', 'Arc sud-ouest', 'Garage nord', 'Garage bleu', 'Garage ouest', 'Garage rouge'],
-    start: [[5, 2], [8, 3], [8, 1], [8, 2]], target: [8, 6, 8, 1],
+    labels: ['Liaison', 'Arc nord-ouest', 'Arc sud-est', 'Arc sud-ouest', 'Garage bleu', 'Garage jaune', 'Garage ouest', 'Garage rouge'],
+    start: [[5, 2], [8, 3], [8, 1], [8, 2]], target: [7, 5, 8, 6],
     allowedFinalEnds: ['J1', 'J2']
   },
   {
     id: 'echange-sur-un-y', title: 'L’échange sur un Y', difficulty: 2,
-    objective: 'Intervertissez les wagons rouge et ocre. Sur la voie de retour, placez la locomotive du côté du butoir et le wagon bleu derrière elle.',
+    objective: 'Intervertissez les wagons rouge et jaune. Sur la voie de retour, placez la locomotive du côté du butoir et le wagon bleu derrière elle.',
     links: [], garages: [[1, 3], [1, 3], [1, 4]], stems: [1],
-    labels: ['Retour loco et bleu', 'Tiroir ocre', 'Tiroir rouge'],
+    labels: ['Retour loco et bleu', 'Tiroir jaune', 'Tiroir rouge'],
     start: [[1, 2], [1, 1], [2, 1], [3, 1]], target: [1, 1, 3, 2],
     order: { segment: 1, vehicles: ['L', 'W1'], direction: -1 },
     allowedFinalEnds: []
@@ -43,7 +45,7 @@ const specs = [
     id: 'echange-voie-centrale', title: 'L’échange par la voie centrale', difficulty: 4,
     objective: 'Placez chaque wagon sur la voie de sa couleur, puis ramenez la locomotive sur sa voie de départ.',
     links: [[1, 2, 3]], garages: [[1, 2], [1, 2], [2, 3], [2, 4]], stems: [2, 4],
-    labels: ['Voie rouge', 'Tiroir bleu', 'Tiroir latéral', 'Tiroir ocre', 'Retour locomotive'],
+    labels: ['Voie rouge', 'Tiroir bleu', 'Tiroir latéral', 'Tiroir jaune', 'Retour locomotive'],
     start: [[5, 3], [1, 1], [2, 1], [5, 1]], target: [5, 2, 1, 4],
     allowedFinalEnds: []
   },
@@ -51,7 +53,7 @@ const specs = [
     id: 'fourche-cinq-tiroirs', title: 'La fourche à cinq tiroirs', difficulty: 5,
     objective: 'Placez les trois wagons dans leurs tiroirs de couleur. Laissez la locomotive sur la liaison indiquée.',
     links: [[1, 2, 1], [1, 3, 1]], garages: [[1, 2], [2, 2], [2, 3], [3, 3], [3, 3]], stems: [3, 4, 6],
-    labels: ['Retour locomotive', 'Liaison', 'Tiroir ocre', 'Tiroir bleu', 'Tiroir rouge', 'Tiroir A', 'Tiroir B'],
+    labels: ['Retour locomotive', 'Liaison', 'Tiroir jaune', 'Tiroir bleu', 'Tiroir rouge', 'Tiroir A', 'Tiroir B'],
     start: [[7, 2], [6, 1], [5, 1], [5, 2]], target: [1, 4, 5, 3],
     allowedFinalEnds: ['J1', 'J2']
   },
@@ -60,7 +62,7 @@ const specs = [
     objective: 'Répartissez les wagons sur les voies de leur couleur et ramenez la locomotive sur sa voie de départ.',
     links: [[1, 2, 2], [1, 3, 1], [1, 4, 1], [2, 3, 4], [2, 4, 1]],
     garages: [[3, 1], [4, 4]], stems: [2, 4, 6, 3],
-    labels: ['Voie commune', 'Voie rouge', 'Arc du tiroir', 'Retour locomotive', 'Voie ocre', 'Tiroir court', 'Tiroir bleu'],
+    labels: ['Voie commune', 'Voie rouge', 'Arc du tiroir', 'Retour locomotive', 'Voie jaune', 'Tiroir court', 'Tiroir bleu'],
     start: [[4, 1], [7, 1], [7, 2], [7, 3]], target: [4, 7, 2, 5],
     allowedFinalEnds: ['J1', 'J2', 'J3', 'J4']
   }
@@ -69,7 +71,7 @@ const specs = [
 const rail = index => `v${index}`;
 const vehicle = index => index === 0 ? 'L' : `W${index}`;
 
-function makePuzzle({ id, title, difficulty, objective, links, garages, stems, labels, start, target, order, allowedFinalEnds, engine = 1 }) {
+function makePuzzle({ id, title, difficulty, objective, portraitObjective, links, garages, stems, labels, start, target, order, allowedFinalEnds, bridge, engine = 1 }) {
   const definition = { id, version: 1, junctions: [], segments: [], stock: [] };
   for (const [index, [a, b, length]] of links.entries()) {
     const port = rail(index + 1);
@@ -79,6 +81,7 @@ function makePuzzle({ id, title, difficulty, objective, links, garages, stems, l
     const junction = `J${at}`, stop = `B${index + 1}`, port = rail(links.length + index + 1);
     definition.segments.push({ id: port, from: { junction, port }, to: { junction: stop, port: 'end' }, length });
   }
+  if (bridge) definition.segments[bridge - 1].admits = { kinds: ['engine'] };
   for (const [index, value] of stems.entries()) {
     const junction = `J${index + 1}`, stem = rail(value);
     const branches = definition.segments.filter(segment =>
@@ -104,11 +107,11 @@ function makePuzzle({ id, title, difficulty, objective, links, garages, stems, l
     [{ type: 'onSegment', vehicle: vehicle(i), segment: rail(segment) }]);
   if (order) goals.push({ type: 'orderOnSegment', order: order.vehicles, segment: rail(order.segment), direction: order.direction });
   return {
-    id, title, difficulty, objective, definition, placement, allowedFinalEnds,
+    id, title, difficulty, objective, portraitObjective, definition, placement, allowedFinalEnds,
     labels: Object.fromEntries(labels.map((label, index) => [rail(index + 1), label])),
     initial: { puzzle: id, version: 1, groups, tracks },
     goal: { type: 'all', goals }
   };
 }
 
-export const generalPreviews = Object.fromEntries(specs.map(spec => [spec.id, makePuzzle(spec)]));
+export const generalPreviews = Object.fromEntries([...specs, ...consistPreviewSpecs].map(spec => [spec.id, makePuzzle(spec)]));

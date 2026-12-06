@@ -13,7 +13,7 @@
   <header class="topbar">
     <a class="brand" href="./index.html"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="M8 28V4m7 24V4m2 13c6-1 7-6 7-13M17 24C28 22 30 13 30 4"/><path class="sleepers" d="M5 8h13M5 15h13M5 22h13"/></svg></span><span>LES AIGUILLEURS<span class="brand-sub">L’art de trouver le passage.</span></span></a>
     <nav class="puzzle-nav" aria-label="Puzzles"></nav>
-    <div class="top-links"><button class="text-button" id="rules-button">Règles et sources</button><button class="text-button" id="help-button">Comment jouer <span class="help-circle">?</span></button><button class="text-button" type="button" id="report-button">Signaler un bug</button></div>
+    <div class="top-links"><button class="text-button" id="rules-button">Règles et sources</button><button class="text-button" id="help-button">Comment jouer <span class="help-circle">?</span></button></div>
   </header>
     <main id="main">
       <p id="startup-error" role="alert" hidden>Le jeu n’a pas pu démarrer. Rechargez la page pour réessayer.</p>
@@ -34,6 +34,7 @@
         </div>
         <div class="board-stage">
           <div class="board-wrap"><svg id="board" viewBox="0 20 1100 450" role="group" aria-label="Réseau ferroviaire : sélectionnez ou faites glisser un convoi"></svg></div>
+          <button type="button" class="board-report" id="report-button">Signaler un bug</button>
           <div class="victory" id="victory" hidden><button type="button" class="victory-close" id="close-victory" aria-label="Fermer le message de victoire">×</button><div><span class="eyebrow" hidden>LA VOIE EST LIBRE</span><h2>Objectif atteint !</h2><p>Tous les véhicules ont rejoint leur voie d’arrivée.</p></div><button class="drive-button primary" id="play-again">Rejouer</button></div>
         </div>
         <section class="selection-panel" id="selection-panel" aria-label="Sélection et destinations" hidden>

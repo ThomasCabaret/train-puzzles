@@ -228,14 +228,37 @@ test('Échange sur un Y · le contrat accepte le rangement libre et le rejeu mon
   assert.deepEqual(cells, [grid.lines.v1[2], grid.lines.v1[1], grid.lines.v3[1], grid.lines.v2[1]]);
 });
 
-test('Triangle à trois tiroirs · la voie commune demande le rouge avant l’ocre', () => {
+test('Les nouveaux objectifs garent le matériel aux repères du rejeu', () => {
+  const parked = {
+    'tiroirs-decales': [['b', 1], ['c', 2], ['d', 2], ['a', 1]],
+    'tiroirs-en-chaine': [['b', 1], ['e', 1], ['c', 2], ['a', 1]],
+    'triangle-compact': [['b', 0], ['mj', 1], ['a', 2], ['c', 2]],
+    'triangle-deux-wagons': [['c', 0], ['b', 0], ['a', 1]],
+    'losange-rebroussements': [['v7', 1], ['v5', 2], ['v8', 3], ['v6', 0]]
+  };
+  for (const [mode, positions] of Object.entries(parked)) {
+    const { grid } = new GridSession(gridCatalog[mode]);
+    const { target } = prepareGridSolution(mode);
+    const finish = grid.bare(grid.fromPlacement(target.logical, target.placement));
+    assert.deepEqual(finish.groups.map(group => Math.abs(group.cells[0])),
+      positions.map(([segment, offset]) => grid.lines[segment][offset]), mode);
+  }
+});
+
+test('Les tiroirs décalés acceptent les véhicules sur leurs voies avant les butoirs', () => {
+  const { grid, goal } = new GridSession(gridCatalog['tiroirs-decales']);
+  const finish = grid.state(['b', 'c', 'd', 'a'].map((segment, i) => grid.onTrack(segment, 1, 0, [i + 1])));
+  assert(goal.matches(finish));
+});
+
+test('Triangle à trois tiroirs · la voie commune demande le rouge avant le jaune', () => {
   const mode = 'triangle-trois-tiroirs', puzzle = gridCatalog[mode], { grid, goal } = new GridSession(puzzle);
   const { target } = prepareGridSolution(mode);
   const finish = grid.bare(grid.fromPlacement(target.logical, target.placement));
   const red = finish.groups.find(group => group.rank === grid.stockIndex.W2);
-  const ochre = finish.groups.find(group => group.rank === grid.stockIndex.W3);
-  const inverted = grid.state(finish.groups.map(group => group === red ? grid.group(red.members, ochre.cells) :
-    group === ochre ? grid.group(ochre.members, red.cells) : group));
+  const yellow = finish.groups.find(group => group.rank === grid.stockIndex.W3);
+  const inverted = grid.state(finish.groups.map(group => group === red ? grid.group(red.members, yellow.cells) :
+    group === yellow ? grid.group(yellow.members, red.cells) : group));
   for (const [state, solved] of [[finish, true], [inverted, false]]) {
     assert.equal(goal.matches(state), solved);
     assert.equal(goal.progress(state).at(-1), solved);

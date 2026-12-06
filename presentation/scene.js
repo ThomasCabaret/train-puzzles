@@ -5,6 +5,7 @@ import { campaignDrawings } from './campaign-drawings.js';
 import { formationDrawing } from './formation-drawings.js';
 import { drawYard } from './yard-drawing.js';
 import { generalPreviewDrawings } from './general-preview-drawings.js';
+import { consistPreviewDrawings } from './consist-preview-drawings.js';
 
 export const stockDrawing = { bodyWidth: 11, outlineWidth: 15, bodyInset: 25, hookRadius: 5, hookStemInset: 19 };
 
@@ -93,16 +94,19 @@ const landscapeDrawings = {
   }),
   'triangle-deux-wagons': landscapeQuarterTurn(fixedDrawings['triangle-deux-wagons'], {
     jk: [90, -6], km: [0, 29], mj: [0, -25], a: [0, -51], b: [12, 47], c: [-42, 29]
+  }, {
+    jk: 'Arc est', km: 'Arc sud', mj: 'Arc nord'
   }),
   'losange-rebroussements': landscapeQuarterTurn(fixedDrawings['losange-rebroussements'], {
     v1: [81, 20], v2: [90, -30], v3: [-71, 41], v4: [-68, -43],
     v5: [27, 28], v6: [90, 19], v7: [111, -9], v8: [0, -22]
   }, {
-    v2: 'Arc nord-est', v3: 'Arc sud-ouest', v4: 'Arc nord-ouest', v5: 'Garage est', v7: 'Garage nord'
+    v2: 'Arc nord-est', v3: 'Arc sud-ouest', v4: 'Arc nord-ouest', v7: 'Garage nord'
   })
 };
 
 export function drawingFor(puzzle) {
+  if (Object.hasOwn(consistPreviewDrawings, puzzle.id)) return consistPreviewDrawings[puzzle.id].desktop;
   if (puzzle.id === 'cour-des-six-wagons') return drawYard(puzzle);
   if (puzzle.family) return formationDrawing(puzzle);
   if (puzzle.id === 'tutorial') {
@@ -158,6 +162,7 @@ function fitDrawing(drawing, tracks, padding, labelOffsets = drawing.labelOffset
 }
 
 export function portraitDrawing(puzzle, drawing = drawingFor(puzzle)) {
+  if (Object.hasOwn(consistPreviewDrawings, puzzle.id)) return consistPreviewDrawings[puzzle.id].portrait;
   if (Object.hasOwn(landscapeDrawings, puzzle.id)) return fixedDrawings[puzzle.id];
   if (puzzle.id === 'cour-des-six-wagons') return drawYard(puzzle, true);
   if (puzzle.family) return formationDrawing(puzzle, true);
@@ -195,7 +200,7 @@ export const stockStyle = {
   L: { label: 'Locomotive', mark: 'L', color: '#bdbdbd' },
   W1: { label: 'Wagon bleu', mark: 'A', color: blue },
   W2: { label: 'Wagon rouge', mark: 'B', color: red },
-  W3: { label: 'Wagon ocre', mark: 'C', color: '#d3b278' },
+  W3: { label: 'Wagon jaune', mark: 'C', color: '#d3b278' },
   W4: { label: 'Wagon vert', mark: 'D', color: '#86bb9e' },
   W5: { label: 'Wagon orange', mark: 'E', color: '#ce986d' },
   W6: { label: 'Wagon magenta', mark: 'F', color: '#c684bd' },
@@ -215,7 +220,8 @@ function locateOnWalk(model, walk, distance) {
 
 export function onWalk(model, walk, distance, drawing = crossingDrawing) {
   const { segment, offset } = locateOnWalk(model, walk, distance);
-  return atDistance(drawing.tracks[segment], offset * drawing.unit);
+  const rail = drawing.tracks[segment], measure = measureRail(rail);
+  return atDistance(rail, offset / model.segmentById[segment].length * measure.length, measure);
 }
 
 export function formationPoints(logical, placement, id, drawing) {
@@ -253,7 +259,7 @@ function strokeOnWalk(model, walk, start, end, drawing) {
     for (let i = 0; i < vertices.length; i++) {
       const index = step.direction === 1 ? i : vertices.length - 1 - i;
       const distance = step.direction === 1 ? distances[index] : length - distances[index];
-      const progress = prefix + distance / drawing.unit;
+      const progress = prefix + distance / length * metric;
       if (start < progress && progress < end) points.push(vertices[index]);
     }
     prefix += metric;

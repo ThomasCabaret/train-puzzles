@@ -1,4 +1,4 @@
-import { generalCases } from './general-level-topologies.mjs';
+import { casesWithBridges, generalCases } from './general-level-topologies.mjs';
 
 const better = (a, b) => Number(b.full) - Number(a.full) || b.moves - a.moves;
 
@@ -35,15 +35,18 @@ function shortlist(buckets) {
 }
 
 export async function runGeneralCampaign({ options, families, revision, load, save, explore, verify }) {
-  const { cases, units, states, goals, verify: verifyCount } = options;
-  const config = { cases, units, states, goals, verify: verifyCount, revision };
+  const { cases, units, states, goals, verify: verifyCount, metric } = options;
+  const consists = metric === 'consists';
+  const measure = consists ? 'déplacements de convoi' : 'manœuvres';
+  const config = { cases, units, states, goals, verify: verifyCount, revision, metric };
   const existing = await load('progress.json');
   if (existing && JSON.stringify(existing.config) !== JSON.stringify(config)) {
     throw Error('Paramètres différents du point de reprise. Utilisez un autre dossier de sortie.');
   }
   const checkpoint = existing || {
     config, completed: 0, seconds: 0, limited: 0, withCandidates: 0, maxMoves: 0,
-    searchedGoals: 0, states: 0, edges: 0, buckets: {}, verified: []
+    searchedGoals: 0, states: 0, edges: 0, buckets: {}, verified: [],
+    ...(consists ? { bridgeCases: 0, recordsByWagons: {}, bridgeRecordsByWagons: {} } : {})
   };
   if (checkpoint.stage === 'finished') {
     console.log(`Campagne déjà terminée (${checkpoint.completed.toLocaleString('fr-FR')} cas).`);
@@ -51,7 +54,7 @@ export async function runGeneralCampaign({ options, families, revision, load, sa
   }
 
   const heldSeconds = checkpoint.seconds, started = performance.now(), resumed = checkpoint.completed;
-  const queue = generalCases(families, units);
+  const queue = (consists ? casesWithBridges : generalCases)(families, units);
   for (let i = 0; i < resumed; i++) {
     if (queue.next().done) throw Error('Point de reprise au-delà du dernier cas disponible.');
   }
@@ -74,12 +77,21 @@ export async function runGeneralCampaign({ options, families, revision, load, sa
     await save('progress.json', checkpoint);
   }
 
-  function record({ test, native, candidate }) {
+  function record({ test, native, candidate, recordCandidate, bridgeCandidate }) {
     checkpoint.completed++;
     checkpoint.limited += Number(native.status === 'limit');
     checkpoint.searchedGoals += native.goals;
     checkpoint.states += native.states;
     checkpoint.edges += native.edges;
+    if (consists) {
+      checkpoint.bridgeCases += Number(test.family.tracks.some(track => track.admits));
+      const key = test.wagons;
+      const update = (table, entry) => {
+        if (entry && (!table[key] || entry.moves > table[key].moves)) table[key] = entry;
+      };
+      update(checkpoint.recordsByWagons, recordCandidate);
+      update(checkpoint.bridgeRecordsByWagons, bridgeCandidate);
+    }
     if (!candidate) return;
     checkpoint.withCandidates++;
     const key = `L1/W${test.wagons}/V${test.family.tracks.length}/U${test.units}`;
@@ -112,20 +124,22 @@ export async function runGeneralCampaign({ options, families, revision, load, sa
     for (const batch of await Promise.all(batches)) for (const item of batch) record(item);
     await publish('search');
     if (performance.now() - lastLog > 30000) {
-      console.log(`${checkpoint.completed}/${cases} · ${checkpoint.percent} % · maximum ${checkpoint.maxMoves} manœuvres`);
+      console.log(`${checkpoint.completed}/${cases} · ${checkpoint.percent} % · maximum ${checkpoint.maxMoves} ${measure}`);
       lastLog = performance.now();
     }
   }
 
   await publish('verification');
-  const ranked = checkpoint.candidates;
+  const ranked = consists ? [...new Map([
+    ...Object.values(checkpoint.recordsByWagons), ...Object.values(checkpoint.bridgeRecordsByWagons), ...checkpoint.candidates
+  ].map(c => [JSON.stringify([c.definition.id, c.start, c.goal]), c])).values()] : checkpoint.candidates;
   for (let i = checkpoint.verified.length; i < Math.min(ranked.length, verifyCount); i++) {
     const candidate = ranked[i];
     let check;
     try { check = verify(candidate, candidate.definition); }
     catch (error) { check = { status: 'invalid', error: error.message }; }
     checkpoint.verified.push({ ...candidate, check });
-    console.log(`${check.status} · ${candidate.family} · ${candidate.moves} manœuvres`);
+    console.log(`${check.status} · ${candidate.family} · ${candidate.moves} ${measure}`);
     await publish('verification');
   }
   const { buckets, ...report } = checkpoint;

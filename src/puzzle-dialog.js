@@ -1,7 +1,45 @@
 import { t, markup, msg } from './i18n.js';
 import { escape } from './html.js';
+import { tutorialPreferenceKey } from './tutorial.js';
 
 const $ = id => document.getElementById(id);
+
+function hasSavedManoeuvre(storage) {
+  const saveKey = /^les-aiguilleurs:(?:[\w-]+:(?:grid|mouse)|bridge-mouse):v\d+$/;
+  const advanced = snapshot => Number.isSafeInteger(snapshot?.count) && snapshot.count > 0;
+  return Object.keys(storage).some(key => {
+    if (!saveKey.test(key)) return false;
+    try {
+      const saved = JSON.parse(storage.getItem(key));
+      if (advanced(saved?.current)) return true;
+      return [saved?.history, saved?.future].some(stack => Array.isArray(stack) && stack.some(advanced));
+    } catch { return false; }
+  });
+}
+
+export function showLevelUpdate() {
+  const key = 'les-aiguilleurs:level-update:1';
+  try {
+    if (localStorage.getItem(key) || localStorage.getItem(tutorialPreferenceKey) !== '1' || !hasSavedManoeuvre(localStorage)) return;
+  } catch { return; }
+  try { if (sessionStorage.getItem(key)) return; } catch { /* Still show the message once on this page. */ }
+
+  const dialog = $('info-dialog');
+  $('dialog-content').innerHTML = markup`<h2 id="level-update-title">Des objectifs plus clairs</h2><p>Les objectifs de certains puzzles ont été clarifiés. D’autres puzzles sont encore en cours de remaniement. Ces ajustements concernent le plus souvent les dernières manœuvres.</p><label class="update-option"><input id="dismiss-level-update" type="checkbox"> Ne plus afficher ce message</label>`;
+  $('dialog-done').textContent = t('Continuer à jouer');
+  const dismiss = $('dismiss-level-update');
+  dialog.classList.add('update-dialog');
+  dialog.setAttribute('aria-labelledby', 'level-update-title');
+  dialog.addEventListener('close', () => {
+    dialog.classList.remove('update-dialog');
+    dialog.removeAttribute('aria-labelledby');
+    if (dismiss.checked) {
+      try { localStorage.setItem(key, '1'); } catch { /* The current tab still remembers the dismissal. */ }
+    }
+  }, { once: true });
+  dialog.showModal();
+  try { sessionStorage.setItem(key, '1'); } catch { /* The dialog remains dismissible. */ }
+}
 
 export function openPuzzleDialog(kind, { mode, puzzle, inPortrait, hasBridge }) {
   const isSchool = mode.startsWith('school'), secondSchool = mode === 'school-triangle';

@@ -9,9 +9,11 @@ function pointSegment(p, a, b) {
   return distance(p, { x: a.x + t * dx, y: a.y + t * dy });
 }
 function segmentDistance(a, b, c, d) {
+  const overlaps = axis => Math.max(Math.min(a[axis], b[axis]), Math.min(c[axis], d[axis])) <=
+    Math.min(Math.max(a[axis], b[axis]), Math.max(c[axis], d[axis]));
   const cross = (p, q, r) => (q.x - p.x) * (r.y - p.y) - (q.y - p.y) * (r.x - p.x);
   const abC = cross(a, b, c), abD = cross(a, b, d), cdA = cross(c, d, a), cdB = cross(c, d, b);
-  if (abC * abD < 0 && cdA * cdB < 0) return 0;
+  if (abC * abD < 0 && cdA * cdB < 0 && overlaps('x') && overlaps('y')) return 0;
   return Math.min(pointSegment(a, c, d), pointSegment(b, c, d), pointSegment(c, a, b), pointSegment(d, a, b));
 }
 /** Capsule envelopes of the actual SVG body paths, including their round caps.

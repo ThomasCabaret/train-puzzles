@@ -37,7 +37,10 @@ test('Toutes les pages statiques et la navigation sont générées dans les deux
         assert(output.includes(`<h1>${translate(locale, puzzle.title, {}, { strict: true })}</h1>`));
         assert(output.includes(translate(locale, puzzle.objective, {}, { strict: true })));
         assert(!output.includes('id="tutorial-play"'));
-        assert(!output.includes('class="desktop-objective"'));
+        assert.equal(output.includes('class="desktop-objective"'), Boolean(puzzle.portraitObjective));
+        if (puzzle.portraitObjective) {
+          assert(output.includes(translate(locale, puzzle.portraitObjective, {}, { strict: true })));
+        }
         const index = puzzlePaths.indexOf(`./${path}`);
         const sequence = output.match(/<nav class="puzzle-sequence"[^>]+>(.*?)<\/nav>/s)[1];
         assert.deepEqual([...sequence.matchAll(/href="([^"]+)"/g)].map(match => match[1]),

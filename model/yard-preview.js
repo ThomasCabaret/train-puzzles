@@ -23,7 +23,7 @@ export const yardPreview = {
   difficulty: 4,
   labels: {
     west: 'Retour locomotive', east: 'Orange et magenta', upperWest: 'Principale ouest', upperEast: 'Principale est',
-    lowerWest: 'Évitement ouest', lowerEast: 'Évitement est', north: 'Bleu et rouge', south: 'Ocre et vert'
+    lowerWest: 'Évitement ouest', lowerEast: 'Évitement est', north: 'Bleu et rouge', south: 'Jaune et vert'
   },
   definition: {
     id, version: 1,

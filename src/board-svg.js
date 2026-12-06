@@ -10,7 +10,9 @@ function markTransform({ x, y, angle }) {
 }
 
 export function trackMarkup(model, drawing, namesOnBoard, offsets) {
-  const bridge = drawing.tracks.bridge && railMark(drawing.tracks.bridge, drawing.unit / 2);
+  const bridgeTrack = drawing.bridgeTrack ?? 'bridge';
+  const bridge = drawing.tracks[bridgeTrack] && railMark(drawing.tracks[bridgeTrack],
+    model.segmentById[bridgeTrack].length * drawing.unit / 2);
   const rails = [], marks = [], labels = [], markedJunctions = new Set();
   for (const segment of model.definition.segments) {
     const points = drawing.tracks[segment.id];
@@ -29,17 +31,17 @@ export function trackMarkup(model, drawing, namesOnBoard, offsets) {
     labels.push(`<text class="rail-label" data-rail-label="${segment.id}" x="${p.x + dx}" y="${p.y + dy}">${escape(t(namesOnBoard[segment.id]))} <tspan class="rail-capacity">· ${segment.length} u</tspan></text>`);
   }
   if (bridge) {
-    const [dx, dy] = offsets.bridge;
+    const [dx, dy] = offsets[bridgeTrack];
     labels.push(`<text class="board-note" x="${bridge.x + dx}" y="${bridge.y + dy + 17}">${t('Locomotive seule')}</text>`);
   }
   const shadowGradient = bridge ? `<radialGradient id="bridge-shade">
     <stop stop-color="#000" stop-opacity=".62"/><stop offset=".62" stop-color="#000" stop-opacity=".44"/>
     <stop offset="1" stop-color="#000" stop-opacity="0"/>
   </radialGradient>` : '';
-  const shadow = bridge ? `<circle class="bridge-shadow" cx="${bridge.x}" cy="${bridge.y}" r="20" fill="url(#bridge-shade)" aria-hidden="true"/>` : '';
+  const shadow = bridge ? `<circle class="bridge-shadow" cx="${bridge.x}" cy="${bridge.y}" r="11" fill="url(#bridge-shade)" aria-hidden="true"/>` : '';
   const deck = bridge ? `<g class="bridge-deck" transform="${markTransform(bridge)}" aria-hidden="true">
-    <path d="M-17 -32 Q-9 0 -17 32 H17 Q9 0 17 -32 Z"/>
-    <path class="bridge-edges" d="M-17 -32 Q-9 0 -17 32 M17 -32 Q9 0 17 32"/>
+    <path d="M-9 -13 Q-4 0 -9 13 H9 Q4 0 9 -13 Z"/>
+    <path class="bridge-edges" d="M-9 -13 Q-4 0 -9 13 M9 -13 Q4 0 9 13"/>
   </g>` : '';
 
   return `

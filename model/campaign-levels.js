@@ -58,6 +58,7 @@ function triangle(lengths, through = false) {
 export const campaignLevels = {
   'petit-evitement': level({
     id: 'petit-evitement', title: 'Le petit évitement', ...passingLoop([1, 2, 1, 4]), engine: 1,
+    labels: { left: 'Tiroir rouge', right: 'Tiroir bleu', upper: 'Voie du haut', lower: 'Voie de garage' },
     start: [['lower', 2], ['lower', 1], ['right', 1]], touch: { lower: ['W1', 'L'] },
     finish: ['lower', 'right', 'left'], allowedFinalEnds: ['J']
   }),
@@ -75,7 +76,7 @@ export const campaignLevels = {
   }),
   'tiroirs-decales': level({
     id: 'tiroirs-decales', title: 'Les tiroirs décalés',
-    labels: { middle: 'Liaison centrale', a: 'Tiroir A', b: 'Tiroir B', c: 'Tiroir C', d: 'Tiroir D' },
+    labels: { middle: 'Liaison centrale', a: 'Tiroir jaune', b: 'Voie de garage', c: 'Tiroir bleu', d: 'Tiroir rouge' },
     junctions: [turnout('J', 'a', ['b', 'middle']), turnout('K', 'c', ['d', 'middle']), ...['A', 'B', 'C', 'D'].map(buffer)],
     segments: [
       track('middle', port('J', 'middle'), port('K', 'middle'), 1),
@@ -83,7 +84,7 @@ export const campaignLevels = {
       track('c', port('K', 'c'), port('C'), 3), track('d', port('K', 'd'), port('D'), 3)
     ],
     engine: 1, start: [['b', 1], ['c', 1], ['a', 1], ['d', 1]],
-    finish: ['c', 'c', 'middle', 'a'], allowedFinalEnds: ['J', 'K']
+    finish: ['b', 'c', 'd', 'a']
   }),
   'grand-evitement': level({
     id: 'grand-evitement', title: 'Le grand évitement', ...passingLoop([2, 2, 3, 5]), engine: 2,
@@ -92,7 +93,7 @@ export const campaignLevels = {
   }),
   'tiroirs-en-chaine': level({
     id: 'tiroirs-en-chaine', title: 'Les tiroirs en chaîne',
-    labels: { west: 'Liaison ouest', east: 'Liaison est', a: 'Tiroir A', b: 'Tiroir B', c: 'Tiroir C', d: 'Tiroir D', e: 'Tiroir E' },
+    labels: { west: 'Liaison ouest', east: 'Liaison est', a: 'Tiroir jaune', b: 'Voie de garage', c: 'Tiroir rouge', d: 'Tiroir D', e: 'Tiroir bleu' },
     junctions: [
       turnout('J', 'a', ['b', 'west']), turnout('K', 'west', ['east', 'c']), turnout('M', 'e', ['d', 'east']),
       ...['A', 'B', 'C', 'D', 'E'].map(buffer)
@@ -105,25 +106,27 @@ export const campaignLevels = {
       track('e', port('M', 'e'), port('E'), 2)
     ],
     engine: 1, start: [['b', 1], ['c', 1], ['e', 1], ['a', 1]],
-    finish: ['b', 'e', 'east', 'a'], allowedFinalEnds: ['K', 'M']
+    finish: ['b', 'e', 'c', 'a'], allowedFinalEnds: ['K', 'M']
   }),
   'triangle-rebroussement': level({
     id: 'triangle-rebroussement', title: 'Le triangle à rebroussement',
     ...triangle([1, 1, 3, 2, 1, 3], true),
-    labels: { jk: 'Arc gauche', km: 'Arc droit', mj: 'Arc du bas', a: 'Tiroir ocre', b: 'Tiroir bleu', c: 'Tiroir rouge' },
+    labels: { jk: 'Arc gauche', km: 'Arc droit', mj: 'Arc du bas', a: 'Tiroir jaune', b: 'Tiroir bleu', c: 'Tiroir rouge' },
     engine: 1, start: [['c', 1], ['mj', 1], ['a', 1], ['c', 2]], touch: { c: ['L', 'W3'] },
     finish: ['mj', 'b', 'c', 'a'], allowedFinalEnds: ['K']
   }),
   'triangle-compact': level({
     id: 'triangle-compact', title: 'Le triangle compact',
     ...triangle([1, 1, 3, 3, 1, 3]),
+    labels: { jk: 'Arc gauche', km: 'Arc droit', mj: 'Arc bleu', a: 'Tiroir rouge', b: 'Voie de garage', c: 'Tiroir jaune' },
     engine: 1, start: [['mj', 1], ['a', 1], ['c', 1], ['a', 2]], touch: { a: ['W1', 'W3'] },
-    finish: ['b', 'km', 'a', 'c'], allowedFinalEnds: ['K', 'M']
+    finish: ['b', 'mj', 'a', 'c'], allowedFinalEnds: ['K', 'M']
   }),
   'triangle-deux-wagons': level({
     id: 'triangle-deux-wagons', title: 'Le triangle à deux wagons',
     ...triangle([1, 4, 4, 2, 1, 1]),
+    labels: { jk: 'Arc nord', km: 'Arc est', mj: 'Arc ouest', a: 'Tiroir rouge', b: 'Tiroir bleu', c: 'Voie de garage' },
     engine: 1, start: [['km', 2], ['mj', 1], ['km', 1]], touch: { km: ['W2', 'L'] },
-    finish: ['c', 'b', 'mj'], allowedFinalEnds: ['K', 'M']
+    finish: ['c', 'b', 'a'], allowedFinalEnds: ['K', 'M']
   })
 };

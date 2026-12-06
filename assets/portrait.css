@@ -143,6 +143,8 @@
   background: var(--rail-field);
 }
 [data-portrait-game] .board-wrap { grid-row: 1; overflow: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+[data-portrait-game] .board-report { bottom: 56px; }
+[data-portrait-game][data-puzzle=tutorial] .board-report { bottom: 18px; }
 .crossing-app[data-portrait-game] #board { width: max(100%, var(--board-width, 0px)); min-width: 0; height: max(100%, var(--board-height, 0px)); }
 [data-portrait-game] .rail-label { font-size: 15px; }
 [data-portrait-game] .board-history button { width: 44px; height: 44px; }

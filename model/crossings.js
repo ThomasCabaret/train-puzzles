@@ -2,7 +2,7 @@ import { examples, group, member } from './examples.js';
 
 const original = examples.find(puzzle => puzzle.id === 'passing-trains');
 
-export function crossingPuzzle(wagons, west, east, approach = 1, garage = 3) {
+export function crossingPuzzle(wagons, west, east, approach = 1, garage = 2) {
   const definition = structuredClone(original.definition);
   const id = `passing-trains-${wagons}`;
   definition.id = id;

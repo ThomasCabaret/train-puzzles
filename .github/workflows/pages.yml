@@ -29,6 +29,9 @@ jobs:
       - run: npm run geometry:check
       - run: npx playwright install --with-deps --only-shell chromium
       - run: npm run test:browser
+      - run: npm run build
+        env:
+          GOATCOUNTER_SITE: ${{ vars.GOATCOUNTER_SITE }}
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v4
         with:

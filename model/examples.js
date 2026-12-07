@@ -25,13 +25,14 @@ const crossing = {
   ] }
 };
 
+export const bridgeMainLength = 4;
 const bridge = {
   id: 'low-bridge', source, title: 'Low Bridge',
-  assumptions: ['Locomotive et wagons de longueur 1.', 'Arcs de longueur 5, tronçon sous le pont de longueur 1, voie principale de longueur 10 : cotes choisies.', 'Les emplacements d’arrivée sont les arcs opposés, sans indice précis ; la locomotive revient sur la voie principale.', 'Le tronc de l’aiguillage est l’arc gauche, d’après le schéma : passages principale–gauche et droite–gauche, jamais principale–droite.', 'Attelages aux deux bouts, poussée et traction attelées ; ces conventions de manœuvre sont explicites dans cette adaptation.'],
+  assumptions: ['Locomotive et wagons de longueur 1.', `Arcs de longueur 5, tronçon sous le pont de longueur 1, voie principale de longueur ${bridgeMainLength} : cotes choisies.`, 'Les emplacements d’arrivée sont les arcs opposés, sans indice précis ; la locomotive revient sur la voie principale.', 'Le tronc de l’aiguillage est l’arc gauche, d’après le schéma : passages principale–gauche et droite–gauche, jamais principale–droite.', 'Attelages aux deux bouts, poussée et traction attelées ; ces conventions de manœuvre sont explicites dans cette adaptation.'],
   definition: {
     version: 1, id: 'low-bridge', unit: 'longueur d’un wagon',
     junctions: [turnout('J', 'left', ['main', 'right']), link('U', 'left', 'bridge'), link('V', 'bridge', 'right'), buffer('E')],
-    segments: [edge('main', end('J', 'main'), end('E'), 10), edge('left', end('J', 'left'), end('U', 'left'), 5), edge('bridge', end('U', 'bridge'), end('V', 'bridge'), 1, { kinds: ['engine'] }), edge('right', end('V', 'right'), end('J', 'right'), 5)],
+    segments: [edge('main', end('J', 'main'), end('E'), bridgeMainLength), edge('left', end('J', 'left'), end('U', 'left'), 5), edge('bridge', end('U', 'bridge'), end('V', 'bridge'), 1, { kinds: ['engine'] }), edge('right', end('V', 'right'), end('J', 'right'), 5)],
     stock: [vehicle('L', 'engine'), vehicle('X'), vehicle('Y')]
   },
   initial: initial('low-bridge', [group('locomotive', [member('L', false)], 'main'), group('blue', [member('X')], 'left'), group('red', [member('Y')], 'right')]),
@@ -67,9 +68,9 @@ const inglenook = {
 const schoolY = structuredClone(triangle);
 schoolY.id = schoolY.definition.id = schoolY.initial.puzzle = 'school-y';
 schoolY.title = 'Primary School Puzzle · premier dessin';
-schoolY.assumptions = ['Premier dessin de Transum : garage supérieur limité à un wagon.', 'Locomotive 2, wagons 1 ; garage 1, tiroirs latéraux 6, base 6 et bras 3 : cotes choisies, non mesurées sur le dessin.', 'Les voies latérales du premier dessin ne sont pas bornées par la source ; une capacité de six unités est suffisante pour notre adaptation.', 'Attelages aux deux bouts, poussée et traction attelées ; les deux wagons échangent leurs bras et la locomotive revient à sa position de départ sur la base.'];
+schoolY.assumptions = ['Premier dessin de Transum : garage supérieur limité à un wagon.', 'Locomotive 2, wagons 1 ; garage 1, tiroirs latéraux 5, base 6 et bras 3 : cotes choisies, non mesurées sur le dessin.', 'Les voies latérales du premier dessin ne sont pas bornées par la source ; une capacité de cinq unités est suffisante pour notre adaptation.', 'Attelages aux deux bouts, poussée et traction attelées ; les deux wagons échangent leurs bras et la locomotive revient à sa position de départ sur la base.'];
 for (const segment of schoolY.definition.segments) {
   if (segment.id === 'north') segment.length = 1;
-  if (['west', 'east'].includes(segment.id)) segment.length = 6;
+  if (['west', 'east'].includes(segment.id)) segment.length = 5;
 }
 export const examples = [crossing, bridge, triangle, inglenook, schoolY];

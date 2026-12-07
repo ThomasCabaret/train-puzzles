@@ -34,19 +34,19 @@ const specs = [
   },
   {
     id: 'echange-sur-un-y', title: 'L’échange sur un Y', difficulty: 2,
-    objective: 'Intervertissez les wagons rouge et jaune. Sur la voie de retour, placez la locomotive du côté du butoir et le wagon bleu derrière elle.',
+    objective: 'Intervertissez les wagons rouge et jaune. Ramenez la locomotive et le wagon bleu sur leur voie de retour, dans leur ordre de départ.',
     links: [], garages: [[1, 3], [1, 3], [1, 4]], stems: [1],
     labels: ['Retour loco et bleu', 'Tiroir jaune', 'Tiroir rouge'],
-    start: [[1, 2], [1, 1], [2, 1], [3, 1]], target: [1, 1, 3, 2],
+    start: [[1, 2], [1, 1], [2, 2], [3, 3]], startTrain: ['W1', 'L'], target: [1, 1, 3, 2],
     order: { segment: 1, vehicles: ['L', 'W1'], direction: -1 },
     allowedFinalEnds: []
   },
   {
     id: 'echange-voie-centrale', title: 'L’échange par la voie centrale', difficulty: 4,
-    objective: 'Placez chaque wagon sur la voie de sa couleur, puis ramenez la locomotive sur sa voie de départ.',
+    objective: 'Intervertissez les wagons bleu et rouge. Ramenez le jaune dans son tiroir et la locomotive sur sa voie de départ.',
     links: [[1, 2, 3]], garages: [[1, 2], [1, 2], [2, 3], [2, 4]], stems: [2, 4],
     labels: ['Voie rouge', 'Tiroir bleu', 'Tiroir latéral', 'Tiroir jaune', 'Retour locomotive'],
-    start: [[5, 3], [1, 1], [2, 1], [5, 1]], target: [5, 2, 1, 4],
+    start: [[5, 3], [1, 1], [2, 1], [4, 2]], target: [5, 2, 1, 4],
     allowedFinalEnds: []
   },
   {
@@ -71,7 +71,7 @@ const specs = [
 const rail = index => `v${index}`;
 const vehicle = index => index === 0 ? 'L' : `W${index}`;
 
-function makePuzzle({ id, title, difficulty, objective, portraitObjective, links, garages, stems, labels, start, target, order, allowedFinalEnds, bridge, engine = 1 }) {
+function makePuzzle({ id, title, difficulty, objective, portraitObjective, links, garages, stems, labels, start, startTrain, target, order, allowedFinalEnds, bridge, engine = 1 }) {
   const definition = { id, version: 1, junctions: [], segments: [], stock: [] };
   for (const [index, [a, b, length]] of links.entries()) {
     const port = rail(index + 1);
@@ -90,16 +90,26 @@ function makePuzzle({ id, title, difficulty, objective, portraitObjective, links
     for (const [i, [at]] of garages.entries()) if (at === index + 1) definition.junctions.push(buffer(`B${i + 1}`));
   }
   definition.stock = start.map((_, i) => ({ id: vehicle(i), kind: i === 0 ? 'engine' : 'wagon', length: i === 0 ? engine : 1 }));
-  const groups = start.map(([segment], i) => group(vehicle(i), [member(vehicle(i))], rail(segment)));
+  const groups = start.flatMap(([segment], i) => {
+    const stockId = vehicle(i);
+    if (!startTrain?.includes(stockId)) return [group(stockId, [member(stockId)], rail(segment))];
+    return stockId === startTrain[0] ? [group('L', startTrain.map(id => member(id)), rail(segment))] : [];
+  });
   const placement = Object.fromEntries(start.map(([, offset], i) => [vehicle(i), offset]));
+  if (startTrain) {
+    const offset = placement[startTrain[0]];
+    for (const id of startTrain) delete placement[id];
+    placement.L = offset;
+  }
   const tracks = {};
   for (const [segment] of start) {
     const parked = groups.filter(g => g.path[0].segment === rail(segment)).sort((a, b) => placement[a.id] - placement[b.id]);
     if (parked.length > 1) tracks[rail(segment)] = {
       order: parked.map(({ id }) => ({ group: id, step: 0 })),
       separation: parked.slice(1).map(({ id }, i) => {
-        const previous = parked[i].id, length = previous === 'L' ? engine : 1;
-        return placement[id] === placement[previous] + length ? 'touch' : 'gap';
+        const previous = parked[i];
+        const length = previous.members.reduce((units, { vehicle }) => units + (vehicle === 'L' ? engine : 1), 0);
+        return placement[id] === placement[previous.id] + length ? 'touch' : 'gap';
       })
     };
   }

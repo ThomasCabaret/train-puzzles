@@ -12,6 +12,10 @@ import { languagePreferenceKey } from '../src/i18n.js';
 import { tutorialPreferenceKey, tutorialQuery } from '../src/tutorial.js';
 
 const previewRoot = 'essais/';
+const goatCounterSite = (process.env.GOATCOUNTER_SITE ?? '').trim().toLowerCase();
+if (goatCounterSite && !/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(goatCounterSite)) {
+  throw Error('GOATCOUNTER_SITE doit contenir le nom du compte GoatCounter, sans URL.');
+}
 const previewIndex = `${previewRoot}index.html`;
 const previewRedirects = Object.values(promotedLevels).map(({ id }) =>
   [`${previewRoot}${id}.html`, `../${puzzlePath(id).slice(2)}`]);
@@ -28,10 +32,10 @@ const files = await Promise.all([...pages, ...assets].map(async path => [
 const locales = ['', 'fr', 'en'];
 const localizedPages = new Map(files.filter(([path]) => path.endsWith('.html')).map(([path, content]) => [
   path, locales.map(locale => localizePage(content.toString(), locale || 'fr', locale, {
-    preview: path.startsWith(previewRoot), puzzle: puzzlePages.get(path)
+    preview: path.startsWith(previewRoot), puzzle: puzzlePages.get(path), goatCounterSite
   }))
 ]));
-const digest = createHash('sha256');
+const digest = createHash('sha256').update(goatCounterSite).update('\0');
 for (const [path, content] of files) digest.update(path.replaceAll('\\', '/')).update('\0').update(content).update('\0');
 for (const name of ['build', 'page-version', 'page-startup', 'localize-html', 'puzzle-pages']) {
   digest.update(await readFile(new URL(`./${name}.mjs`, import.meta.url)));

@@ -1,3 +1,5 @@
+import { matchingRoutes, segmentEnds } from './network.js';
+
 const fail = message => { throw Error(message); };
 
 export function validateGoal(model, goal) {
@@ -20,9 +22,21 @@ export function validateGoal(model, goal) {
     }
     return true;
   }
-  if (['chain', 'formation', 'orderOnSegment'].includes(goal.type)) {
+  if (['chain', 'formation', 'orderOnSegment', 'orderOnRoute'].includes(goal.type)) {
     if (!Array.isArray(goal.order) || !goal.order.length || new Set(goal.order).size !== goal.order.length) fail('Ordre d’objectif invalide.');
     goal.order.forEach(knownVehicle);
+    if (goal.type === 'orderOnRoute') {
+      if (!Array.isArray(goal.route) || !goal.route.length ||
+          new Set(goal.route.map(step => step?.segment)).size !== goal.route.length) fail('Parcours d’objectif invalide.');
+      let previous;
+      for (const step of goal.route) {
+        if (!step) fail('Parcours d’objectif invalide.');
+        const [from, to] = segmentEnds(model, step);
+        if (previous && !matchingRoutes(model, previous, from).length) fail('Parcours d’objectif discontinu.');
+        previous = to;
+      }
+      return true;
+    }
     if (goal.type !== 'chain') {
       knownSegment(goal.segment);
       if (goal.direction != null && ![1, -1].includes(goal.direction)) fail('Sens de lecture d’objectif invalide.');

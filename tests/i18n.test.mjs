@@ -61,6 +61,21 @@ test('Le parcours commence par le tri, intercale le pont et se termine par Railw
   assert.deepEqual([...new Set(Object.values(levelDifficulty))].sort(), [1, 2, 3, 4, 5, 6]);
 });
 
+test('La mesure d’audience est facultative et exclut le catalogue en essai', async () => {
+  const template = await readFile('templates/puzzle.html', 'utf8');
+  const puzzle = puzzlePages.get('bridge.html');
+  const options = { puzzle, goatCounterSite: 'test-site' };
+  const configured = localizePage(template, 'en', 'en', options);
+  assert.match(configured, /data-goatcounter-site="test-site"/);
+  assert.match(configured, /<span id="audience-note">.*Cookie-free analytics/);
+  const previewPuzzle = puzzlePages.get('essais/triangle-trois-tiroirs.html');
+  for (const disabled of [{ puzzle }, { ...options, puzzle: previewPuzzle, preview: true }]) {
+    const output = localizePage(template, 'fr', 'fr', disabled);
+    assert.doesNotMatch(output, /data-goatcounter-site/);
+    assert.match(output, /id="audience-note" hidden/);
+  }
+});
+
 test('Le parcours des essais dispose des deux langues et reste séparé du catalogue', async () => {
   const index = await readFile('essais/index.html', 'utf8');
   const template = await readFile('templates/puzzle.html', 'utf8');

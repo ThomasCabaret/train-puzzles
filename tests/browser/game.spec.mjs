@@ -112,8 +112,6 @@ async function playThrough(page, isMobile, mode) {
   const styles = drawing.stockStyle || stockStyle;
   const { steps } = prepareGridSolution(mode);
   const count = page.locator('#move-count'), attached = page.locator('#coupler-layer .coupler-toggle.attached');
-  await openPuzzle(page, mode, isMobile);
-
   // The trace supplies expected destinations. Every action is performed by the UI.
   for (const [index, step] of steps.entries()) {
     await test.step(`${index + 1}. ${step.label}`, async () => {
@@ -149,8 +147,52 @@ async function playThrough(page, isMobile, mode) {
   }
 }
 
+async function observeUsage(page) {
+  const requests = [];
+  await page.route('**/bridge.html', async route => {
+    const response = await route.fetch();
+    const body = (await response.text()).replace('<html ', '<html data-goatcounter-site="test-site" ');
+    await route.fulfill({ response, body });
+  });
+  await page.route('https://test-site.goatcounter.com/count?*', async route => {
+    const params = new URL(route.request().url()).searchParams;
+    requests.push(Object.fromEntries(params));
+    await route.fulfill({ status: 204 });
+  });
+  return requests;
+}
+
+async function watchSolution(page, isMobile) {
+  const title = page.locator('.puzzle-heading h1');
+  for (let i = 0; i < 5; i++) await press(title, isMobile);
+  await press(page.locator('#solution-fast'), isMobile);
+  await press(page.locator('#show-solution'), isMobile);
+  await expect(page.locator('#solution-progress')).toContainText('Solution terminée', { timeout: 15_000 });
+  await press(page.locator('#solution-return'), isMobile);
+}
+
 for (const [mode, title] of [['bridge', 'Le pont bas'], ['grand-evitement', 'Le grand évitement']]) {
   test(`Résoudre « ${title} » avec les commandes du plateau`, async ({ page, isMobile }) => {
+    await openPuzzle(page, mode, isMobile);
     await playThrough(page, isMobile, mode);
   });
 }
+
+test('La mesure compte le jeu et ignore la démo, les annulations et les rétablissements', async ({ page, isMobile }) => {
+  const requests = await observeUsage(page);
+  const open = { p: '/puzzles/bridge' };
+  await openPuzzle(page, 'bridge', isMobile);
+  await expect.poll(() => requests).toEqual([open]);
+  await watchSolution(page, isMobile);
+  expect(requests).toEqual([open]);
+
+  await playThrough(page, isMobile, 'bridge');
+  const expected = [open,
+    { p: 'puzzles/bridge/started', e: 'true', ns: 'true' },
+    { p: 'puzzles/bridge/solved', e: 'true', ns: 'true' }];
+  await expect.poll(() => requests).toEqual(expected);
+  await press(page.locator('#undo'), isMobile);
+  await press(page.locator('#redo'), isMobile);
+  await expect(page.locator('#victory')).toBeVisible();
+  expect(requests).toEqual(expected);
+});

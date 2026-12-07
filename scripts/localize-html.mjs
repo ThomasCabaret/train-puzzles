@@ -122,11 +122,16 @@ export function visitVisibleText(node, visit) {
   for (const child of node.childNodes || []) visitVisibleText(child, visit);
 }
 
-export function localizePage(source, language, localePath, { preview = false, puzzle } = {}) {
+export function localizePage(source, language, localePath, { preview = false, puzzle, goatCounterSite } = {}) {
   const page = parse(source, { scriptingEnabled: false });
   const html = page.childNodes.find(node => node.tagName === 'html');
   html.attrs.find(attr => attr.name === 'lang').value = language;
   if (localePath) html.attrs.push({ name: 'data-locale-path', value: localePath });
+  if (goatCounterSite && puzzle && !preview) {
+    html.attrs.push({ name: 'data-goatcounter-site', value: goatCounterSite });
+    const notice = find(page, withId('audience-note'));
+    notice.attrs = notice.attrs.filter(attr => attr.name !== 'hidden');
+  }
   if (preview) {
     html.attrs.push({ name: 'data-preview', value: '' });
     const head = find(page, node => node.tagName === 'head');

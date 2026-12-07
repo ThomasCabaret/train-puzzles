@@ -97,6 +97,8 @@ export type Goal =
   | { type: 'orientation'; vehicle: Id; segment: Id; direction: Direction }
   | { type: 'coupled'; a: VehicleEnd; b: VehicleEnd }
   | { type: 'orderOnSegment'; segment: Id; direction?: Direction; order: Id[] }
+  /** On the graduation grid, read the vehicles along an oriented route. */
+  | { type: 'orderOnRoute'; route: PathStep[]; order: Id[] }
   /** Listed from engine/nose to tail; direction is the departure heading. */
   | { type: 'formation'; segment: Id; direction: Direction; engine?: Id; order: Id[] }
   /** Can span several segments, e.g. an Inglenook departure train. */

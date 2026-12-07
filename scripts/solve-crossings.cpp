@@ -181,7 +181,8 @@ int solveWithColors(const Problem &puzzle, Key start, const Side &end) {
     int depth = 0;
     // Unknown patterns have distance greater than the last completed layer.
     // Bounding the table keeps the heuristic usable on wider layouts.
-    while (!layer.empty() && !distance.contains(startPattern) && distance.size() < 8000000) {
+    constexpr std::size_t colorBudget = 36'000'000;
+    while (!layer.empty() && !distance.contains(startPattern) && distance.size() < colorBudget) {
         ++depth;
         std::vector<Key> next;
         for (Key key : layer) Problem::Layout(puzzle, key).neighbors([&](Key candidate) {
@@ -229,7 +230,7 @@ int solveWithColors(const Problem &puzzle, Key start, const Side &end) {
             parents[candidate] = {key, g+1};
             queue.push({candidate, g+1+h, g+1});
         });
-        if (parents.size() >= 20000000) return 3;
+        if (parents.size() >= 35'000'000) return 3;
     }
     std::cout << "exhausted\n";
     return 0;
@@ -303,7 +304,7 @@ int main(int argc, char **argv) {
     const int wagons = std::atoi(argv[1]), west = std::atoi(argv[2]), east = std::atoi(argv[3]);
     const int approach = std::atoi(argv[4]), siding = std::atoi(argv[6]);
     if (wagons < 1 || wagons > 3 || west < 2*wagons+1 || east < 2*wagons+1 ||
-        approach != 1 || siding < 3 || west+east+approach+siding >= Max) {
+        approach != 1 || siding < 1 || west+east+approach+siding >= Max) {
         std::cerr << "Dimensions incompatibles avec les croisements de ce catalogue.\n";
         return 2;
     }

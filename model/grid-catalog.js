@@ -13,9 +13,9 @@ function school(id) {
 
 export const gridCatalog = {
   tutorial: tutorialPuzzle,
-  'crossing-one': crossingPuzzle(1, 4, 5),
-  'crossing-two': crossingPuzzle(2, 8, 9),
-  'crossing-three': crossingPuzzle(3, 12, 16),
+  'crossing-one': crossingPuzzle(1, 6, 7),
+  'crossing-two': crossingPuzzle(2, 10, 11),
+  'crossing-three': crossingPuzzle(3, 14, 15),
   bridge: example('low-bridge', { locomotive: 3, blue: 2, red: 2 }),
   'school-y': school('school-y'),
   'school-triangle': school('school-triangle'),

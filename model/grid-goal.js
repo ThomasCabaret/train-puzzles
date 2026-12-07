@@ -46,7 +46,7 @@ export function compileGridGoal(grid, goal) {
     }).sort((a, b) => a.offset - b.offset).map(({ id }) => id);
   }
 
-  function compile({ type, goals, vehicle, segment, direction = 1, range, alone, order, engine, a, b }) {
+  function compile({ type, goals, vehicle, segment, direction = 1, range, alone, order, route, engine, a, b }) {
     if (type === 'all') {
       const clauses = goals.map(compile);
       return vehicles => clauses.every(check => check(vehicles));
@@ -73,6 +73,21 @@ export function compileGridGoal(grid, goal) {
       };
     }
     const ids = order.map(id => stockIndex[id]), engineId = stockIndex[engine];
+    if (type === 'orderOnRoute') {
+      const routeCells = route.flatMap(({ segment, direction }) =>
+        direction === 1 ? grid.lines[segment] : grid.lines[segment].toReversed());
+      const offsets = new Map(routeCells.map((cell, offset) => [cell, offset]));
+      return vehicles => {
+        let previous = -1;
+        for (const id of ids) {
+          const { group, start, end } = vehicles[id];
+          const positions = group.cells.slice(start, end).map(cell => offsets.get(Math.abs(cell)));
+          if (positions.some(position => position === undefined || position <= previous)) return false;
+          previous = Math.max(...positions);
+        }
+        return true;
+      };
+    }
     if (type === 'chain') {
       return vehicles => {
         const { group } = vehicles[ids[0]];

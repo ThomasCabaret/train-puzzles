@@ -30,6 +30,7 @@ test('La zone de dégagement occupée réserve les points ; le garage utile rest
 
 test('Pont : la jonction continue vers la gauche, sans virage aigu principale → arc droit', () => {
   const s = new BridgeSession();
+  assert.equal(s.model.segmentById.main.length, 4);
   assert.equal(matchingRoutes(s.model, { junction: 'J', port: 'main' }, { junction: 'J', port: 'right' }).length, 0);
   assert(matchingRoutes(s.model, { junction: 'J', port: 'main' }, { junction: 'J', port: 'left' }).length);
   assert(matchingRoutes(s.model, { junction: 'J', port: 'right' }, { junction: 'J', port: 'left' }).length);
@@ -44,9 +45,9 @@ test('Pont : la jonction continue vers la gauche, sans virage aigu principale �
 
 test('Un déplacement entre deux positions d’intérêt sur la même voie est une vraie étape, sans recaler les wagons', () => {
   const s = new BridgeSession(), original = s.snapshot(), coarse = s.refined.abstractKey, fine = s.refined.key, frozen = scene(s.logical, s.placement, bridgeDrawing).filter(v => v.id !== 'L');
-  const plan = s.plan('L'), move = plan.choices.find(c => c.segment === 'main' && c.stop?.id === 'far');
-  assert(move); assert(move.placement.locomotive > original.placement.locomotive);
-  assert.deepEqual(move.logical.groups.get('locomotive').path, original.logical.groups.find(g => g.id === 'locomotive').path);
+  const plan = s.plan('L'), move = plan.choices.find(c => c.segment === 'main' && c.stop?.id === 'middle');
+  assert(move); assert(move.placement.locomotive < original.placement.locomotive);
+  assert.deepEqual(move.logical.groups.get('locomotive').path.map(({ segment }) => segment), ['main']);
   s.commit(move); assert.equal(s.count, 1);
   assert.equal(s.refined.abstractKey, coarse); assert.notEqual(s.refined.key, fine);
   same(frozen, scene(s.logical, s.placement, bridgeDrawing).filter(v => v.id !== 'L'));

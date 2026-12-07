@@ -157,7 +157,7 @@ test('Le message de mise à jour est réservé aux joueurs qui ont déjà progre
   await page.goto('./grand-evitement.html');
   const notice = page.getByRole('dialog', { name: 'Des objectifs plus clairs' });
   await expect(notice).toBeVisible();
-  await expect(notice).toContainText('encore en cours de remaniement');
+  await expect(notice.locator('#dialog-content p')).toHaveText('Nous peaufinons les positions de départ et d’arrivée des puzzles avec de petits ajustements qui préservent le raisonnement nécessaire pour les résoudre.');
   await press(notice.getByRole('button', { name: 'Continuer à jouer' }), isMobile);
   await page.goto('./petit-evitement.html');
   await expect(notice).toBeHidden();

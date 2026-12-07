@@ -8,17 +8,17 @@ const copy = {
   "crossing-one": {
     title: "Le croisement · 1 wagon",
     navTitle: "Croisement · 1 wagon",
-    objective: "Faites repartir chaque train de l’autre côté, locomotive en tête. Le garage accueille une rame."
+    objective: "Faites repartir chaque train de l’autre côté, locomotive en tête. Le garage peut abriter un wagon."
   },
   "crossing-two": {
     title: "Le croisement · 2 wagons",
     navTitle: "Croisement · 2 wagons",
-    objective: "Faites se croiser les trains et reformez-les à l’identique. Le garage accueille une locomotive et un wagon."
+    objective: "Faites se croiser les trains et reformez-les à l’identique. Le garage peut abriter un wagon."
   },
   "crossing-three": {
     title: "Le croisement · 3 wagons",
     navTitle: "Croisement · 3 wagons",
-    objective: "Faites se croiser les trains et reformez-les à l’identique. Le garage accueille une locomotive et un wagon."
+    objective: "Faites se croiser les trains et reformez-les à l’identique. Le garage peut abriter un wagon."
   },
   "bridge": {
     title: "Le pont bas",
@@ -43,32 +43,32 @@ const copy = {
   "petit-evitement": {
     title: "Le petit évitement",
     navTitle: "Petit évitement",
-    objective: "Placez chaque wagon dans le tiroir de sa couleur et garez la locomotive sur la voie de garage."
+    objective: "Intervertissez les wagons rouge et bleu, puis ramenez la locomotive sur la voie de garage."
   },
   "pont-trois-wagons": {
     title: "Le pont à trois wagons",
     navTitle: "Pont · 3 wagons",
-    objective: "Placez le bleu sur l’arc gauche et le rouge sur l’arc droit. Sur la voie principale, garez le jaune du côté du butoir et la locomotive du côté de l’aiguillage. Le passage sous le pont est réservé à la locomotive."
+    objective: "Placez le bleu et le rouge de part et d’autre du pont, le bleu sur l’arc gauche. Rangez le jaune sur la voie principale. Seule la locomotive passe sous le pont."
   },
   "grand-evitement": {
     title: "Le grand évitement",
     navTitle: "Grand évitement",
-    objective: "Placez le bleu sur la voie du haut et le jaune dans le tiroir gauche. Sur la voie du bas, garez le wagon rouge à gauche de la locomotive."
+    objective: "Placez le bleu sur la voie du haut et le rouge sur la voie du bas. Garez le jaune dans le tiroir gauche et la locomotive dans le tiroir droit."
   },
   "tiroirs-decales": {
     title: "Les tiroirs décalés",
     navTitle: "Tiroirs décalés",
-    objective: "Placez chaque wagon dans le tiroir de sa couleur et garez la locomotive sur la voie de garage."
+    objective: "Intervertissez les wagons rouge et jaune. Ramenez le bleu dans son tiroir et la locomotive sur la voie de garage."
   },
   "tiroirs-en-chaine": {
     title: "Les tiroirs en chaîne",
     navTitle: "Tiroirs en chaîne",
-    objective: "Placez chaque wagon dans le tiroir de sa couleur et garez la locomotive sur la voie de garage."
+    objective: "Intervertissez les wagons A et B. Ramenez le jaune dans son tiroir et la locomotive sur la voie de garage."
   },
   "triangle-rebroussement": {
     title: "Le triangle à rebroussement",
     navTitle: "Triangle à rebroussement",
-    objective: "Placez chaque wagon dans le tiroir de sa couleur et garez la locomotive sur l’arc du bas."
+    objective: "Intervertissez les wagons rouge et jaune. Ramenez la locomotive et le wagon bleu sur leurs voies de départ."
   },
   "triangle-compact": {
     title: "Le triangle compact",
@@ -78,7 +78,7 @@ const copy = {
   "triangle-deux-wagons": {
     title: "Le triangle à deux wagons",
     navTitle: "Triangle · 2 wagons",
-    objective: "Placez chaque wagon dans le tiroir de sa couleur et garez la locomotive sur la voie de garage."
+    objective: "Intervertissez les wagons A et B et ramenez la locomotive sur la voie de garage."
   },
   "tutorial": {
     title: "Tutoriel · Intervertir deux wagons",

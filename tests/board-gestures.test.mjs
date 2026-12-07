@@ -4,8 +4,8 @@ import { boardGestures } from '../src/board-gestures.js';
 import { dropSelector } from '../presentation/drag-destinations.js';
 import { gridCatalog } from '../model/grid-catalog.js';
 import { GridSession } from '../presentation/grid-session.js';
-import { buildGridSolution } from '../presentation/grid-solution.js';
 import { drawingFor, formationPoints, gripFraction, vehicleReference } from '../presentation/scene.js';
+import { atDistance } from '../presentation/rail-geometry.js';
 
 const point = (x, y) => ({ x, y });
 const segment = (id, from, to, length = 10) => ({ id, from: { junction: from }, to: { junction: to }, length });
@@ -36,14 +36,10 @@ test('Les graduations se succèdent dans les deux sens, même si le pointeur osc
 });
 
 test('Au croisement, le geste vers le garage change la queue du convoi à locomotive fixe', () => {
-  const mode = 'crossing-two', puzzle = gridCatalog[mode], session = new GridSession(puzzle), drawing = drawingFor(puzzle);
-  const [split, move] = buildGridSolution(mode);
-  session.toggle(split.action);
-  session.commit(move.choice);
+  const puzzle = gridCatalog['crossing-two'], session = new GridSession(puzzle), drawing = drawingFor(puzzle);
   const vehicle = 'LA', { logical, placement } = session;
   const center = vehicleReference(logical, placement, vehicle, .5);
-  const marker = drawing.tracks[center.segment][0];
-  const pickup = point(marker.x + center.offset * drawing.unit, marker.y);
+  const pickup = atDistance(drawing.tracks[center.segment], center.offset * drawing.unit);
   const grip = gripFraction(logical, placement, vehicle, pickup, drawing);
   assert(Math.abs(grip - .5) < 1e-8);
   const choices = session.plan(vehicle).choices;

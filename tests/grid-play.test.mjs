@@ -161,13 +161,16 @@ test('Grand évitement · deux véhicules peuvent dégager les deux branches san
   }
 });
 
-test('Croisement d’introduction · longueurs principales minimales et solution optimale', () => {
-  for (const [west, east] of [[3, 3], [3, 4], [4, 3], [3, 5], [4, 4], [5, 3], [3, 6], [5, 4], [6, 3], [4, 5]]) {
-    const s = new GridSession(crossingPuzzle(1, west, east)), targets = crossingFinish(s.grid, s.puzzle);
-    const found = shortestGridRoute(s.grid, s.initial, layout => targets.some(g => g.key === layout.key), { targets });
-    if (west === 4 && east === 5) assert.equal(found.maneuvers, gridSolutions['crossing-one'].maneuvers);
-    else assert.equal(found.status, 'exhausted');
-  }
+test('Croisement d’introduction · garage minimal et solution optimale', () => {
+  const puzzle = gridCatalog['crossing-one'];
+  const { grid } = new GridSession(puzzle);
+  const find = puzzle => {
+    const s = new GridSession(puzzle), targets = crossingFinish(s.grid, puzzle);
+    return shortestGridRoute(s.grid, s.initial, layout => targets.some(g => g.key === layout.key), { targets });
+  };
+  assert.equal(grid.lines.siding.length, 2);
+  assert.equal(find(crossingPuzzle(1, grid.lines.west.length, grid.lines.east.length, 1, 1)).status, 'exhausted');
+  assert.equal(find(puzzle).maneuvers, gridSolutions['crossing-one'].maneuvers);
 });
 
 test('Un objectif d’attelage peut être atteint sans déplacer les véhicules', () => {
@@ -210,7 +213,7 @@ test('La cour des six wagons utilise toutes ses voies et garde ses aiguillages d
 });
 
 test('Échange sur un Y · le contrat accepte le rangement libre et le rejeu montre l’échange exact', () => {
-  const mode = 'echange-sur-un-y', puzzle = gridCatalog[mode], { grid, goal } = new GridSession(puzzle);
+  const mode = 'echange-sur-un-y', { grid, goal, initial } = new GridSession(gridCatalog[mode]);
   const layout = (engine, blue) => grid.state([
     grid.onTrack('v1', 1, engine, [grid.stockIndex.L]),
     grid.onTrack('v1', 1, blue, [grid.stockIndex.W1]),
@@ -223,15 +226,41 @@ test('Échange sur un Y · le contrat accepte le rangement libre et le rejeu mon
   }
   const { target } = prepareGridSolution(mode);
   const finish = grid.fromPlacement(target.logical, target.placement);
-  assert(finish.groups.some(group => group.members.map(Math.abs).join(',') === '1,2'));
+  assert.deepEqual(initial.groups[0].members.map(Math.abs), [grid.stockIndex.L, grid.stockIndex.W1]);
+  assert.equal(finish.groups[0].key, initial.groups[0].key);
   const cells = grid.bare(finish).groups.map(group => group.cells[0]);
-  assert.deepEqual(cells, [grid.lines.v1[2], grid.lines.v1[1], grid.lines.v3[1], grid.lines.v2[1]]);
+  assert.deepEqual(cells, [grid.lines.v1[2], grid.lines.v1[1], grid.lines.v3.at(-1), grid.lines.v2.at(-1)]);
+  assert.deepEqual(initial.groups.slice(1).map(group => group.cells[0]), [grid.lines.v2.at(-1), grid.lines.v3.at(-1)]);
+});
+
+test('Pont à trois wagons · le contrat lit la boucle à partir du pont dans le sens horaire', () => {
+  const mode = 'pont-trois-wagons', { grid, goal, initial } = new GridSession(gridCatalog[mode]);
+  const { L, W1, W2, W3 } = grid.stockIndex;
+  const engine = grid.onTrack('left', 1, 0, [L]);
+  const blue = grid.onTrack('left', 1, 2, [W1]);
+  const red = grid.onTrack('right', 1, 1, [W2]);
+  const yellow = grid.onTrack('base', 1, 1, [W3]);
+  assert(goal.matches(grid.state([engine, blue, red, yellow])));
+  const swapped = grid.state([engine, grid.group([W1], red.cells), grid.group([W2], blue.cells), yellow]);
+  assert.deepEqual(goal.progress(swapped), [true, false]);
+  const underBridge = grid.group([L], [grid.lines.bridge[0], grid.lines.right[0]]);
+  assert.deepEqual(goal.progress(grid.state([underBridge, blue, red, yellow])), [true, false]);
+  assert.equal(initial.groups[3].cells[0], grid.lines.left.at(-1));
+
+  const { target } = prepareGridSolution(mode);
+  const finish = grid.bare(grid.fromPlacement(target.logical, target.placement));
+  assert.deepEqual(finish.groups.map(group => group.cells.map(Math.abs).toSorted((a, b) => a - b)), [
+    [grid.lines.left[0], grid.lines.right.at(-1)], [grid.lines.left.at(-1)], [grid.lines.right[0]], [grid.lines.base.at(-1)]
+  ]);
 });
 
 test('Les nouveaux objectifs garent le matériel aux repères du rejeu', () => {
   const parked = {
+    'grand-evitement': [['right', 0], ['upper', 1], ['lower', 2], ['left', 1]],
     'tiroirs-decales': [['b', 1], ['c', 2], ['d', 2], ['a', 1]],
+    'echange-voie-centrale': [['v5', 3], ['v2', 1], ['v1', 1], ['v4', 2]],
     'tiroirs-en-chaine': [['b', 1], ['e', 1], ['c', 2], ['a', 1]],
+    'triangle-rebroussement': [['mj', 1], ['b', 0], ['c', 2], ['a', 1]],
     'triangle-compact': [['b', 0], ['mj', 1], ['a', 2], ['c', 2]],
     'triangle-deux-wagons': [['c', 0], ['b', 0], ['a', 1]],
     'losange-rebroussements': [['v7', 1], ['v5', 2], ['v8', 3], ['v6', 0]]
@@ -240,8 +269,29 @@ test('Les nouveaux objectifs garent le matériel aux repères du rejeu', () => {
     const { grid } = new GridSession(gridCatalog[mode]);
     const { target } = prepareGridSolution(mode);
     const finish = grid.bare(grid.fromPlacement(target.logical, target.placement));
-    assert.deepEqual(finish.groups.map(group => Math.abs(group.cells[0])),
-      positions.map(([segment, offset]) => grid.lines[segment][offset]), mode);
+    assert.deepEqual(finish.groups.map(group => group.cells.map(Math.abs).toSorted((a, b) => a - b)),
+      positions.map(([segment, offset], i) => grid.lines[segment].slice(offset, offset + grid.stock[i + 1].length)), mode);
+  }
+});
+
+test('Trois échanges montrent une permutation exacte entre les positions de départ et d’arrivée', () => {
+  for (const [mode, first, second] of [
+    ['petit-evitement', 'W1', 'W2'],
+    ['echange-voie-centrale', 'W1', 'W2'],
+    ['triangle-rebroussement', 'W2', 'W3']
+  ]) {
+    const { grid, initial } = new GridSession(gridCatalog[mode]);
+    const { target } = prepareGridSolution(mode);
+    const finish = grid.fromPlacement(target.logical, target.placement);
+    const startGroups = grid.bare(initial).groups, endGroups = grid.bare(finish).groups;
+    const a = grid.stockIndex[first] - 1, b = grid.stockIndex[second] - 1;
+    const cells = group => group.cells.map(Math.abs);
+    assert.deepEqual(cells(endGroups[a]), cells(startGroups[b]), mode);
+    assert.deepEqual(cells(endGroups[b]), cells(startGroups[a]), mode);
+    for (const [index, group] of startGroups.entries()) {
+      if (index !== a && index !== b) assert.deepEqual(cells(endGroups[index]), cells(group), mode);
+    }
+    assert.equal(endGroups[0].key, startGroups[0].key, mode);
   }
 });
 

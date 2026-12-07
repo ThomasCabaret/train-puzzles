@@ -18,4 +18,8 @@ test('Régénérer une solution conserve le reste du catalogue et ses imports', 
   assert.deepEqual(imports(override), imports(source));
   assert(override.startsWith(source.slice(0, source.lastIndexOf('};')).trimEnd()));
   assert.match(override, /\.\.\.extendedCampaignSolutions,\s+"echange-sur-un-y": \{ maneuvers: 1, actions:/);
+
+  const archived = updateGridSolution('export const archived = { exchange: {} };', 'exchange',
+    { ...replacement, replayManeuvers: 2 }, 'archived');
+  assert.match(archived, /exchange: \{ maneuvers: 1, replayManeuvers: 2, actions:/);
 });

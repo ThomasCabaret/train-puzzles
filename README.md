@@ -4,7 +4,7 @@ Un atelier de casse-têtes ferroviaires jouable dans un navigateur, en français
 
 Le tutoriel mène à un catalogue de 18 puzzles publics qui s’ouvre sur le tri des quatre wagons et se termine par Railway to Hell. Les puzzles utilisent une grille logique, des commandes à la souris et au toucher et une démonstration animée. Treize niveaux supplémentaires se trouvent dans le [catalogue des essais](https://thomascabaret.github.io/train-puzzles/essais/). Les énoncés d’origine sont inventoriés dans [docs/SOURCES.md](docs/SOURCES.md) et [docs/transum-inventory.json](docs/transum-inventory.json).
 
-Le croisement à deux wagons vient de [Passing Trains, Transum](https://www.transum.org/software/shunting/Puzzles.asp). La [précision de l’auteur](https://www.transum.org/Software/SW/Starter_of_the_day/starter_January9.ASP) exige de restituer les rames et de ne pas supposer que deux wagons tiennent dans le garage. Dans notre adaptation, la locomotive mesure une unité, le wagon deux et le garage utile trois. Toute occupation de l’approche d’une unité bloque le passage principal. La variante à trois wagons conserve ce garage et utilise une voie droite trop courte pour les deux rames.
+Le croisement à deux wagons vient de [Passing Trains, Transum](https://www.transum.org/software/shunting/Puzzles.asp). La [précision de l’auteur](https://www.transum.org/Software/SW/Starter_of_the_day/starter_January9.ASP) exige de restituer les rames et de ne pas supposer que deux wagons tiennent dans le garage. Dans nos trois variantes, la locomotive mesure une unité et le wagon deux. Le garage utile fait deux unités et peut abriter un wagon entier. Toute occupation de l’approche d’une unité bloque le passage principal.
 
 Les [autres versions du classique](docs/CROSSING_VARIANTS.md) précisent des règles différentes et incluent une formulation à *n* wagons. L’attelage entre locomotives et la traction d’une locomotive par l’autre restent des conventions de notre adaptation. Le plateau occupe maintenant le centre de l’écran ; les corps des véhicules sont séparés et seuls leurs petits attelages se rejoignent.
 
@@ -60,27 +60,27 @@ Le solveur explore la grille par nombre de manœuvres. Les traces publiées sont
 
 | Puzzle | Voie gauche / droite | Garage utile | Minimum |
 | --- | ---: | ---: | ---: |
-| Croisement à 1 wagon | 4 / 5 | 3 | 15 |
-| Croisement à 2 wagons | 8 / 9 | 3 | 18 |
-| Croisement à 3 wagons | 12 / 16 | 3 | 16 |
+| Croisement à 1 wagon | 6 / 7 | 2 | 10 |
+| Croisement à 2 wagons | 10 / 11 | 2 | 16 |
+| Croisement à 3 wagons | 14 / 15 | 2 | 22 |
 | Pont bas | | | 18 |
 | Y · garage court | | | 20 |
 | Y · tiroir gauche court | | | 23 |
-| Petit évitement | | | 23 |
-| Pont à trois wagons | | | 27 |
-| Tiroirs décalés | | | 28 |
-| Grand évitement | | | 55 |
+| Petit évitement | | | 25 |
+| Pont à trois wagons | | | 23 |
+| Tiroirs décalés | | | 26 |
+| Grand évitement | | | 52 |
 
-Les démonstrations dégagent les aiguillages lorsque les voies d’arrivée le permettent. Le croisement à un wagon atteint l’objectif en 15 manœuvres, puis dégage les deux rames avec deux déplacements séparés.
+Les trois croisements commencent et se terminent en butée dans les démonstrations. Les voies principales gardent une graduation libre côté aiguillage lors des placements les plus encombrants de la manœuvre. En jeu, chaque rame reformée doit être entièrement sur sa voie d’arrivée.
 
 Pour recalculer une trace, `node scripts/solve-grid.mjs bridge --clear` utilise le solveur JavaScript et exige une arrivée dégagée. La commande `node scripts/solve-grid.mjs crossing-one --parking` produit la solution minimale et le dégagement de fin. Pour les croisements plus volumineux, le solveur hors ligne compacte les occupations. Sa recherche par couleurs fournit une borne inférieure, puis la recherche exacte garde les identités des wagons et leur ordre final. Le navigateur rejoue la trace sans requérir cet outil.
 
 ```sh
 mkdir -p artifacts
 g++ -std=c++20 -O3 scripts/solve-crossings.cpp -o artifacts/solve-crossings
-artifacts/solve-crossings 2 8 9 1 bfs 3 clear > artifacts/croisement-2.txt
+artifacts/solve-crossings 2 10 11 1 bfs 2 clear > artifacts/croisement-2.txt
 node scripts/solve-grid.mjs crossing-two artifacts/croisement-2.txt --clear
-artifacts/solve-crossings 3 12 16 1 colors 3 clear > artifacts/croisement-3.txt
+artifacts/solve-crossings 3 14 15 1 colors 2 clear > artifacts/croisement-3.txt
 node scripts/solve-grid.mjs crossing-three artifacts/croisement-3.txt --clear
 ```
 
@@ -135,6 +135,14 @@ Si Pages n’est pas encore activé :
 3. Ouvrir [Actions](https://github.com/ThomasCabaret/train-puzzles/actions), sélectionner **Test and deploy GitHub Pages**, puis **Run workflow** sur `main` si nécessaire.
 
 Aucune clé de déploiement ni secret à configurer. Tous les chemins du site sont relatifs pour fonctionner sous `/train-puzzles/`.
+
+### Mesure d’audience facultative
+
+1. Créer un compte [GoatCounter](https://www.goatcounter.com/signup) et choisir le nom du compte. Dans ses réglages de collecte, conserver les totaux agrégés et laisser l’enregistrement des visites individuelles désactivé. Les détails de localisation et de navigateur sont facultatifs. [Données collectées par GoatCounter](https://www.goatcounter.com/help/privacy)
+2. Créer la variable de dépôt publique `GOATCOUNTER_SITE` avec la valeur `thomascabaret` dans **Settings → Secrets and variables → Actions → Variables → New repository variable**. [Réglages du dépôt](https://github.com/ThomasCabaret/train-puzzles/settings/variables/actions)
+3. Le prochain push de cette version sur `main` déclenche le déploiement avec la collecte activée. Si cette version est déjà sur `main`, cliquer sur **Run workflow** après l’ajout de la variable. Pour désactiver la collecte, retirer la variable et relancer le déploiement. [Workflow Pages](https://github.com/ThomasCabaret/train-puzzles/actions/workflows/pages.yml)
+
+Les chemins `/puzzles/<id>` et `/tutorial` correspondent aux visites. Les événements `puzzles/<id>/started` et `puzzles/<id>/solved` comptent la première action de jeu et la première victoire depuis l’ouverture ou un redémarrage du puzzle. Recharger la page et rejouer peut compter un nouvel essai. Les démos, les cartes du tutoriel et les niveaux en essai sont hors des compteurs de jeu. Les deux langues alimentent les mêmes compteurs. Le site envoie uniquement un identifiant de puzzle et le type d’action, sans historique de jeu ni identifiant de joueur.
 
 ## Sources et dessins
 

@@ -26,7 +26,8 @@ for (const [second, Session, drawing] of [[false, SchoolYSession, schoolYDrawing
     assert.throws(() => compileState(compileNetwork(solo), { version: 1, puzzle: s.puzzle.id, groups: [group('loco', [member('L')], segment)] }), /métriquement impossible/);
     const wagon = structuredClone(s.puzzle.definition); wagon.stock = wagon.stock.filter(v => v.id === 'X');
     assert(compileState(compileNetwork(wagon), { version: 1, puzzle: s.puzzle.id, groups: [group('wagon', [member('X')], segment)] }));
-    assert.equal(s.model.segmentById[second ? 'north' : 'west'].length, second ? 4 : 6);
+    if (second) assert.equal(s.model.segmentById.north.length, 4);
+    else assert.deepEqual(['west', 'east'].map(id => s.model.segmentById[id].length), [5, 5]);
     assert(validateDrawing(s.model, drawing));
     const collapsed = structuredClone(drawing);
     collapsed.tracks.right = structuredClone(drawing.tracks.left).reverse();

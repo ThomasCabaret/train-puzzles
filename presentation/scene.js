@@ -1,4 +1,5 @@
 import { reverseGroup } from '../model/transitions.js';
+import { bridgeMainLength } from '../model/examples.js';
 
 import { atDistance, boardGeometry, circularTrack, cubic, fitLength, lengthsAlong, measureRail, projectRail, railMark, point as p } from './rail-geometry.js';
 import { campaignDrawings } from './campaign-drawings.js';
@@ -42,16 +43,16 @@ export function drawCrossing(west, east, approach, garage) {
   }, p(36 + west * 56, 315), [0, 5, 72 + (west + east) * 56, 384]);
 }
 
-const bridgeMain = fitLength(10, reach => [
+const bridgeMain = fitLength(bridgeMainLength, reach => [
   ...cubic(p(0, 0), p(.36, 0), p(.46, 1.05), p(1.2, 1.05)),
   p(reach, 1.05)
-], 8, 10);
+], 1.5, bridgeMainLength);
 export const bridgeDrawing = boardGeometry({
   main: bridgeMain,
   left: circularTrack(11, 0, 5),
   bridge: circularTrack(11, 5, 1),
   right: circularTrack(11, 6, 5)
-}, p(240, 300), [0, 28, 865, 388], { junctionAngles: { J: 0 } });
+}, p(240, 300), [80, 28, 440, 388], { junctionAngles: { J: 0 } });
 
 const shoulder = 2.42;
 const schoolArm = fitLength(3, height => cubic(p(-shoulder, 0), p(-shoulder + .38, 0), p(0, .48 - height), p(0, -height)), .5, 2.5);
@@ -71,7 +72,7 @@ function schoolDrawing(west, east, north) {
     north: [summit, p(0, summit.y - north)]
   }, p(485, 355), north === 1 ? [0, 115, 970, 400] : [0, -28, 970, 540]);
 }
-export const schoolYDrawing = schoolDrawing(6, 6, 1);
+export const schoolYDrawing = schoolDrawing(5, 5, 1);
 export const schoolTriangleDrawing = schoolDrawing(1, 3, 4);
 
 const fixedDrawings = {
@@ -145,12 +146,6 @@ function downwardSiding(length, maximumRadius = .72) {
   return [...turn, p(radius, radius + length - lengthsAlong(turn).at(-1))];
 }
 
-function bridgePortraitSiding(length) {
-  const radius = .34, turn = quarterTurn(radius), knee = 4.2;
-  const route = [...turn, ...turn.map(({ x, y }) => p(radius - y, knee + x))];
-  return [...route, p(lengthsAlong(route).at(-1) - length, knee + radius)];
-}
-
 function fitDrawing(drawing, tracks, padding, labelOffsets = drawing.labelOffsets) {
   const points = Object.values(tracks).flat();
   const [left, top, right, bottom] = padding;
@@ -172,7 +167,7 @@ export function portraitDrawing(puzzle, drawing = drawingFor(puzzle)) {
   const place = (points, origin, direction) => points.map(({ x, y }) => p(origin.x + direction * x * unit, origin.y + y * unit));
   if (tracks.bridge) {
     const main = tracks.main ? 'main' : 'base';
-    const siding = tracks.main ? bridgePortraitSiding(length(main)) : downwardSiding(length(main), .35);
+    const siding = downwardSiding(length(main), .35);
     const branch = place(siding, tracks[main][0], 1);
     return fitDrawing(drawing, { ...tracks, [main]: branch }, [77, 71, 108, 25], {
       [main]: [70, 0], left: [-58, 0], right: [58, 0], bridge: [0, -53]

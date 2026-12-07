@@ -6,7 +6,7 @@ Les deux versions sont donc séparées : la restriction du garage court ne s’a
 
 | Instance | Restriction retenue du dessin | Cotes choisies pour l’adaptation |
 | --- | --- | --- |
-| `school-y`, premier dessin | Garage supérieur limité à un wagon | Locomotive 2, wagons 1 ; garage 1 ; tiroirs latéraux 6 ; bras 3 ; base 6 |
+| `school-y`, premier dessin | Garage supérieur limité à un wagon | Locomotive 2, wagons 1 ; garage 1 ; tiroirs latéraux 5 ; bras 3 ; base 6 |
 | `school-triangle`, second dessin | Tiroir gauche trop court pour la locomotive | Locomotive 2, wagons 1 ; tiroir gauche 1, droit 3 ; garage supérieur 4 ; bras 3 ; base 6 |
 
 Les rapports numériques et les limites finies des voies longues sont des conventions d’adaptation, pas des mesures attribuées à Transum. Elles permettent de représenter les restrictions énoncées avec un matériel et un réseau finis.

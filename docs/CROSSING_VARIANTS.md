@@ -8,14 +8,14 @@ Relevé complémentaire du 3 décembre 2026. Même famille de puzzles ne signifi
 | [Carl Arendt — Let’s begin with a classic puzzle, janvier 2006](https://www.carendt.com/small-layout-scrapbook/page-45-january-2006/) | Une rame à un wagon et l’autre à deux ; garage pour **un seul véhicule**, locomotive ou wagon | L’attelage d’un wagon à l’avant d’une locomotive est interdit, mais la poussée à l’avant est autorisée. Cette différence exige de distinguer contact et attelage dans le moteur. |
 | [Polycopié hébergé à NYU, §4.4, question 2, p.65](https://cs.nyu.edu/~shasha/papers/thought/222book.pdf#page=75) — « A variation of a Sam Loyd puzzle » | Exemple initial 3/4 wagons, puis question générale avec **n** wagons par train et variante **n / n−1** ; garage pour un seul véhicule | Attelage à l’avant d’une locomotive interdit ; cordes, perches et manœuvres lancées interdites ; ordre final des wagons conservé. L’exercice demande une récurrence pour le nombre d’attelages. |
 
-La troisième référence confirme qu’il existe une formulation générale en fonction du nombre de wagons. Elle ne justifie pas de remplacer les règles de Transum par celles de cette autre variante, ni d’affirmer que notre démonstration actuelle s’applique sans modification à tout nombre de wagons. Les longueurs des grandes voies doivent également être adaptées lorsque les rames grandissent.
+La troisième référence confirme qu’il existe une formulation générale en fonction du nombre de wagons. Avec les règles de notre adaptation, le même procédé fonctionne pour chaque paire de trains de taille égale, en adaptant les grandes voies à la longueur des rames.
 
-## Instance actuellement publiée
+## Variante de jeu graduée
 
-La partie et la démonstration restent sur **deux wagons par rame**, avec les conventions déjà utilisées : attelages des deux côtés et entre locomotives, déplacement d’un convoi contenant au moins une locomotive motorisée, poussée attelée et aiguillage changé seulement après dégagement.
+Le jeu propose un, deux ou trois wagons par rame. L’attelage est possible des deux côtés et entre locomotives. Il faut une locomotive motorisée pour déplacer un convoi. L’aiguillage doit être dégagé pour passer d’une branche à l’autre.
 
-Les deux permissions concernant les locomotives sont des **choix d’adaptation**, désormais indiqués dans `model/examples.js` et dans les règles du jeu. Les références complémentaires ci-dessus ne les rendent pas rétroactivement explicites chez Transum. Le garage plein n’interdit pas à lui seul le passage principal ; c’est l’occupation de la jonction par une rame qui traverse plusieurs segments qui réserve la route.
+Les permissions concernant les locomotives sont des choix d’adaptation définis dans `model/examples.js`. Le garage est précédé d’une approche d’une graduation. L’occupation de l’approche réserve l’aiguillage et bloque le passage sur la voie principale.
 
-Une approche de dégagement de longueur 2, réservant l’aiguillage lorsqu’elle est occupée, est maintenant distincte du garage utile. Voir [le raffinement](PRESENTATION_REFINEMENT.md).
+Avec un garage utile d’une unité, chaque wagon de deux unités engage encore l’approche tant qu’il séjourne sur la branche. Les wagons conservent donc leur ordre relatif et les trains ne peuvent pas se croiser. Avec deux unités, on peut déposer un wagon entier à l’écart, faire passer l’autre rame, puis récupérer le wagon. La répétition de cette manœuvre reforme les deux trains dans leur ordre initial.
 
-La métrique 1/2/3 (locomotive/wagon/garage) et les grandes voies 12/16 restent des cotes choisies, pas des mesures du dessin. Une autre instance pourra imposer des compatibilités d’attelage, des règles de contact ou des capacités par composition différentes.
+Pour `N` wagons par train, les placements les plus encombrants de la démonstration utilisent `4N + 1` unités à gauche et `4N + 2` à droite. Chaque voie conserve une graduation libre côté aiguillage lors de ces placements.

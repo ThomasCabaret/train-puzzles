@@ -16,6 +16,7 @@ import { portraitQuery, setupPortrait } from './portrait-layout.js';
 import { setupBoardFrame } from './board-frame.js';
 import { animateFrames } from './board-animation.js';
 import { playSolutionSteps } from './solution-replay.js';
+import { usageCounters } from './usage.js';
 
 const $ = id => document.getElementById(id);
 const mode = document.body.dataset.puzzle, isBridge = mode === 'bridge', isSchool = mode?.startsWith('school');
@@ -53,6 +54,7 @@ try {
   session = new GridSession(puzzle, JSON.parse(saved || 'null'));
   if (saved && !atStart()) resumed = { key: session.current.key, count: session.count };
 } catch { session = new GridSession(puzzle); }
+const usage = usageCounters(document.documentElement.dataset.goatcounterSite, mode, { alreadySolved: session.solved });
 
 function save() {
   if (isTutorial) return;
@@ -189,6 +191,9 @@ function render(preserveStock = false) {
         const vehicles = order.map(id => t(stockStyle[id].label)).join(' → ');
         return [vehicles, msg`${vehicles} dans cet ordre sur « ${t(railNames[segment])} »`];
       }
+      if (type === 'orderOnRoute') {
+        return [t('Ordre sur la boucle'), order.map(id => t(stockStyle[id].label)).join(' → ')];
+      }
       const { label } = stockStyle[vehicle];
       const short = t({ W1: 'Bleu', W2: 'Rouge', W3: 'Jaune' }[vehicle] || label);
       return [short, msg`${t(label)} sur « ${t(railNames[segment])} »`];
@@ -291,10 +296,12 @@ async function animate(choice, { demonstrating = false, guided = false, revealBo
       });
     }
     if (serial !== animationId) return false;
+    const wasSolved = session.solved;
     session.commit(choice); busy = false; choices = []; showRoute(null);
     if (!demonstrating && !guided) save();
     render();
     if (!demonstrating && !guided) {
+      usage?.play(!wasSolved && session.solved);
       if (session.solved) { status(msg`Puzzle résolu en ${session.count} manœuvres.`); selected = null; render(); }
       else select(selected);
     }
@@ -309,7 +316,9 @@ function toggle(index) {
   if (busy || demonstration || !coupledButtons[index]) return;
   gestures.cancel();
   try {
+    const wasSolved = session.solved;
     const action = coupledButtons[index]; session.toggle(action); save(); choices = []; render();
+    usage?.play(!wasSolved && session.solved);
     if (session.solved) { selected = null; render(); status(msg`Puzzle résolu en ${session.count} manœuvres.`); }
     else if (selected) select(selected);
     else status(action.type === 'split' ? t('Liaison détachée. Cliquez sur un véhicule pour sélectionner son nouveau convoi.') : t('Véhicules attelés. Cliquez sur le convoi pour le déplacer.'));
@@ -339,6 +348,7 @@ function reset() {
   planningId++;
   busy = false;
   session.reset();
+  usage?.reset();
   selected = null;
   choices = [];
   showRoute(null);
@@ -664,4 +674,5 @@ if (isTutorial) {
   });
 }
 document.documentElement.removeAttribute('data-game-starting');
+usage?.open();
 if (!isTutorial) showLevelUpdate();

@@ -131,48 +131,21 @@ test('Les noms des arcs du triangle à deux wagons suivent son orientation', asy
   }
 });
 
-test('Le message de mise à jour est réservé aux joueurs qui ont déjà progressé', async ({ page, context, isMobile }) => {
-  const expectNoNotice = async () => {
-    await expect(page.locator('#stock-layer [data-vehicle]').first()).toBeVisible();
-    await expect(page.locator('#info-dialog')).toBeHidden();
-  };
-  await page.goto('./');
-  await expectNoNotice();
-  await press(page.getByRole('link', { name: 'Passer le tutoriel' }), isMobile);
-  await expectNoNotice();
-
+test('Un puzzle sauvegardé se rouvre sans dialogue', async ({ page, isMobile }) => {
   const session = new GridSession(gridCatalog.bridge);
   const turn = session.grid.moves(session.initial).next().value;
   session.commit(session.choice([turn], 'L'));
-  await page.evaluate(({ tutorialKey, saveKey, save }) => {
-    localStorage.removeItem(tutorialKey);
+  await page.addInitScript(({ tutorialKey, saveKey, save }) => {
+    localStorage.setItem(tutorialKey, '1');
     localStorage.setItem(saveKey, JSON.stringify(save));
   }, { tutorialKey: tutorialPreferenceKey, saveKey: `les-aiguilleurs:${session.puzzle.id}:grid:v1`, save: session.serialize() });
-  await page.goto('./grand-evitement.html');
-  await expectNoNotice();
-  await page.evaluate(key => localStorage.setItem(key, '1'), tutorialPreferenceKey);
-  await page.goto('./?tutorial=1');
-  await expectNoNotice();
 
-  await page.goto('./grand-evitement.html');
-  const notice = page.getByRole('dialog', { name: 'Des objectifs plus clairs' });
-  await expect(notice).toBeVisible();
-  await expect(notice.locator('#dialog-content p')).toHaveText('Nous peaufinons les positions de départ et d’arrivée des puzzles avec de petits ajustements qui préservent le raisonnement nécessaire pour les résoudre.');
-  await press(notice.getByRole('button', { name: 'Continuer à jouer' }), isMobile);
-  await page.goto('./petit-evitement.html');
-  await expect(notice).toBeHidden();
-
-  const english = await context.newPage();
-  await english.goto('./en/railway-to-hell.html');
-  const englishNotice = english.getByRole('dialog', { name: 'Clearer goals' });
-  await expect(englishNotice).toBeVisible();
-  await press(englishNotice.getByRole('checkbox', { name: 'Do not show this message again' }), isMobile);
-  await press(englishNotice.getByRole('button', { name: 'Continue playing' }), isMobile);
-  await expect(englishNotice).toBeHidden();
-  const next = await context.newPage();
-  await next.goto('./petit-evitement.html');
-  await expect(next.locator('#stock-layer [data-vehicle]').first()).toBeVisible();
-  await expect(next.locator('#info-dialog')).toBeHidden();
+  for (const language of ['fr', 'en']) {
+    await page.goto(`./${language}/bridge.html`);
+    await expectBoard(page, 'bridge', isMobile);
+    await expect(page.locator('#move-count')).toHaveText(String(session.count));
+    await expect(page.locator('#info-dialog')).toBeHidden();
+  }
 });
 
 test('Le signalement est accessible dans la zone de jeu', async ({ page, isMobile }) => {

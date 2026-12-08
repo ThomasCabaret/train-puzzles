@@ -171,8 +171,6 @@
 .crossing-app kbd{background:#242424;color:#dedede;border-color:#515151}
 .crossing-app dialog{max-width:680px;background:#242424;border-color:#707070;color:var(--ink)}
 .crossing-app dialog.report-dialog{max-width:440px}
-.crossing-app dialog.update-dialog{max-width:480px}
-.update-option{display:flex;align-items:center;gap:8px;cursor:pointer}
 .crossing-app dialog::backdrop{background:#060606b8}
 .crossing-app .dialog-header .eyebrow,.crossing-app .dialog-header button{color:#ddd}
 .crossing-app dialog p,.crossing-app dialog li{font-size:16px;line-height:1.6;color:#e2e2e2}

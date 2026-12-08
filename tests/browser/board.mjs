@@ -10,9 +10,6 @@ export async function expectBoard(page, mode, isMobile) {
   await expect(page.locator('#stock-layer [data-vehicle]').first()).toBeVisible();
   if (isMobile) await expect(body).toHaveAttribute('data-portrait-game', '');
   else await expect(body).not.toHaveAttribute('data-portrait-game', '');
-  if (await page.locator('#info-dialog.update-dialog[open]').isVisible()) {
-    await press(page.locator('#dialog-done'), isMobile);
-  }
 }
 
 export const vehicle = (page, id) => page.locator(`#stock-layer [data-vehicle="${id}"]`);

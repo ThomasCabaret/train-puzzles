@@ -6,7 +6,7 @@ import { prepareGridSolution } from '../presentation/grid-solution.js';
 import { scene as makeScene, animationScene as makeAnimationScene, drawingFor, portraitDrawing, formationPoints, gripFraction, stockStyle as defaultStockStyle, vehicleReference } from '../presentation/scene.js';
 import { dropSelector } from '../presentation/drag-destinations.js';
 import { escape } from './html.js';
-import { openPuzzleDialog, showLevelUpdate } from './puzzle-dialog.js';
+import { openPuzzleDialog } from './puzzle-dialog.js';
 import { couplerMarkup, reservationMarkup, routeMarkup, trackMarkup, vehicleMarkup } from './board-svg.js';
 import { validateDrawing } from '../presentation/safety.js';
 import { boardGestures } from './board-gestures.js';
@@ -675,4 +675,3 @@ if (isTutorial) {
 }
 document.documentElement.removeAttribute('data-game-starting');
 usage?.open();
-if (!isTutorial) showLevelUpdate();
